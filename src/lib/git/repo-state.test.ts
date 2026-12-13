@@ -42,7 +42,11 @@ const temp = async (label: string): Promise<string> => {
   return dir
 }
 
-const write = async (root: string, file: string, body: string): Promise<void> => {
+const write = async (
+  root: string,
+  file: string,
+  body: string,
+): Promise<void> => {
   await fs.writeFile(path.join(root, file), body, 'utf8')
 }
 

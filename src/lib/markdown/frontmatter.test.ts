@@ -42,7 +42,9 @@ describe('parseFrontmatter', () => {
   })
 
   it('throws on malformed YAML so the reader can report the file', () => {
-    expect(() => parseFrontmatter('---\nid: [unclosed\n---\n\nBody\n')).toThrow()
+    expect(() =>
+      parseFrontmatter('---\nid: [unclosed\n---\n\nBody\n'),
+    ).toThrow()
   })
 })
 
@@ -126,7 +128,9 @@ const x = 1
   for (const [name, raw] of Object.entries(cases)) {
     it(`is byte-identical for ${name}`, () => {
       const { data, body } = parseFrontmatter(raw)
-      expect(serializeFrontmatter(data as Record<string, unknown>, body)).toBe(raw)
+      expect(serializeFrontmatter(data as Record<string, unknown>, body)).toBe(
+        raw,
+      )
     })
   }
 })

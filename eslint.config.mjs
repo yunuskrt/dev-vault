@@ -1,0 +1,32 @@
+import { defineConfig, globalIgnores } from 'eslint/config'
+import nextVitals from 'eslint-config-next/core-web-vitals'
+import nextTs from 'eslint-config-next/typescript'
+import prettier from 'eslint-config-prettier/flat'
+
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  {
+    files: ['**/*.{ts,tsx,mts}'],
+    rules: {
+      // The component template keeps an empty Props type
+      '@typescript-eslint/no-empty-object-type': [
+        'error',
+        { allowWithName: '^Props$' },
+      ],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+      'react/no-multi-comp': 'error',
+    },
+  },
+  {
+    files: ['src/components/ui/**'],
+    rules: { 'react/no-multi-comp': 'off' },
+  },
+  prettier,
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts']),
+])
+
+export default eslintConfig

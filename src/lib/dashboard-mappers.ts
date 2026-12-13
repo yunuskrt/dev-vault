@@ -10,10 +10,7 @@
 
 import { formatRelativeTime } from '@/lib/format'
 import { ITEM_TYPE_META, getDominantTypes } from '@/lib/item-types'
-import type {
-  DashboardCollection,
-  DashboardItem,
-} from '@/types/dashboard'
+import type { DashboardCollection, DashboardItem } from '@/types/dashboard'
 import type { Collection, Item } from '@/types/vault'
 
 const resolveCollectionNames = (

@@ -60,7 +60,7 @@ const SidebarRow = ({
       {!collapsed && (
         <>
           <span className="flex-1 truncate text-left">{label}</span>
-          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
             {count}
           </span>
         </>

@@ -107,7 +107,9 @@ const SidebarContent = ({
           )}
         >
           <FolderPlus className="size-4" />
-          <span className={collapsed ? 'sr-only' : undefined}>New Collection</span>
+          <span className={collapsed ? 'sr-only' : undefined}>
+            New Collection
+          </span>
         </Button>
       </div>
 

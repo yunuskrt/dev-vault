@@ -88,13 +88,13 @@ export const readVaultConfig = async (root: string): Promise<VaultConfig> => {
   try {
     parsed = JSON.parse(raw)
   } catch {
-    throw new VaultError(
-      'CONFIG_INVALID',
-      `${CONFIG_PATH} is not valid JSON.`,
-    )
+    throw new VaultError('CONFIG_INVALID', `${CONFIG_PATH} is not valid JSON.`)
   }
 
-  const result = vaultConfigSchema.safeParse({ ...defaults(root), ...(parsed as object) })
+  const result = vaultConfigSchema.safeParse({
+    ...defaults(root),
+    ...(parsed as object),
+  })
 
   if (!result.success) {
     throw new VaultError(

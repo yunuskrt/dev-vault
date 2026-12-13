@@ -25,14 +25,18 @@ afterEach(async () => {
   await Promise.all(
     temporaryDirs
       .splice(0)
-      .map(dir => fs.rm(dir, { recursive: true, force: true })),
+      .map((dir) => fs.rm(dir, { recursive: true, force: true })),
   )
 })
 
 describe('readTextFile', () => {
   it('normalises CRLF to LF', async () => {
     const root = await makeRoot()
-    await fs.writeFile(path.join(root, 'a.md'), '---\r\nid: a\r\n---\r\n', 'utf8')
+    await fs.writeFile(
+      path.join(root, 'a.md'),
+      '---\r\nid: a\r\n---\r\n',
+      'utf8',
+    )
 
     // A file hand-edited on Windows has to round-trip through the serializer,
     // which only ever writes LF; normalising on read is what makes that hold.

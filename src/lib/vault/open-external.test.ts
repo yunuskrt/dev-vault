@@ -169,9 +169,9 @@ describe('openInDefaultApp', () => {
     pretendPlatform('aix')
     const root = await makeVault()
 
-    await expect(
-      openInDefaultApp(root, 'notes/docker.md'),
-    ).rejects.toThrow(/cannot open files on this platform/)
+    await expect(openInDefaultApp(root, 'notes/docker.md')).rejects.toThrow(
+      /cannot open files on this platform/,
+    )
 
     expect(spawned).toHaveLength(0)
   })

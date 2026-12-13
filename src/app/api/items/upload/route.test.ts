@@ -95,9 +95,9 @@ describe('POST /api/items/upload', () => {
     expect(payload.data.path).toBe('images/diagram.png')
 
     // Asset and sidecar both on disk, beside each other (§3.5).
-    expect(await fs.readFile(path.join(root, 'images/diagram.png'), 'utf8')).toBe(
-      'PNG-BYTES',
-    )
+    expect(
+      await fs.readFile(path.join(root, 'images/diagram.png'), 'utf8'),
+    ).toBe('PNG-BYTES')
 
     const vault = await readVault(root)
     expect(vault.errors).toEqual([])
@@ -119,10 +119,9 @@ describe('POST /api/items/upload', () => {
 
     await upload({ name: 'diagram.png', body: 'PNG' })
 
-    expect(git(root, 'status', '--porcelain', '-u').trim().split('\n').sort()).toEqual([
-      'A  images/diagram.png',
-      'A  images/diagram.png.md',
-    ])
+    expect(
+      git(root, 'status', '--porcelain', '-u').trim().split('\n').sort(),
+    ).toEqual(['A  images/diagram.png', 'A  images/diagram.png.md'])
   })
 
   it('infers the type from the browser’s content type', async () => {
@@ -170,9 +169,9 @@ describe('POST /api/items/upload', () => {
       expect.arrayContaining(['passwd.png', 'passwd.png.md']),
     )
     expect(
-      await fs.readdir(path.dirname(root)).then((entries) =>
-        entries.includes('etc'),
-      ),
+      await fs
+        .readdir(path.dirname(root))
+        .then((entries) => entries.includes('etc')),
     ).toBe(false)
   })
 
@@ -184,9 +183,9 @@ describe('POST /api/items/upload', () => {
     const second = await upload({ name: 'diagram.png', body: 'SECOND' })
 
     expect((await second.json()).data.path).toBe('images/diagram-2.png')
-    expect(await fs.readFile(path.join(root, 'images/diagram.png'), 'utf8')).toBe(
-      'FIRST',
-    )
+    expect(
+      await fs.readFile(path.join(root, 'images/diagram.png'), 'utf8'),
+    ).toBe('FIRST')
     expect(
       await fs.readFile(path.join(root, 'images/diagram-2.png'), 'utf8'),
     ).toBe('SECOND')
@@ -249,7 +248,9 @@ describe('POST /api/items/upload', () => {
      * collision by renaming itself.
      */
     const root = await makeVault()
-    await fs.mkdir(path.join(root, 'images/diagram.png.md'), { recursive: true })
+    await fs.mkdir(path.join(root, 'images/diagram.png.md'), {
+      recursive: true,
+    })
 
     const response = await upload({ name: 'diagram.png', body: 'PNG' })
     const payload = await response.json()

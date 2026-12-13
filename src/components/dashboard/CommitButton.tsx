@@ -67,8 +67,8 @@ const CommitButton = ({
       // purpose audible as well as visible.
       aria-label={`Commit changes. ${description}`}
       className={cn(
-        'flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 -mx-1 transition-colors',
-        'hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        '-mx-1 flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 transition-colors',
+        'hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
         'disabled:cursor-progress disabled:opacity-70',
         toneClass,
       )}
@@ -81,7 +81,9 @@ const CommitButton = ({
         )}
       />
       {!collapsed && (isPending ? 'Committing…' : label)}
-      {collapsed && <span className="sr-only">Commit changes. {description}</span>}
+      {collapsed && (
+        <span className="sr-only">Commit changes. {description}</span>
+      )}
     </button>
   )
 }

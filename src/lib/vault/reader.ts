@@ -76,9 +76,9 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
   const itemPathsById = new Map<string, string>()
   const collectionPathsById = new Map<string, string>()
 
-  const itemFiles = files.filter(file => typeForPath(file) !== undefined)
+  const itemFiles = files.filter((file) => typeForPath(file) !== undefined)
   const collectionFiles = files.filter(
-    file => topLevelDirectory(file) === COLLECTIONS_DIR,
+    (file) => topLevelDirectory(file) === COLLECTIONS_DIR,
   )
 
   for (const file of itemFiles) {
@@ -87,7 +87,10 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
       const parsed = itemFrontmatterSchema.safeParse(data)
 
       if (!parsed.success) {
-        errors.push({ path: file, message: describeValidationError(parsed.error) })
+        errors.push({
+          path: file,
+          message: describeValidationError(parsed.error),
+        })
         continue
       }
 
@@ -142,7 +145,10 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
       const parsed = collectionFrontmatterSchema.safeParse(data)
 
       if (!parsed.success) {
-        errors.push({ path: file, message: describeValidationError(parsed.error) })
+        errors.push({
+          path: file,
+          message: describeValidationError(parsed.error),
+        })
         continue
       }
 

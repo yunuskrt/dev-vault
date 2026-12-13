@@ -40,7 +40,9 @@ const VaultSetup = ({ message }: Props) => {
         <div className="space-y-2">
           <h2 className="text-sm font-medium">Getting started</h2>
           <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>Create a directory for your vault, or clone an existing one.</li>
+            <li>
+              Create a directory for your vault, or clone an existing one.
+            </li>
             <li>
               Add{' '}
               <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">

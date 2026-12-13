@@ -24,7 +24,7 @@ const CopyButton = ({ text, label }: Props) => {
       type="button"
       onClick={handleCopy}
       aria-label={`Copy ${label}`}
-      className="-m-1 shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="-m-1 shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
     >
       <Copy className="size-3.5" />
     </button>

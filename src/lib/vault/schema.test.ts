@@ -46,23 +46,33 @@ describe('itemFrontmatterSchema', () => {
 
   it('requires each type to carry its own payload', () => {
     expect(parse({ ...BASE, type: 'snippet' }).success).toBe(false)
-    expect(parse({ ...BASE, type: 'snippet', language: 'ts' }).success).toBe(true)
+    expect(parse({ ...BASE, type: 'snippet', language: 'ts' }).success).toBe(
+      true,
+    )
 
     expect(parse({ ...BASE, type: 'url' }).success).toBe(false)
-    expect(parse({ ...BASE, type: 'url', url: 'https://x.dev' }).success).toBe(true)
+    expect(parse({ ...BASE, type: 'url', url: 'https://x.dev' }).success).toBe(
+      true,
+    )
 
     expect(parse({ ...BASE, type: 'image' }).success).toBe(false)
-    expect(parse({ ...BASE, type: 'image', fileName: 'a.png' }).success).toBe(true)
+    expect(parse({ ...BASE, type: 'image', fileName: 'a.png' }).success).toBe(
+      true,
+    )
 
     // A file's language is optional; a binary one has none.
-    expect(parse({ ...BASE, type: 'file', fileName: 'a.pdf' }).success).toBe(true)
+    expect(parse({ ...BASE, type: 'file', fileName: 'a.pdf' }).success).toBe(
+      true,
+    )
   })
 
   it('rejects a url that is not a url and a timestamp that is not ISO', () => {
-    expect(parse({ ...BASE, type: 'url', url: 'not-a-url' }).success).toBe(false)
-    expect(parse({ ...BASE, type: 'note', updatedAt: 'yesterday' }).success).toBe(
+    expect(parse({ ...BASE, type: 'url', url: 'not-a-url' }).success).toBe(
       false,
     )
+    expect(
+      parse({ ...BASE, type: 'note', updatedAt: 'yesterday' }).success,
+    ).toBe(false)
   })
 
   it('rejects blank strings where a value is required', () => {
@@ -106,7 +116,9 @@ describe('collectionFrontmatterSchema', () => {
     expect(
       collectionFrontmatterSchema.safeParse({ id: 'a', name: 'A' }).success,
     ).toBe(true)
-    expect(collectionFrontmatterSchema.safeParse({ id: 'a' }).success).toBe(false)
+    expect(collectionFrontmatterSchema.safeParse({ id: 'a' }).success).toBe(
+      false,
+    )
   })
 
   it('does not accept a stored updatedAt', () => {
@@ -173,7 +185,11 @@ describe('toItem', () => {
 describe('toCollection', () => {
   it('takes the body as the description and the derived updatedAt', () => {
     expect(
-      toCollection({ id: 'a', name: 'A' }, 'What it holds', '2026-08-01T16:05:00Z'),
+      toCollection(
+        { id: 'a', name: 'A' },
+        'What it holds',
+        '2026-08-01T16:05:00Z',
+      ),
     ).toEqual({
       id: 'a',
       name: 'A',

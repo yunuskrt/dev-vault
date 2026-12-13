@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  toDashboardCollection,
-  toDashboardItem,
-} from '@/lib/dashboard-mappers'
+import { toDashboardCollection, toDashboardItem } from '@/lib/dashboard-mappers'
 import type { Collection, Item } from '@/types/vault'
 
 /*
@@ -24,8 +21,14 @@ const base = {
 }
 
 const collectionsById = new Map<string, Collection>([
-  ['react-patterns', { id: 'react-patterns', name: 'React Patterns', updatedAt: base.updatedAt }],
-  ['ai-prompts', { id: 'ai-prompts', name: 'AI Prompts', updatedAt: base.updatedAt }],
+  [
+    'react-patterns',
+    { id: 'react-patterns', name: 'React Patterns', updatedAt: base.updatedAt },
+  ],
+  [
+    'ai-prompts',
+    { id: 'ai-prompts', name: 'AI Prompts', updatedAt: base.updatedAt },
+  ],
 ])
 
 describe('toDashboardItem', () => {
@@ -39,10 +42,9 @@ describe('toDashboardItem', () => {
       collectionIds: ['ai-prompts', 'react-patterns'],
     }
 
-    expect(toDashboardItem(item, NOW, collectionsById).collectionNames).toEqual([
-      'AI Prompts',
-      'React Patterns',
-    ])
+    expect(toDashboardItem(item, NOW, collectionsById).collectionNames).toEqual(
+      ['AI Prompts', 'React Patterns'],
+    )
   })
 
   /*
@@ -60,15 +62,23 @@ describe('toDashboardItem', () => {
       collectionIds: ['react-patterns', 'deleted-collection'],
     }
 
-    expect(toDashboardItem(item, NOW, collectionsById).collectionNames).toEqual([
-      'React Patterns',
-    ])
+    expect(toDashboardItem(item, NOW, collectionsById).collectionNames).toEqual(
+      ['React Patterns'],
+    )
   })
 
   it('formats updatedAt against the clock it is handed', () => {
-    const item: Item = { ...base, id: 'x', title: 'X', type: 'note', content: 'b' }
+    const item: Item = {
+      ...base,
+      id: 'x',
+      title: 'X',
+      type: 'note',
+      content: 'b',
+    }
 
-    expect(toDashboardItem(item, NOW, collectionsById).updatedLabel).toBe('2d ago')
+    expect(toDashboardItem(item, NOW, collectionsById).updatedLabel).toBe(
+      '2d ago',
+    )
   })
 
   /*
@@ -81,16 +91,46 @@ describe('toDashboardItem', () => {
       ({ ...base, id: 'x', title: 'Title', ...over }) as Item
 
     it.each([
-      ['snippet', item({ type: 'snippet', content: 'const a = 1', language: 'ts' }), 'const a = 1'],
-      ['command', item({ type: 'command', content: 'docker ps', language: 'bash' }), 'docker ps'],
-      ['prompt', item({ type: 'prompt', content: 'Review this' }), 'Review this'],
+      [
+        'snippet',
+        item({ type: 'snippet', content: 'const a = 1', language: 'ts' }),
+        'const a = 1',
+      ],
+      [
+        'command',
+        item({ type: 'command', content: 'docker ps', language: 'bash' }),
+        'docker ps',
+      ],
+      [
+        'prompt',
+        item({ type: 'prompt', content: 'Review this' }),
+        'Review this',
+      ],
       ['note', item({ type: 'note', content: 'Some prose' }), 'Some prose'],
-      ['url', item({ type: 'url', url: 'https://example.com' }), 'https://example.com'],
-      ['image', item({ type: 'image', fileName: 'diagram.png' }), 'diagram.png'],
-      ['file with content', item({ type: 'file', fileName: 'c.json', content: '{}' }), '{}'],
-      ['file without content', item({ type: 'file', fileName: 'c.json' }), 'c.json'],
+      [
+        'url',
+        item({ type: 'url', url: 'https://example.com' }),
+        'https://example.com',
+      ],
+      [
+        'image',
+        item({ type: 'image', fileName: 'diagram.png' }),
+        'diagram.png',
+      ],
+      [
+        'file with content',
+        item({ type: 'file', fileName: 'c.json', content: '{}' }),
+        '{}',
+      ],
+      [
+        'file without content',
+        item({ type: 'file', fileName: 'c.json' }),
+        'c.json',
+      ],
     ])('resolves a %s to its own payload', (_label, value, expected) => {
-      expect(toDashboardItem(value, NOW, collectionsById).copyText).toBe(expected)
+      expect(toDashboardItem(value, NOW, collectionsById).copyText).toBe(
+        expected,
+      )
     })
 
     it('never falls back to the title', () => {
@@ -110,7 +150,16 @@ describe('toDashboardCollection', () => {
   }
 
   const typed = (id: string, type: Item['type']): Item =>
-    ({ ...base, id, title: id, type, content: 'x', language: 'ts', url: 'u', fileName: 'f' }) as Item
+    ({
+      ...base,
+      id,
+      title: id,
+      type,
+      content: 'x',
+      language: 'ts',
+      url: 'u',
+      fileName: 'f',
+    }) as Item
 
   it('counts its members and reports their dominant type', () => {
     const result = toDashboardCollection(collection, NOW, [

@@ -84,25 +84,58 @@ describe('classifyGitError', () => {
 
   it.each([
     ['spawn git ENOENT', 'GIT_NOT_INSTALLED'],
-    ['fatal: not a git repository (or any of the parent directories): .git', 'NOT_A_REPOSITORY'],
+    [
+      'fatal: not a git repository (or any of the parent directories): .git',
+      'NOT_A_REPOSITORY',
+    ],
     ['*** Please tell me who you are.', 'IDENTITY_UNSET'],
-    ['fatal: Unable to create \'/v/.git/index.lock\': File exists.', 'INDEX_LOCKED'],
+    [
+      "fatal: Unable to create '/v/.git/index.lock': File exists.",
+      'INDEX_LOCKED',
+    ],
     ['block timeout reached', 'TIMEOUT'],
-    ["fatal: Authentication failed for 'https://github.com/me/vault.git/'", 'AUTH_FAILED'],
-    ['fatal: could not read Username for \'https://github.com\'', 'AUTH_FAILED'],
+    [
+      "fatal: Authentication failed for 'https://github.com/me/vault.git/'",
+      'AUTH_FAILED',
+    ],
+    ["fatal: could not read Username for 'https://github.com'", 'AUTH_FAILED'],
     // `rm` and `mv` word this differently, and differently again across Git
     // versions — hence the alternation in the pattern.
     ["fatal: pathspec 'notes/a.md' did not match any files", 'UNTRACKED_PATH'],
-    ['fatal: not under version control, source=notes/a.md, destination=notes/b.md', 'UNTRACKED_PATH'],
-    ['error: the following file has no staged changes\nnothing to commit, working tree clean', 'NOTHING_TO_COMMIT'],
+    [
+      'fatal: not under version control, source=notes/a.md, destination=notes/b.md',
+      'UNTRACKED_PATH',
+    ],
+    [
+      'error: the following file has no staged changes\nnothing to commit, working tree clean',
+      'NOTHING_TO_COMMIT',
+    ],
     // Spec 6. Network failures reach a user as often as auth ones, and until
     // now both fell through to "run `git status` for details".
-    ["fatal: unable to access 'https://github.com/me/vault.git/': Could not resolve host: github.com", 'REMOTE_UNREACHABLE'],
-    ['ssh: Could not resolve hostname github.com: nodename nor servname provided', 'REMOTE_UNREACHABLE'],
-    ["fatal: '/tmp/gone.git' does not appear to be a git repository", 'REMOTE_UNREACHABLE'],
-    ['fatal: unable to access: Failed to connect to github.com port 443: Connection refused', 'REMOTE_UNREACHABLE'],
-    ['fatal: It seems that there is already a rebase-merge directory', 'OPERATION_IN_PROGRESS'],
-    ['error: could not commit. You have unmerged files.', 'OPERATION_IN_PROGRESS'],
+    [
+      "fatal: unable to access 'https://github.com/me/vault.git/': Could not resolve host: github.com",
+      'REMOTE_UNREACHABLE',
+    ],
+    [
+      'ssh: Could not resolve hostname github.com: nodename nor servname provided',
+      'REMOTE_UNREACHABLE',
+    ],
+    [
+      "fatal: '/tmp/gone.git' does not appear to be a git repository",
+      'REMOTE_UNREACHABLE',
+    ],
+    [
+      'fatal: unable to access: Failed to connect to github.com port 443: Connection refused',
+      'REMOTE_UNREACHABLE',
+    ],
+    [
+      'fatal: It seems that there is already a rebase-merge directory',
+      'OPERATION_IN_PROGRESS',
+    ],
+    [
+      'error: could not commit. You have unmerged files.',
+      'OPERATION_IN_PROGRESS',
+    ],
   ] as const)('maps %j', (message, expected) => {
     expect(classifyGitError(new Error(message))).toBe(expected)
   })
@@ -176,14 +209,18 @@ describe('messageFor', () => {
     for (const code of ALL_CODES) {
       const message = messageFor(code)
 
-      expect(message, code).not.toMatch(/\bat \w+ \(|node_modules|\.git\/|fatal:/)
+      expect(message, code).not.toMatch(
+        /\bat \w+ \(|node_modules|\.git\/|fatal:/,
+      )
     }
   })
 
   it('tells the user the exact command for the two setup failures', () => {
     // These are the states a new user actually hits, so the fix has to be
     // copy-pasteable rather than described.
-    expect(messageFor('IDENTITY_UNSET')).toContain('git config --global user.email')
+    expect(messageFor('IDENTITY_UNSET')).toContain(
+      'git config --global user.email',
+    )
     expect(messageFor('NOT_A_REPOSITORY')).toContain('git init')
   })
 })
@@ -213,7 +250,9 @@ describe('toGitError', () => {
 describe('describeForLog', () => {
   it('redacts credentials before anything reaches the server log', () => {
     expect(
-      describeForLog(new Error('remote: https://u:tok@github.com/x.git denied')),
+      describeForLog(
+        new Error('remote: https://u:tok@github.com/x.git denied'),
+      ),
     ).not.toContain('tok')
   })
 

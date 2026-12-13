@@ -38,14 +38,19 @@ describe('stageFor', () => {
     expect(stageFor(operation, 'mine')).toBe(mineStage)
   })
 
-  it.each(MEASURED)('with %s, theirs is the other stage', (operation, mineStage) => {
-    expect(stageFor(operation, 'theirs')).toBe(mineStage === 2 ? 3 : 2)
-  })
+  it.each(MEASURED)(
+    'with %s, theirs is the other stage',
+    (operation, mineStage) => {
+      expect(stageFor(operation, 'theirs')).toBe(mineStage === 2 ? 3 : 2)
+    },
+  )
 
   it('never maps both sides to the same stage', () => {
     // The failure that would silently resolve every conflict to one side.
     for (const [operation] of MEASURED) {
-      expect(stageFor(operation, 'mine')).not.toBe(stageFor(operation, 'theirs'))
+      expect(stageFor(operation, 'mine')).not.toBe(
+        stageFor(operation, 'theirs'),
+      )
     }
   })
 })

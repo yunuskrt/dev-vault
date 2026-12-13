@@ -43,7 +43,9 @@ npm run dev     # http://localhost:3000
 npm run build
 npm run start
 npm test        # vitest
-npm run check   # typecheck, tests and build
+npm run lint    # eslint
+npm run format  # prettier
+npm run check   # typecheck, lint, format check, tests and build
 ```
 
 ## Vault layout

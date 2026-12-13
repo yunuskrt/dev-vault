@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { toGitPanelState } from '@/lib/git-panel'
 import { GIT_PANEL_ICONS } from '@/lib/nav-icons'
-import type {
-  GitOperation,
-  GitStatus,
-  GitStatusResult,
-} from '@/lib/git/types'
+import type { GitOperation, GitStatus, GitStatusResult } from '@/lib/git/types'
 
 /*
  * `toGitPanelState` is the §7.1 table. It takes a `GitStatusResult` and returns
@@ -64,7 +60,9 @@ describe('toGitPanelState — repository states', () => {
     expect(state.icon).toBe('synced')
     expect(state.tone).toBe('ok')
     expect(state.branch).toBe('main')
-    expect(state.description).toBe('Branch main is up to date with origin/main.')
+    expect(state.description).toBe(
+      'Branch main is up to date with origin/main.',
+    )
   })
 
   it('reports a clean untracked branch as local only, with no sync offered', () => {
@@ -153,7 +151,9 @@ describe('toGitPanelState — repository states', () => {
       NOW,
     )
 
-    expect(state.description).toBe('1 commit on main not yet pushed to the remote.')
+    expect(state.description).toBe(
+      '1 commit on main not yet pushed to the remote.',
+    )
   })
 
   it('falls back to a readable branch label on a detached HEAD', () => {
@@ -286,7 +286,9 @@ describe('toGitPanelState — uncommitted file count', () => {
     )
 
     expect(state.summary).toBe('3 uncommitted')
-    expect(state.description).toBe('3 files changed on main and not yet committed.')
+    expect(state.description).toBe(
+      '3 files changed on main and not yet committed.',
+    )
   })
 
   it('ignores files DevVault does not manage', () => {
@@ -384,7 +386,9 @@ describe('toGitPanelState — uncommitted file count', () => {
     )
 
     expect(state.summary).toBe('1 uncommitted')
-    expect(state.description).toBe('1 file changed on main and not yet committed.')
+    expect(state.description).toBe(
+      '1 file changed on main and not yet committed.',
+    )
   })
 
   it('adds up distinct paths across every change kind', () => {
@@ -406,10 +410,7 @@ describe('toGitPanelState — uncommitted file count', () => {
 
 describe('toGitPanelState — last commit', () => {
   it('renders the commit date as a relative string against the given clock', () => {
-    const state = toGitPanelState(
-      ok({}, { date: '2026-08-07T10:00:00Z' }),
-      NOW,
-    )
+    const state = toGitPanelState(ok({}, { date: '2026-08-07T10:00:00Z' }), NOW)
 
     expect(state.detail).toBe('Last commit 2h ago')
   })
@@ -418,10 +419,9 @@ describe('toGitPanelState — last commit', () => {
     // Real state: `git init` with nothing committed, where `git log` exits
     // non-zero and the service returns an empty array.
     expect(
-      toGitPanelState(ok({ isClean: false, untracked: ['notes/a.md'] }), NOW).detail,
-    ).toBe(
-      'No commits yet',
-    )
+      toGitPanelState(ok({ isClean: false, untracked: ['notes/a.md'] }), NOW)
+        .detail,
+    ).toBe('No commits yet')
   })
 })
 
@@ -449,7 +449,9 @@ describe('toGitPanelState — failures', () => {
   })
 
   it('escalates a missing Git binary to danger', () => {
-    expect(toGitPanelState(failure('GIT_NOT_INSTALLED'), NOW).tone).toBe('danger')
+    expect(toGitPanelState(failure('GIT_NOT_INSTALLED'), NOW).tone).toBe(
+      'danger',
+    )
   })
 
   it('offers no branch, no detail and no sync in any failure state', () => {
@@ -488,7 +490,10 @@ describe('toGitPanelState — output contract', () => {
       toGitPanelState(ok({ isClean: false, untracked: ['notes/a.md'] }), NOW),
       toGitPanelState(ok({ isClean: false, conflicted: ['notes/a.md'] }), NOW),
       toGitPanelState(ok({}, null, { operation: 'rebase' }), NOW),
-      toGitPanelState({ ok: false, code: 'NOT_A_REPOSITORY', message: 'm' }, NOW),
+      toGitPanelState(
+        { ok: false, code: 'NOT_A_REPOSITORY', message: 'm' },
+        NOW,
+      ),
       toGitPanelState({ ok: false, code: 'GIT_FAILED', message: 'm' }, NOW),
     ]
 
@@ -509,7 +514,10 @@ describe('toGitPanelState — output contract', () => {
      * run and names the field. A `Date` or a `LucideIcon` slipping in here is
      * the realistic regression.
      */
-    const state = toGitPanelState(ok({ ahead: 1 }, { date: '2026-08-07T10:00:00Z' }), NOW)
+    const state = toGitPanelState(
+      ok({ ahead: 1 }, { date: '2026-08-07T10:00:00Z' }),
+      NOW,
+    )
 
     expect(JSON.parse(JSON.stringify(state))).toEqual(state)
     for (const [key, value] of Object.entries(state)) {

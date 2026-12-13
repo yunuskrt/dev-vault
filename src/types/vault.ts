@@ -8,13 +8,7 @@
  */
 
 export type ItemTypeId =
-  | 'snippet'
-  | 'prompt'
-  | 'note'
-  | 'command'
-  | 'file'
-  | 'image'
-  | 'url'
+  'snippet' | 'prompt' | 'note' | 'command' | 'file' | 'image' | 'url'
 
 /** Pinning and favouriting are item-only concepts; collections carry neither. */
 export type Collection = {

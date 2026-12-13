@@ -104,7 +104,10 @@ export const POST = async (request: Request): Promise<Response> => {
     // The sidecar was staged by `createItem`; the asset it describes was not.
     await stageVaultPaths([assetPath])
 
-    return Response.json({ success: true, data: { item: data, path: assetPath } })
+    return Response.json({
+      success: true,
+      data: { item: data, path: assetPath },
+    })
   } catch (error) {
     if (assetPath) {
       const root = await resolveVaultPath().catch(() => null)

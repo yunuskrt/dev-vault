@@ -41,3 +41,4 @@ Not Started
 - 12 Writes and Commits: server actions, write queue, upload, assets.
 - 13 Remote Sync: one Sync button, fetch then decide, paused state.
 - 14 Conflicts: keep mine/theirs dialog, abort, vault issues list.
+- 15 Lint & Format: ESLint, Prettier, both in check; code formatted.

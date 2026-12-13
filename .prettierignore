@@ -1,0 +1,6 @@
+*.md
+src/components/ui/
+.claude/
+.next/
+next-env.d.ts
+package-lock.json

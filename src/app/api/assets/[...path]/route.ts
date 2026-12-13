@@ -55,6 +55,9 @@ export const GET = async (
       console.error('[devvault] asset request failed')
     }
 
-    return Response.json({ error: 'That file is not available.' }, { status: 404 })
+    return Response.json(
+      { error: 'That file is not available.' },
+      { status: 404 },
+    )
   }
 }

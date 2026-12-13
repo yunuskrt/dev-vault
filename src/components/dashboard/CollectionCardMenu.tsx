@@ -22,7 +22,7 @@ const CollectionCardMenu = ({ collectionName }: Props) => {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Actions for ${collectionName}`}
-        className="-my-1 -mr-1 shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=open]:bg-muted data-[state=open]:text-foreground"
+        className="-my-1 -mr-1 shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=open]:bg-muted data-[state=open]:text-foreground"
       >
         <EllipsisVertical className="size-4" />
       </DropdownMenuTrigger>

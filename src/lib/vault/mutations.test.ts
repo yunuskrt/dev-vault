@@ -102,8 +102,18 @@ describe('createItem', () => {
     const root = await makeVault()
 
     const inputs: NewItemInput[] = [
-      { type: 'snippet', title: 'Use debounce', content: 'const x = 1', language: 'ts' },
-      { type: 'command', title: 'Prune docker', content: 'docker system prune', language: 'bash' },
+      {
+        type: 'snippet',
+        title: 'Use debounce',
+        content: 'const x = 1',
+        language: 'ts',
+      },
+      {
+        type: 'command',
+        title: 'Prune docker',
+        content: 'docker system prune',
+        language: 'bash',
+      },
       { type: 'prompt', title: 'Code review', content: 'Review this diff.' },
       { type: 'note', title: 'Docker networking', content: 'Bridge networks.' },
       { type: 'url', title: 'React docs', url: 'https://react.dev' },
@@ -384,9 +394,14 @@ describe('deleteItem', () => {
 
     const result = await deleteItem(data.id)
 
-    expect(result.paths).toEqual(['images/diagram.png.md', 'images/diagram.png'])
+    expect(result.paths).toEqual([
+      'images/diagram.png.md',
+      'images/diagram.png',
+    ])
     expect(
-      await fs.access(path.join(root, 'images/diagram.png')).catch(() => 'gone'),
+      await fs
+        .access(path.join(root, 'images/diagram.png'))
+        .catch(() => 'gone'),
     ).toBe('gone')
   })
 
@@ -429,7 +444,9 @@ describe('deleteItem', () => {
       'D  images/diagram.png.md',
     )
     expect(
-      await fs.access(path.join(root, 'images/diagram.png')).catch(() => 'gone'),
+      await fs
+        .access(path.join(root, 'images/diagram.png'))
+        .catch(() => 'gone'),
     ).toBe('gone')
   })
 
@@ -470,7 +487,9 @@ describe('deleteItem', () => {
 
     expect((await readVault(root)).items).toEqual([])
     expect(
-      await fs.access(path.join(root, 'notes/hand-written.md')).catch(() => 'gone'),
+      await fs
+        .access(path.join(root, 'notes/hand-written.md'))
+        .catch(() => 'gone'),
     ).toBe('gone')
   })
 })
@@ -514,7 +533,10 @@ describe('collections', () => {
      */
     const root = await makeVault()
     await createCollection({ name: 'DevOps' })
-    await createItem({ ...note('Docker networking'), collectionIds: ['devops'] })
+    await createItem({
+      ...note('Docker networking'),
+      collectionIds: ['devops'],
+    })
     await createItem({ ...note('Nginx config'), collectionIds: ['devops'] })
     commitEverything(root)
 
@@ -524,7 +546,9 @@ describe('collections', () => {
 
     const vault = await readVault(root)
     expect(vault.collections).toEqual([])
-    expect(vault.items.every((item) => item.collectionIds.length === 0)).toBe(true)
+    expect(vault.items.every((item) => item.collectionIds.length === 0)).toBe(
+      true,
+    )
     expect(vault.errors).toEqual([])
   })
 })
@@ -560,9 +584,9 @@ describe('commitAll', () => {
     const { files } = await commitAll()
 
     expect(files).toBe(1)
-    expect(git(root, 'status', '--porcelain', '-u').trim().split('\n').sort()).toEqual(
-      ['?? scratch.txt', '?? vendor/thing.md'],
-    )
+    expect(
+      git(root, 'status', '--porcelain', '-u').trim().split('\n').sort(),
+    ).toEqual(['?? scratch.txt', '?? vendor/thing.md'])
   })
 
   it('commits a hand-edited file, not only its own writes', async () => {
@@ -902,9 +926,9 @@ describe('conflicted paths are never written over', () => {
     const created = await createItem(note('Docker networking'))
     await makeConflict(root, created.paths[0])
 
-    await expect(setItemFlag(created.data.id, 'favorite', true)).rejects.toThrow(
-      VaultError,
-    )
+    await expect(
+      setItemFlag(created.data.id, 'favorite', true),
+    ).rejects.toThrow(VaultError)
   })
 
   it('still allows editing an item that is not the conflicted one', async () => {

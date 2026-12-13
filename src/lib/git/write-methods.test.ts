@@ -28,7 +28,9 @@ const git = (cwd: string, ...args: string[]): string =>
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 
-const makeRepo = async (options: { identity?: boolean } = {}): Promise<string> => {
+const makeRepo = async (
+  options: { identity?: boolean } = {},
+): Promise<string> => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-write-'))
   temporaryDirs.push(root)
 
@@ -41,7 +43,11 @@ const makeRepo = async (options: { identity?: boolean } = {}): Promise<string> =
   return root
 }
 
-const write = async (root: string, file: string, body: string): Promise<void> => {
+const write = async (
+  root: string,
+  file: string,
+  body: string,
+): Promise<void> => {
   await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true })
   await fs.writeFile(path.join(root, file), body, 'utf8')
 }
@@ -148,7 +154,9 @@ describe('commit', () => {
 
     expect(error).toBeInstanceOf(GitError)
     expect((error as GitError).code).toBe('IDENTITY_UNSET')
-    expect((error as GitError).message).toContain('git config --global user.email')
+    expect((error as GitError).message).toContain(
+      'git config --global user.email',
+    )
     // Still staged, still on disk — nothing was lost.
     expect(porcelain(root)).toEqual(['A  notes/a.md'])
   })
@@ -163,9 +171,9 @@ describe('remove', () => {
 
     await createGitService(root).remove(['notes/a.md'])
 
-    expect(await fs.access(path.join(root, 'notes/a.md')).catch(() => 'gone')).toBe(
-      'gone',
-    )
+    expect(
+      await fs.access(path.join(root, 'notes/a.md')).catch(() => 'gone'),
+    ).toBe('gone')
     expect(porcelain(root)).toEqual(['D  notes/a.md'])
   })
 

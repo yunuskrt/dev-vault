@@ -142,7 +142,8 @@ export const toGitPanelState = (
    */
   if (operation !== null) {
     const conflicts = status.conflicted.length
-    const abort = operation === 'rebase' ? 'git rebase --abort' : `git ${operation} --abort`
+    const abort =
+      operation === 'rebase' ? 'git rebase --abort' : `git ${operation} --abort`
 
     return {
       ...base,

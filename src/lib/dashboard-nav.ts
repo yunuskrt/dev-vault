@@ -8,7 +8,11 @@
  * layout and the page share one read.
  */
 
-import { ITEM_TYPE_IDS, ITEM_TYPE_META, getDominantTypeColor } from '@/lib/item-types'
+import {
+  ITEM_TYPE_IDS,
+  ITEM_TYPE_META,
+  getDominantTypeColor,
+} from '@/lib/item-types'
 import { loadVault, loadVaultIndex, topCollectionsByRecency } from '@/lib/vault'
 import type {
   CollectionNavEntry,

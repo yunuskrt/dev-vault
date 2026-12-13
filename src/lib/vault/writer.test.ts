@@ -253,7 +253,9 @@ describe('moveFile', () => {
 
     await moveFile(root, 'notes/docker-networking.md', 'notes/dns/docker.md')
 
-    expect(await vaultFileExists(root, 'notes/docker-networking.md')).toBe(false)
+    expect(await vaultFileExists(root, 'notes/docker-networking.md')).toBe(
+      false,
+    )
     expect(await vaultFileExists(root, 'notes/dns/docker.md')).toBe(true)
   })
 })
@@ -265,6 +267,8 @@ describe('deleteFiles', () => {
 
     await deleteFiles(root, ['notes/docker-networking.md', 'notes/absent.md'])
 
-    expect(await vaultFileExists(root, 'notes/docker-networking.md')).toBe(false)
+    expect(await vaultFileExists(root, 'notes/docker-networking.md')).toBe(
+      false,
+    )
   })
 })

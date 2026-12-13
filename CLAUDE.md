@@ -17,8 +17,10 @@ Read the following to get the full context of the project:
 ## Commands
 
 - **Dev server**: `npm run dev` (runs on http://localhost:3000)
-- **All checks**: `npm run check` (typecheck, tests, build)
+- **All checks**: `npm run check` (typecheck, lint, format check, tests, build)
 - **Typecheck**: `npm run typecheck`
+- **Lint**: `npm run lint` (`npm run lint:fix` fixes what it can)
+- **Format**: `npm run format` (`npm run format:check` only reports)
 - **Tests**: `npm test`
 - **Build**: `npm run build`
 - **Production server**: `npm run start`

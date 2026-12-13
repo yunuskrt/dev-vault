@@ -66,7 +66,10 @@ const nowIso = (): string => new Date().toISOString()
  * refusing to save until the user runs `git init`, would make DevVault less
  * useful than a folder of Markdown.
  */
-const openVault = async (): Promise<{ root: string; git: GitService | null }> => {
+const openVault = async (): Promise<{
+  root: string
+  git: GitService | null
+}> => {
   const root = await resolveVaultPath()
   const { isRepo } = await checkRepository(root)
 
@@ -211,7 +214,10 @@ const assertWritable = async (
  * delete and a rename visible to Git as such. It costs one subprocess per
  * mutation and buys a correct `git status` at all times.
  */
-const stage = async (git: GitService | null, paths: string[]): Promise<void> => {
+const stage = async (
+  git: GitService | null,
+  paths: string[],
+): Promise<void> => {
   if (!git || paths.length === 0) return
   await git.stage(paths)
 }
@@ -356,10 +362,7 @@ export const cancelPendingAutoCommits = (): void => {
  * so toggling `autoCommit` in `.devvault/config.json` takes effect on the next
  * save instead of the next restart.
  */
-const afterMutation = async (
-  root: string,
-  message: string,
-): Promise<void> => {
+const afterMutation = async (root: string, message: string): Promise<void> => {
   const { autoCommit } = await readVaultConfig(root)
   if (autoCommit) scheduleAutoCommit(root, message)
 }
@@ -426,12 +429,15 @@ export const commitAll = async (
   const toStage: string[] = []
 
   for (const path of paths) {
-    if (alreadyStaged.has(path) && !(await vaultFileExists(root, path))) continue
+    if (alreadyStaged.has(path) && !(await vaultFileExists(root, path)))
+      continue
     toStage.push(path)
   }
 
   await git.stage(toStage)
-  const { hash } = await git.commit(message ?? buildBatchCommitMessage(paths.length))
+  const { hash } = await git.commit(
+    message ?? buildBatchCommitMessage(paths.length),
+  )
 
   // The count is of everything committed, not just what needed staging — it is
   // the number the panel showed, and the message the user will read.
@@ -695,7 +701,10 @@ export const createCollection = async (
 
   const path = await writeCollection(root, collection)
   await stage(git, [path])
-  await afterMutation(root, buildCommitMessage('Add', 'collection', collection.name))
+  await afterMutation(
+    root,
+    buildCommitMessage('Add', 'collection', collection.name),
+  )
 
   return { data: collection, paths: [path], commit: null }
 }

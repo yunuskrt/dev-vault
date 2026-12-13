@@ -23,7 +23,10 @@ export const TYPE_DIRECTORIES: Record<ItemTypeId, string> = {
 }
 
 const DIRECTORY_TYPES: Record<string, ItemTypeId> = Object.fromEntries(
-  Object.entries(TYPE_DIRECTORIES).map(([type, dir]) => [dir, type as ItemTypeId]),
+  Object.entries(TYPE_DIRECTORIES).map(([type, dir]) => [
+    dir,
+    type as ItemTypeId,
+  ]),
 )
 
 /** The first segment of a vault-relative path, or `''` for a root-level file. */
@@ -106,7 +109,10 @@ const rootAllowlist = (): string[] => {
     entries.add(directory ? `${directory}/` : file)
   }
 
-  for (const directory of [COLLECTIONS_DIR, ...Object.values(TYPE_DIRECTORIES)]) {
+  for (const directory of [
+    COLLECTIONS_DIR,
+    ...Object.values(TYPE_DIRECTORIES),
+  ]) {
     entries.add(`${directory}/`)
   }
 

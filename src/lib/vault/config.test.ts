@@ -30,14 +30,18 @@ const makeDir = async (): Promise<string> => {
 
 afterEach(async () => {
   await Promise.all(
-    temporaryDirs.splice(0).map(dir => fs.rm(dir, { recursive: true, force: true })),
+    temporaryDirs
+      .splice(0)
+      .map((dir) => fs.rm(dir, { recursive: true, force: true })),
   )
 })
 
 describe('resolveVaultPath', () => {
   it('tells the user what to set when the variable is missing', async () => {
     await withEnv(undefined, async () => {
-      await expect(resolveVaultPath()).rejects.toThrow(/DEVVAULT_PATH is not set/)
+      await expect(resolveVaultPath()).rejects.toThrow(
+        /DEVVAULT_PATH is not set/,
+      )
       await expect(resolveVaultPath()).rejects.toThrow(/\.env\.local/)
     })
   })
@@ -115,7 +119,11 @@ describe('readVaultConfig', () => {
   it('refuses a malformed config rather than guessing', async () => {
     const dir = await makeDir()
     await fs.mkdir(path.join(dir, '.devvault'), { recursive: true })
-    await fs.writeFile(path.join(dir, '.devvault/config.json'), '{ not json', 'utf8')
+    await fs.writeFile(
+      path.join(dir, '.devvault/config.json'),
+      '{ not json',
+      'utf8',
+    )
 
     const error = await readVaultConfig(dir).catch((e: unknown) => e)
     expect((error as VaultError).code).toBe('CONFIG_INVALID')

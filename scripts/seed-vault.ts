@@ -35,7 +35,7 @@ type SeedOptions = { force?: boolean }
 /** Hidden entries do not count: seeding into a fresh `git init` is normal. */
 const hasContent = async (root: string): Promise<boolean> => {
   const entries = await fs.readdir(root)
-  return entries.some(entry => !entry.startsWith('.'))
+  return entries.some((entry) => !entry.startsWith('.'))
 }
 
 export const seedVault = async (
