@@ -18,7 +18,7 @@ No Git. `simple-git` is not installed in this spec.
 ## Decisions this spec implements
 
 - Vault root comes from `DEVVAULT_PATH`. Unset is an error.
-- Layout, frontmatter keys and collection storage: @docs/git-vault-architecture.md §3.
+- Layout, frontmatter keys and collection storage: @context/docs/git-vault-architecture.md §3.
 - `id` is a title slug, stable across later renames. §3.2.
 - YAML via the `yaml` package, **not** `gray-matter` (unmaintained since 2021,
   bundles a stale js-yaml v3). §4.2.
@@ -151,7 +151,7 @@ It refuses to run against a non-empty vault unless passed `--force`.
 
 ## References
 
-- @docs/git-vault-architecture.md — §3 (layout), §4.2 (module contracts)
+- @context/docs/git-vault-architecture.md — §3 (layout), §4.2 (module contracts)
 - @context/features/git-vault-0-overview.md
 - @src/types/vault.ts · @src/lib/mock-data.ts
 - @context/coding-standards.md

@@ -99,7 +99,7 @@ Every number below is unchanged from today; any difference is a bug.
 
 ## References
 
-- @docs/git-vault-architecture.md — §1.1
+- @context/docs/git-vault-architecture.md — §1.1
 - @context/features/git-vault-0-overview.md
 - @src/components/dashboard/SidebarContent.tsx · @src/components/dashboard/Sidebar.tsx
 - @src/components/dashboard/DashboardShell.tsx · @src/lib/dashboard-nav.ts

@@ -1,12 +1,39 @@
 # Test Action
 
-1. Read current-feature.md to understand what was implemented
-2. Identify server actions and utility functions added/modified for this feature
-3. Check if tests already exist for these functions
-4. For functions without tests that have testable logic, write unit tests:
-   - Create unit tests using Vitest
-   - Focus on server actions and utilities (not components)
-   - Test happy path and error cases
-   - Do not write tests just to write them. Use your best judgement
-5. Run `npm test` to verify all tests pass
-6. Report test coverage for the new feature code
+Proves the feature works: in the browser, in unit tests, then with every check.
+
+## 1. In the browser
+
+Skip only if nothing on screen changed, and say so.
+
+1. Choose the server:
+   - Read-only checks may use the running dev server on port 3000
+   - **Anything that writes, commits or syncs runs on a throwaway vault** on port 3100 (`context/ai-interaction.md` § The User's Vault Is Not Test Data)
+2. With the Playwright MCP, open every affected page and check:
+   - the happy path, by using it as a person would
+   - the empty, loading and error states the feature can reach
+   - 375px and 1280px widths, and keyboard use for anything interactive
+   - the console: no errors, no hydration warnings
+3. For a write, read the file back from disk, and `git status` or `git log` where Git is involved. Don't trust the toast
+4. Stop only the servers you started, and confirm the user's vault is unchanged
+
+## 2. Unit tests
+
+1. Find the server actions, services and utilities this feature added or changed, and their existing tests
+2. Write Vitest tests for logic that has none:
+   - the happy path and the error cases
+   - not components or pages
+   - no test for its own sake; use judgement
+3. Break the code once to see each new test fail, then restore it
+
+## 3. All checks
+
+Run `npm run check` and fix what fails.
+
+## Report
+
+- What was checked in the browser and what was seen
+- Tests added, and what they cover
+- The `npm run check` result
+- Anything not verified, and why
+- The next command: `/feature review`

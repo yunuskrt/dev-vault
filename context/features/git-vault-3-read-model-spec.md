@@ -121,7 +121,7 @@ must be identical to what it was before this spec:
 
 ## References
 
-- @docs/git-vault-architecture.md — §6.1 (rendering), §4.2 (`vault/index.ts`)
+- @context/docs/git-vault-architecture.md — §6.1 (rendering), §4.2 (`vault/index.ts`)
 - @context/features/git-vault-0-overview.md · @context/features/git-vault-1-foundation-spec.md
 - @src/lib/vault-index.ts · @src/lib/dashboard-data.ts · @src/lib/dashboard-nav.ts
 - @context/current-feature.md — the baselines this spec must preserve

@@ -16,7 +16,7 @@ anything.
 
 ## Decisions this spec implements
 
-**Engine: `simple-git`.** Reasoning in @docs/git-vault-architecture.md §2.2–2.5.
+**Engine: `simple-git`.** Reasoning in @context/docs/git-vault-architecture.md §2.2–2.5.
 The short version: it wraps the system `git` binary, so SSH keys, `osxkeychain`,
 `gh auth` and any configured `credential.helper` work untouched and **DevVault
 stores no credentials at all**. `isomorphic-git` has no SSH transport whatsoever
@@ -137,7 +137,7 @@ Exercise real repository states against the seeded vault:
 
 ## References
 
-- @docs/git-vault-architecture.md — §2 (engine), §4.3 (interface), §5.1–5.2, §5.9, §7.1, §7.6
+- @context/docs/git-vault-architecture.md — §2 (engine), §4.3 (interface), §5.1–5.2, §5.9, §7.1, §7.6
 - @context/features/git-vault-0-overview.md
 - @src/components/dashboard/GitSyncPanel.tsx
 - @context/screenshots/dashboard-ui-drawer.png — the panel in the sidebar

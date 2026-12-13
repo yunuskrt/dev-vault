@@ -1,7 +1,8 @@
 # Custom Subagents
 
-Custom Claude Code subagents used in the course for automated code analysis and review. These files go in your project's `.claude/agents/` folder.
+Read-only reviewers for this project. They report; they never edit.
 
-- `code-scanner.md` - Scans the codebase for security, performance and code quality issues
-- `refactor-scanner.md` - Identifies code that can be broken up or refactored
-- `ui-reviewer.md` - Reviews the UI/UX and provides feedback on design and usability
+- `code-scanner.md` - Security, performance and code quality issues
+- `convention-auditor.md` - House rules: component template, one component per file, imports, comment length
+- `refactor-scanner.md` - Duplicated logic worth extracting
+- `ui-reviewer.md` - Layout, responsiveness and accessibility, in a Playwright browser

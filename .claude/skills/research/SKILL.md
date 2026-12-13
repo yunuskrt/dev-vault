@@ -8,31 +8,25 @@ argument-hint: <prompt-name>
 
 Execute research task: $ARGUMENTS
 
----
-
 ### Instructions
 
-1. If no argument provided, error: "Usage: /research <prompt-name>"
-2. Look for prompt file at `context/research/{$ARGUMENTS}.md`
-3. If not found, error: "Prompt file not found at context/research/{$ARGUMENTS}.md"
-4. Read the prompt file which should contain:
-   - **Output**: Where to write results (e.g., `context/content-types.md`)
-   - **Research**: What to investigate
-   - **Include**: Specific details to capture
-   - **Sources**: What files/tools to use
-5. Execute the research using appropriate tools:
-   - Read files (Prisma schema, constants, components)
-   - Query database via Neon MCP if needed
-   - Search codebase for patterns
-6. Write findings to the specified output location
-7. Summarize what was discovered
-
----
+1. If no argument is provided, error: "Usage: /research <prompt-name>"
+2. Look for the prompt file at `context/research/<prompt-name>.md`. If it is missing, error with that path
+3. The prompt file should contain:
+   - **Output**: where to write results. Default: `context/docs/<prompt-name>.md`
+   - **Research**: what to investigate
+   - **Include**: specific details to capture
+   - **Sources**: files and tools to use
+4. Research with the right tools:
+   - Read the code, types and schemas involved
+   - Look up current library docs rather than relying on memory
+   - Where behaviour decides the answer, such as what Git does in a given state, run it in a temp directory and record the result and version
+5. Write the findings to the output file, with sources
+6. Summarize what was found, and any decision it leaves open
 
 ### Rules
 
-- This command produces DOCUMENTATION only
-- Do NOT modify source code files
-- Do NOT create branches or commits
-- Output should go to `/docs/` unless otherwise specified
-- Use subagents for thorough exploration if needed
+- This command produces documentation only
+- Do not modify source code
+- Do not create branches or commits
+- Never experiment in the user's real vault

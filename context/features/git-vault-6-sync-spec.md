@@ -135,6 +135,6 @@ states:
 
 ## References
 
-- @docs/git-vault-architecture.md — §5.5–5.6, §5.9, §7.1, §7.3, §7.5, §9.7
+- @context/docs/git-vault-architecture.md — §5.5–5.6, §5.9, §7.1, §7.3, §7.5, §9.7
 - @context/features/git-vault-0-overview.md · @context/features/git-vault-4-git-read-spec.md
 - @src/components/dashboard/GitSyncPanel.tsx
