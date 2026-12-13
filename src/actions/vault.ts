@@ -200,17 +200,13 @@ const action = async <Input, Output>(
 
 // --- Items -----------------------------------------------------------------
 
-export const createItem = async (
-  input: unknown,
-): Promise<ActionResult<Item>> =>
+export const createItem = async (input: unknown): Promise<ActionResult<Item>> =>
   action('createItem', createItemSchema, input, async (parsed) => {
     const { data } = await createItemMutation(parsed)
     return data
   })
 
-export const updateItem = async (
-  input: unknown,
-): Promise<ActionResult<Item>> =>
+export const updateItem = async (input: unknown): Promise<ActionResult<Item>> =>
   action('updateItem', updateItemSchema, input, async ({ id, ...patch }) => {
     const { data } = await updateItemMutation(id, patch)
     return data
@@ -332,13 +328,18 @@ export const syncVault = async (
 export const resolveConflict = async (
   input: unknown,
 ): Promise<ActionResult<{ remaining: number }>> =>
-  action('resolveConflict', resolveConflictSchema, input, async ({ path, side }) => {
-    const git = createGitService(await resolveVaultPath())
+  action(
+    'resolveConflict',
+    resolveConflictSchema,
+    input,
+    async ({ path, side }) => {
+      const git = createGitService(await resolveVaultPath())
 
-    await git.resolve(path, side)
+      await git.resolve(path, side)
 
-    return { remaining: (await git.status()).conflicted.length }
-  })
+      return { remaining: (await git.status()).conflicted.length }
+    },
+  )
 
 /**
  * Finishes what the vault is suspended in, once nothing is conflicted.
@@ -368,7 +369,9 @@ export const abortMerge = async (
   input: unknown = {},
 ): Promise<ActionResult<{ operation: GitOperation | null }>> =>
   action('abortMerge', syncSchema, input, async () => ({
-    operation: await createGitService(await resolveVaultPath()).abortOperation(),
+    operation: await createGitService(
+      await resolveVaultPath(),
+    ).abortOperation(),
   }))
 
 /**

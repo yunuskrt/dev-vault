@@ -225,7 +225,9 @@ describe('loadVaultAlerts — conflicts', () => {
 
     const { conflicts } = await loadVaultAlerts()
 
-    expect(conflicts.map((entry) => entry.path).sort()).toEqual([one, two].sort())
+    expect(conflicts.map((entry) => entry.path).sort()).toEqual(
+      [one, two].sort(),
+    )
   })
 
   it('reports no conflicts when the vault is not a repository', async () => {

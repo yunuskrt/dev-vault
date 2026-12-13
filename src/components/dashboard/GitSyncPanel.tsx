@@ -80,8 +80,8 @@ const GitSyncPanel = ({ git, collapsed, onOpenConflicts }: Props) => {
                 type="button"
                 onClick={onOpenConflicts}
                 className={cn(
-                  'flex shrink-0 items-center rounded-md px-1 py-0.5 -mx-1 transition-colors',
-                  'hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  '-mx-1 flex shrink-0 items-center rounded-md px-1 py-0.5 transition-colors',
+                  'hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                   TONE_CLASS[git.tone],
                 )}
               >
@@ -136,8 +136,8 @@ const GitSyncPanel = ({ git, collapsed, onOpenConflicts }: Props) => {
                 type="button"
                 onClick={onOpenConflicts}
                 className={cn(
-                  'flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 -mx-1 transition-colors',
-                  'hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  '-mx-1 flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 transition-colors',
+                  'hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                   TONE_CLASS[git.tone],
                 )}
               >

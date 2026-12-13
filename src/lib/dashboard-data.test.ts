@@ -90,7 +90,6 @@ describe('getPinnedItems and getFavoriteItems', () => {
     expect(favorites).toHaveLength(all.filter((i) => i.favorite).length)
     expect(favorites.every((item) => item.favorite)).toBe(true)
   })
-
 })
 
 /*
@@ -114,9 +113,17 @@ describe('getItemsByType', () => {
   it('accounts for every item across all types', async () => {
     const { items } = await loadVault()
     const counts = await Promise.all(
-      (['snippet', 'prompt', 'note', 'command', 'file', 'image', 'url'] as const).map(
-        async (type) => (await getItemsByType(type, NOW)).length,
-      ),
+      (
+        [
+          'snippet',
+          'prompt',
+          'note',
+          'command',
+          'file',
+          'image',
+          'url',
+        ] as const
+      ).map(async (type) => (await getItemsByType(type, NOW)).length),
     )
 
     expect(counts.reduce((a, b) => a + b, 0)).toBe(items.length)
@@ -134,7 +141,9 @@ describe('getItemsByCollection', () => {
   })
 
   it('returns empty for a collection with no members and for an unknown id', async () => {
-    await expect(getItemsByCollection('resources-links', NOW)).resolves.toEqual([])
+    await expect(getItemsByCollection('resources-links', NOW)).resolves.toEqual(
+      [],
+    )
     await expect(getItemsByCollection('nope', NOW)).resolves.toEqual([])
   })
 })
@@ -161,8 +170,12 @@ describe('the server pre-sort matches the client’s initial sort', () => {
     expect((await getFavoriteItems(NOW)).map((i) => i.id)).toEqual(
       expected(items.filter((i) => i.favorite)),
     )
-    expect((await getItemsByCollection('devops-commands', NOW)).map((i) => i.id)).toEqual(
-      expected(items.filter((i) => i.collectionIds.includes('devops-commands'))),
+    expect(
+      (await getItemsByCollection('devops-commands', NOW)).map((i) => i.id),
+    ).toEqual(
+      expected(
+        items.filter((i) => i.collectionIds.includes('devops-commands')),
+      ),
     )
   })
 

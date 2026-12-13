@@ -44,7 +44,11 @@ const temp = async (label: string): Promise<string> => {
   return dir
 }
 
-const write = async (root: string, file: string, body: string): Promise<void> => {
+const write = async (
+  root: string,
+  file: string,
+  body: string,
+): Promise<void> => {
   await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true })
   await fs.writeFile(path.join(root, file), body, 'utf8')
 }
@@ -241,7 +245,9 @@ describe('conflictedPaths', () => {
     // file appears three times in the raw output.
     const world = await makeRebaseConflict()
 
-    expect(await createGitService(world.local).conflictedPaths()).toEqual([NOTE])
+    expect(await createGitService(world.local).conflictedPaths()).toEqual([
+      NOTE,
+    ])
   })
 
   it('is empty on a clean repository', async () => {
@@ -371,7 +377,9 @@ describe('continueOperation', () => {
     // A merge commit has two parents; that is what proves it concluded the
     // merge rather than committing on top of it.
     expect(
-      git(world.local, 'rev-list', '--parents', '-n', '1', 'HEAD').trim().split(' '),
+      git(world.local, 'rev-list', '--parents', '-n', '1', 'HEAD')
+        .trim()
+        .split(' '),
     ).toHaveLength(3)
   })
 
@@ -407,7 +415,9 @@ describe('abortOperation', () => {
     expect(aborted).toBe('rebase')
     // Exactly where it started: same commit, same content, nothing suspended.
     expect(git(world.local, 'rev-parse', 'HEAD').trim()).toBe(before)
-    expect(git(world.local, 'log', '-1', '--format=%s').trim()).toBe(messageBefore)
+    expect(git(world.local, 'log', '-1', '--format=%s').trim()).toBe(
+      messageBefore,
+    )
     expect(await read(world.local, NOTE)).toBe(MINE)
     expect(await readGitOperation(world.local)).toBeNull()
   })

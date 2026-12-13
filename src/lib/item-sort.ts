@@ -35,8 +35,9 @@ const byTitleAsc = (a: SortableItem, b: SortableItem) =>
  * "Pinned first" and "Favorites first" are orderings, not filters: flagged
  * items float to the top and everything else follows, newest first.
  */
-const byFlag = (flag: 'pinned' | 'favorite') => (a: SortableItem, b: SortableItem) =>
-  Number(b[flag]) - Number(a[flag]) || byUpdatedAtDesc(a, b)
+const byFlag =
+  (flag: 'pinned' | 'favorite') => (a: SortableItem, b: SortableItem) =>
+    Number(b[flag]) - Number(a[flag]) || byUpdatedAtDesc(a, b)
 
 const COMPARATORS: Record<
   ItemSortId,

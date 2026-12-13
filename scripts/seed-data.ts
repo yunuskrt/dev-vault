@@ -261,6 +261,7 @@ Read the diff and produce a single line in the form \`type(scope): summary\`, un
     createdAt: '2026-01-08T07:30:00Z',
     updatedAt: '2026-06-09T15:45:00Z',
     language: 'bash',
-    content: 'git fetch origin && git reset --hard origin/$(git branch --show-current)',
+    content:
+      'git fetch origin && git reset --hard origin/$(git branch --show-current)',
   },
 ]

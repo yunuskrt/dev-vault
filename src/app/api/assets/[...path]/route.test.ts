@@ -90,7 +90,9 @@ describe('GET /api/assets/[...path]', () => {
     const response = await get(['images', 'thing.weird'])
 
     expect(response.status).toBe(200)
-    expect(response.headers.get('content-type')).toBe('application/octet-stream')
+    expect(response.headers.get('content-type')).toBe(
+      'application/octet-stream',
+    )
   })
 
   it('answers every failure identically, so it cannot be used to probe', async () => {
@@ -131,7 +133,9 @@ describe('GET /api/assets/[...path]', () => {
     // The check no textual comparison can make: `images/escape.txt` is a
     // perfectly in-vault path until the file is opened.
     const root = await makeVault()
-    const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-outside-'))
+    const outside = await fs.mkdtemp(
+      path.join(os.tmpdir(), 'devvault-outside-'),
+    )
     temporaryDirs.push(outside)
     await fs.writeFile(path.join(outside, 'secret.txt'), 'SECRET')
     await fs.symlink(

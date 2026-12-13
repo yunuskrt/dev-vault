@@ -29,7 +29,9 @@ export type CommitSubject = ItemTypeId | 'collection'
 const MAX_TITLE = 60
 
 const truncate = (title: string): string =>
-  title.length <= MAX_TITLE ? title : `${title.slice(0, MAX_TITLE - 1).trimEnd()}…`
+  title.length <= MAX_TITLE
+    ? title
+    : `${title.slice(0, MAX_TITLE - 1).trimEnd()}…`
 
 /**
  * The single-record message. `title` is used verbatim apart from truncation —
@@ -40,7 +42,8 @@ export const buildCommitMessage = (
   verb: CommitVerb,
   subject: CommitSubject,
   title: string,
-): string => `${verb} ${subject}: ${truncate(title.replace(/\s+/g, ' ').trim())}`
+): string =>
+  `${verb} ${subject}: ${truncate(title.replace(/\s+/g, ' ').trim())}`
 
 /**
  * The message for a commit covering several files at once — the sidebar's

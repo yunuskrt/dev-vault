@@ -345,8 +345,9 @@ describe('syncVault', () => {
     expect(result.data).toEqual({ kind: 'pulled', commits: 1 })
     expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
     // The file really arrived, so the revalidation has something to show.
-    await expect(fs.access(path.join(root, 'notes/pulled.md'))).resolves
-      .toBeUndefined()
+    await expect(
+      fs.access(path.join(root, 'notes/pulled.md')),
+    ).resolves.toBeUndefined()
   })
 
   it('treats a conflict as data, not as an error', async () => {
@@ -499,7 +500,11 @@ describe('conflict actions', () => {
     const root = await makeVault()
 
     for (const title of ['First note', 'Second note']) {
-      const created = await createItem({ type: 'note', title, content: 'base\n' })
+      const created = await createItem({
+        type: 'note',
+        title,
+        content: 'base\n',
+      })
       expect(created.success).toBe(true)
     }
 
@@ -514,7 +519,11 @@ describe('conflict actions', () => {
     git(root, 'checkout', '-b', 'incoming')
     await Promise.all(
       files.map((file, index) =>
-        fs.writeFile(path.join(root, file), `${originals[index]}\nremote\n`, 'utf8'),
+        fs.writeFile(
+          path.join(root, file),
+          `${originals[index]}\nremote\n`,
+          'utf8',
+        ),
       ),
     )
     git(root, 'commit', '-am', 'other computer')
@@ -522,7 +531,11 @@ describe('conflict actions', () => {
     git(root, 'checkout', 'main')
     await Promise.all(
       files.map((file, index) =>
-        fs.writeFile(path.join(root, file), `${originals[index]}\nlocal\n`, 'utf8'),
+        fs.writeFile(
+          path.join(root, file),
+          `${originals[index]}\nlocal\n`,
+          'utf8',
+        ),
       ),
     )
     git(root, 'commit', '-am', 'this computer')

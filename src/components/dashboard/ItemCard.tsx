@@ -29,7 +29,6 @@ const ItemCard = ({ item, view }: Props) => {
 
   const typeIcon = <TypeIcon type={item.type} chip />
 
-
   const markers = (
     <>
       {/*
@@ -78,7 +77,7 @@ const ItemCard = ({ item, view }: Props) => {
      * on a reserved line, keeping rows equal height when it is missing.
      */
     return (
-      <Card className="relative flex-row items-center gap-3 py-3 pl-5 pr-4 transition-shadow hover:ring-ring/40">
+      <Card className="relative flex-row items-center gap-3 py-3 pr-4 pl-5 transition-shadow hover:ring-ring/40">
         {accent}
         {typeIcon}
         <div className="min-w-0 flex-1">
@@ -102,7 +101,7 @@ const ItemCard = ({ item, view }: Props) => {
   }
 
   return (
-    <Card className="relative h-full gap-3 py-4 pl-5 pr-4 transition-shadow hover:ring-ring/40">
+    <Card className="relative h-full gap-3 py-4 pr-4 pl-5 transition-shadow hover:ring-ring/40">
       {accent}
 
       <div className="flex items-start gap-3">

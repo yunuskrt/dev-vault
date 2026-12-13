@@ -30,7 +30,8 @@ const byId = <T extends { id: string }>(records: readonly T[]): T[] =>
   [...records].sort((a, b) => a.id.localeCompare(b.id))
 
 /** The one field that is derived on read rather than stored (§3.4). */
-const withoutUpdatedAt = ({ updatedAt: _updatedAt, ...rest }: Collection) => rest
+const withoutUpdatedAt = ({ updatedAt: _updatedAt, ...rest }: Collection) =>
+  rest
 
 describe('readVault over a freshly seeded vault', () => {
   let root: string
@@ -87,8 +88,8 @@ describe('readVault over a freshly seeded vault', () => {
   it('derives collection updatedAt as the newest member item', () => {
     const newestMember = (collectionId: string) =>
       seedItems
-        .filter(item => item.collectionIds.includes(collectionId))
-        .map(item => item.updatedAt)
+        .filter((item) => item.collectionIds.includes(collectionId))
+        .map((item) => item.updatedAt)
         .sort()
         .at(-1)
 
@@ -100,8 +101,10 @@ describe('readVault over a freshly seeded vault', () => {
 
   it('falls back to the file mtime for an empty collection', async () => {
     // `Resources & Links` is the vault's only collection with no members.
-    const empty = result.collections.find(c => c.id === 'resources-links')
-    const stats = await fs.stat(path.join(root, 'collections/resources-links.md'))
+    const empty = result.collections.find((c) => c.id === 'resources-links')
+    const stats = await fs.stat(
+      path.join(root, 'collections/resources-links.md'),
+    )
 
     expect(empty?.updatedAt).toBe(stats.mtime.toISOString())
   })
@@ -114,8 +117,8 @@ describe('readVault over a freshly seeded vault', () => {
    * that pins the date to what the seed data actually describes.
    */
   it('stamps each collection file mtime so the seeded dates survive', async () => {
-    const empty = result.collections.find(c => c.id === 'resources-links')
-    const seeded = seedCollections.find(c => c.id === 'resources-links')
+    const empty = result.collections.find((c) => c.id === 'resources-links')
+    const seeded = seedCollections.find((c) => c.id === 'resources-links')
 
     // Compared as instants: an mtime round-trips through `toISOString()` and
     // carries milliseconds the seed literal does not spell out.
@@ -124,8 +127,8 @@ describe('readVault over a freshly seeded vault', () => {
     )
 
     // And it must not be the most recent collection in the vault.
-    const newest = [...result.collections].sort((a, b) =>
-      Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
+    const newest = [...result.collections].sort(
+      (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
     )[0]
     expect(newest.id).not.toBe('resources-links')
   })
@@ -137,13 +140,13 @@ describe('readVault over a freshly seeded vault', () => {
    */
   it('derives an equal updatedAt for two collections sharing their newest member', async () => {
     const dateOf = (id: string) =>
-      result.collections.find(c => c.id === id)?.updatedAt
+      result.collections.find((c) => c.id === id)?.updatedAt
 
     expect(dateOf('context-files')).toBe(dateOf('devops-commands'))
   })
 
   it('round-trips every seeded file byte for byte', async () => {
-    const files = (await walkVault(root)).filter(file => file.endsWith('.md'))
+    const files = (await walkVault(root)).filter((file) => file.endsWith('.md'))
     expect(files).toHaveLength(18)
 
     for (const file of files) {
@@ -157,8 +160,13 @@ describe('readVault over a freshly seeded vault', () => {
   })
 
   it('reads a binary item from its sidecar', () => {
-    const image = result.items.find(item => item.id === 'architecture-diagram')
-    expect(image).toMatchObject({ type: 'image', fileName: 'architecture-diagram.png' })
+    const image = result.items.find(
+      (item) => item.id === 'architecture-diagram',
+    )
+    expect(image).toMatchObject({
+      type: 'image',
+      fileName: 'architecture-diagram.png',
+    })
   })
 })
 
@@ -183,7 +191,7 @@ describe('readVault over a damaged vault', () => {
 
   it('reports a file missing its type and still loads the rest', async () => {
     const file = 'notes/mongodb-index-strategy.md'
-    await damage(file, raw => raw.replace('type: note\n', ''))
+    await damage(file, (raw) => raw.replace('type: note\n', ''))
 
     const { items, errors } = await readVault(root)
 
@@ -194,8 +202,9 @@ describe('readVault over a damaged vault', () => {
   })
 
   it('reports malformed YAML without throwing', async () => {
-    await damage('notes/mongodb-index-strategy.md', () =>
-      '---\nid: [unclosed\n---\n\nBody\n',
+    await damage(
+      'notes/mongodb-index-strategy.md',
+      () => '---\nid: [unclosed\n---\n\nBody\n',
     )
 
     const { items, errors } = await readVault(root)
@@ -209,7 +218,7 @@ describe('readVault over a damaged vault', () => {
     await fs.copyFile(original, path.join(root, 'notes/copy.md'))
 
     const { errors } = await readVault(root)
-    const duplicate = errors.find(error =>
+    const duplicate = errors.find((error) =>
       error.message.includes('duplicate id'),
     )
 
@@ -229,7 +238,9 @@ describe('readVault over a damaged vault', () => {
     )
 
     const { errors } = await readVault(root)
-    const mismatch = errors.find(error => error.message.includes('belongs in'))
+    const mismatch = errors.find((error) =>
+      error.message.includes('belongs in'),
+    )
 
     expect(mismatch?.path).toBe('notes/prune-docker-system.md')
     expect(mismatch?.message).toContain('commands/')
@@ -264,7 +275,9 @@ describe('seedVault', () => {
     const root = await createSeededVault()
 
     await expect(seedVault(root)).rejects.toThrow(/already has content/)
-    await expect(seedVault(root, { force: true })).resolves.toBeInstanceOf(Array)
+    await expect(seedVault(root, { force: true })).resolves.toBeInstanceOf(
+      Array,
+    )
 
     await fs.rm(root, { recursive: true, force: true })
   })
@@ -273,8 +286,8 @@ describe('seedVault', () => {
     const root = await createSeededVault()
     const walked = await walkVault(root)
 
-    expect(walked.filter(f => f.startsWith('collections/'))).toHaveLength(6)
-    expect(walked.filter(f => f.endsWith('.md'))).toHaveLength(18)
+    expect(walked.filter((f) => f.startsWith('collections/'))).toHaveLength(6)
+    expect(walked.filter((f) => f.endsWith('.md'))).toHaveLength(18)
 
     // Dotfiles are outside the walk, so they are checked directly.
     await expect(

@@ -363,7 +363,12 @@ export const createGitService = (root: string): GitService => {
           '--ff-only',
           tracking,
         ])
-        return (await conflictsInWorkingTree()) ?? { kind: 'pulled', commits: behind }
+        return (
+          (await conflictsInWorkingTree()) ?? {
+            kind: 'pulled',
+            commits: behind,
+          }
+        )
       }
 
       if (ahead > 0 && behind === 0) {
@@ -453,9 +458,11 @@ export const createGitService = (root: string): GitService => {
       } catch (error) {
         // A repository with no commits yet is a normal state, not a failure —
         // `git log` exits non-zero on it. Everything else is a real error.
-        if (/does not have any commits|bad default revision/i.test(
-          error instanceof Error ? error.message : '',
-        )) {
+        if (
+          /does not have any commits|bad default revision/i.test(
+            error instanceof Error ? error.message : '',
+          )
+        ) {
           return []
         }
 
@@ -538,7 +545,12 @@ export const createGitService = (root: string): GitService => {
       return write(async () => {
         const operation = await readGitOperation(root)
 
-        await git.raw(['checkout', checkoutFlagFor(operation, side), '--', path])
+        await git.raw([
+          'checkout',
+          checkoutFlagFor(operation, side),
+          '--',
+          path,
+        ])
         await git.add([path])
       })
     },

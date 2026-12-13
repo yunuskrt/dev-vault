@@ -45,7 +45,10 @@ const sourceFiles = (): string[] => {
       const full = path.join(dir, entry.name)
       if (entry.isDirectory()) {
         if (entry.name !== 'node_modules') walk(full)
-      } else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
+      } else if (
+        /\.tsx?$/.test(entry.name) &&
+        !/\.test\.tsx?$/.test(entry.name)
+      ) {
         out.push(rel(full))
       }
     }
@@ -54,7 +57,8 @@ const sourceFiles = (): string[] => {
   return out.sort()
 }
 
-const rel = (abs: string) => path.relative(path.dirname(SRC), abs).split(path.sep).join('/')
+const rel = (abs: string) =>
+  path.relative(path.dirname(SRC), abs).split(path.sep).join('/')
 
 const resolveSpecifier = (spec: string, from: string): string | undefined => {
   let base: string
@@ -179,8 +183,12 @@ describe('client/server boundary', () => {
   it('finds the client components it is meant to police', () => {
     // A broken parser would vacuously pass every test below.
     expect(graph.clients.length).toBeGreaterThan(10)
-    expect(graph.clients).toContain('src/components/dashboard/SidebarContent.tsx')
-    expect(graph.clients).toContain('src/components/dashboard/CollectionBrowser.tsx')
+    expect(graph.clients).toContain(
+      'src/components/dashboard/SidebarContent.tsx',
+    )
+    expect(graph.clients).toContain(
+      'src/components/dashboard/CollectionBrowser.tsx',
+    )
   })
 
   it('resolves import chains at all', () => {

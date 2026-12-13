@@ -38,7 +38,9 @@ const git = (cwd: string, ...args: string[]): string =>
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 
-const makeRepo = async (options: { identity?: boolean } = {}): Promise<string> => {
+const makeRepo = async (
+  options: { identity?: boolean } = {},
+): Promise<string> => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-git-'))
   temporaryDirs.push(root)
 
@@ -52,7 +54,11 @@ const makeRepo = async (options: { identity?: boolean } = {}): Promise<string> =
   return root
 }
 
-const write = async (root: string, file: string, body: string): Promise<void> => {
+const write = async (
+  root: string,
+  file: string,
+  body: string,
+): Promise<void> => {
   await fs.writeFile(path.join(root, file), body, 'utf8')
 }
 
@@ -69,7 +75,9 @@ beforeEach(() => {
 
 afterEach(async () => {
   await Promise.all(
-    temporaryDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })),
+    temporaryDirs
+      .splice(0)
+      .map((dir) => fs.rm(dir, { recursive: true, force: true })),
   )
 })
 

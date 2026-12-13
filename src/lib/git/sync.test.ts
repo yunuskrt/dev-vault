@@ -231,9 +231,9 @@ describe('sync — first push (§5.5)', () => {
     const outcome = await createGitService(local).sync()
 
     expect(outcome).toEqual({ kind: 'pushed', commits: 1 })
-    expect(git(local, 'rev-parse', '--abbrev-ref', 'main@{upstream}').trim()).toBe(
-      'origin/main',
-    )
+    expect(
+      git(local, 'rev-parse', '--abbrev-ref', 'main@{upstream}').trim(),
+    ).toBe('origin/main')
   })
 
   it('does not treat a repository with no commits as something to push', async () => {
@@ -428,7 +428,11 @@ describe('sync — uncommitted work (verification 6)', () => {
      */
     const { local, other } = await makeWorld()
     await pushFrom(other, 'notes/b.md', 'from them\n', 'add b')
-    await fs.writeFile(path.join(local, 'notes/a.md'), 'work in progress\n', 'utf8')
+    await fs.writeFile(
+      path.join(local, 'notes/a.md'),
+      'work in progress\n',
+      'utf8',
+    )
 
     const outcome = await createGitService(local).sync()
 
@@ -462,9 +466,17 @@ describe('sync — unreachable remotes (verification 8)', () => {
     await fs.writeFile(path.join(local, 'notes.md'), 'x\n', 'utf8')
     git(local, 'add', '-A')
     git(local, 'commit', '-m', 'first')
-    git(local, 'remote', 'add', 'origin', path.join(local, 'does-not-exist.git'))
+    git(
+      local,
+      'remote',
+      'add',
+      'origin',
+      path.join(local, 'does-not-exist.git'),
+    )
 
-    const error = await createGitService(local).sync().catch((e: unknown) => e)
+    const error = await createGitService(local)
+      .sync()
+      .catch((e: unknown) => e)
 
     expect(error).toBeInstanceOf(GitError)
     expect((error as GitError).code).toBe('REMOTE_UNREACHABLE')
@@ -490,7 +502,9 @@ describe('sync — unreachable remotes (verification 8)', () => {
       'https://ghp_secrettokenvalue@nonexistent.invalid/user/vault.git',
     )
 
-    const error = await createGitService(local).sync().catch((e: unknown) => e)
+    const error = await createGitService(local)
+      .sync()
+      .catch((e: unknown) => e)
 
     expect(error).toBeInstanceOf(GitError)
     expect((error as GitError).message).not.toContain('ghp_secrettokenvalue')
@@ -521,7 +535,9 @@ describe('sync — serialization (verification 10)', () => {
       'fulfilled',
       'fulfilled',
     ])
-    await expect(fs.access(path.join(local, '.git/index.lock'))).rejects.toThrow()
+    await expect(
+      fs.access(path.join(local, '.git/index.lock')),
+    ).rejects.toThrow()
   })
 })
 

@@ -38,7 +38,10 @@ const makeDir = async (prefix: string): Promise<string> => {
   return dir
 }
 
-const withVault = async <T>(root: string | undefined, run: () => Promise<T>) => {
+const withVault = async <T>(
+  root: string | undefined,
+  run: () => Promise<T>,
+) => {
   const previous = process.env.DEVVAULT_PATH
   if (root === undefined) delete process.env.DEVVAULT_PATH
   else process.env.DEVVAULT_PATH = root
@@ -58,7 +61,9 @@ beforeEach(() => {
 afterEach(async () => {
   vi.restoreAllMocks()
   await Promise.all(
-    temporaryDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })),
+    temporaryDirs
+      .splice(0)
+      .map((dir) => fs.rm(dir, { recursive: true, force: true })),
   )
 })
 

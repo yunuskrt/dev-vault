@@ -89,8 +89,7 @@ const CONTENT_TYPES: Record<string, string> = {
  * for a file whose contents nothing has vouched for.
  */
 export const contentTypeFor = (name: string): string =>
-  CONTENT_TYPES[path.extname(name).toLowerCase()] ??
-  'application/octet-stream'
+  CONTENT_TYPES[path.extname(name).toLowerCase()] ?? 'application/octet-stream'
 
 /**
  * Resolves a request path to an absolute file inside the vault, or throws.
@@ -113,10 +112,7 @@ export const resolveAssetPath = async (
   const relative = segments.join('/')
 
   if (!ASSET_DIRECTORIES.has(segments[0] ?? '')) {
-    throw new VaultError(
-      'PATH_ESCAPE',
-      'That file is not available.',
-    )
+    throw new VaultError('PATH_ESCAPE', 'That file is not available.')
   }
 
   const absolute = resolveInVault(root, relative)
@@ -130,10 +126,7 @@ export const resolveAssetPath = async (
 
   const realRoot = await fs.realpath(root)
   if (real !== realRoot && !real.startsWith(realRoot + path.sep)) {
-    throw new VaultError(
-      'PATH_ESCAPE',
-      'That file is not available.',
-    )
+    throw new VaultError('PATH_ESCAPE', 'That file is not available.')
   }
 
   const stats = await fs.stat(real)

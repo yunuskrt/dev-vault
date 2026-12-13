@@ -38,14 +38,12 @@ export const redactCredentials = (text: string): string =>
 
 /** The §7.6 table. These strings are the whole user-facing error surface. */
 const MESSAGES: Record<GitErrorCode, string> = {
-  GIT_NOT_INSTALLED:
-    'Git is not installed. Install Git and restart DevVault.',
+  GIT_NOT_INSTALLED: 'Git is not installed. Install Git and restart DevVault.',
   NOT_A_REPOSITORY:
     'This vault is not a Git repository yet. Run `git init` inside it to start versioning your items.',
   IDENTITY_UNSET:
     'Git needs your name and email. Run `git config --global user.email "you@example.com"` and `git config --global user.name "Your Name"`.',
-  INDEX_LOCKED:
-    'Another Git operation is in progress. Try again in a moment.',
+  INDEX_LOCKED: 'Another Git operation is in progress. Try again in a moment.',
   TIMEOUT:
     'Git took too long to respond. Check whether an operation is waiting on a password prompt.',
   AUTH_FAILED:
@@ -58,8 +56,7 @@ const MESSAGES: Record<GitErrorCode, string> = {
   // caller falls back to the filesystem, or reports "nothing to commit" as the
   // ordinary state it is. They carry a sentence anyway because `messageFor` is
   // total over the union and a code with no message would be a silent blank.
-  UNTRACKED_PATH:
-    'Git is not tracking that file yet.',
+  UNTRACKED_PATH: 'Git is not tracking that file yet.',
   NOTHING_TO_COMMIT:
     'There is nothing to commit — the vault has no uncommitted changes.',
   GIT_FAILED:
@@ -86,7 +83,10 @@ const PATTERNS: ReadonlyArray<[RegExp, GitErrorCode]> = [
     'UNTRACKED_PATH',
   ],
   [/nothing to commit|no changes added to commit/i, 'NOTHING_TO_COMMIT'],
-  [/please tell me who you are|empty ident|user\.(name|email)/i, 'IDENTITY_UNSET'],
+  [
+    /please tell me who you are|empty ident|user\.(name|email)/i,
+    'IDENTITY_UNSET',
+  ],
   [/index\.lock/i, 'INDEX_LOCKED'],
   [/timeout|timed out/i, 'TIMEOUT'],
   [

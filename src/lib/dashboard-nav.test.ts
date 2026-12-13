@@ -52,7 +52,11 @@ describe('getPrimaryNav', () => {
   it('counts every item and every favorite', async () => {
     const [dashboard, favorites] = await getPrimaryNav()
 
-    expect(dashboard).toMatchObject({ id: 'all', label: 'Dashboard', href: '/' })
+    expect(dashboard).toMatchObject({
+      id: 'all',
+      label: 'Dashboard',
+      href: '/',
+    })
     expect(dashboard.count).toBe(vault.items.length)
     expect(favorites).toMatchObject({
       id: 'favorites',
@@ -186,7 +190,11 @@ describe('the nav as a whole', () => {
 
     expect(JSON.parse(JSON.stringify(value))).toEqual(value)
 
-    for (const entry of [...value.primary, ...value.types, ...value.collections]) {
+    for (const entry of [
+      ...value.primary,
+      ...value.types,
+      ...value.collections,
+    ]) {
       for (const [key, field] of Object.entries(entry)) {
         expect(
           typeof field,

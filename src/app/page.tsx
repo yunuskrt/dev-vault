@@ -16,8 +16,6 @@ type Props = {}
 export const dynamic = 'force-dynamic'
 
 const Home = async ({}: Props) => {
-  const now = Date.now()
-
   return (
     <>
       <MainHeader
@@ -26,10 +24,10 @@ const Home = async ({}: Props) => {
       />
       <div className="flex flex-col gap-8 p-6">
         <StatCards stats={await getDashboardStats()} />
-        <RecentCollections collections={await getRecentCollections(now)} />
+        <RecentCollections collections={await getRecentCollections()} />
         <DashboardItemSections
-          pinnedItems={await getPinnedItems(now)}
-          recentItems={await getRecentItems(now)}
+          pinnedItems={await getPinnedItems()}
+          recentItems={await getRecentItems()}
         />
       </div>
     </>

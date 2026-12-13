@@ -91,7 +91,9 @@ describe('contentTypeFor', () => {
   it('maps known extensions', () => {
     expect(contentTypeFor('images/diagram.png')).toBe('image/png')
     expect(contentTypeFor('a/b/PHOTO.JPEG')).toBe('image/jpeg')
-    expect(contentTypeFor('files/notes.md')).toBe('text/markdown; charset=utf-8')
+    expect(contentTypeFor('files/notes.md')).toBe(
+      'text/markdown; charset=utf-8',
+    )
   })
 
   it('falls back to a type the browser will not execute', () => {
@@ -107,7 +109,9 @@ describe('resolveAssetPath', () => {
 
     const resolved = await resolveAssetPath(root, ['images', 'diagram.png'])
 
-    expect(resolved).toBe(await fs.realpath(path.join(root, 'images/diagram.png')))
+    expect(resolved).toBe(
+      await fs.realpath(path.join(root, 'images/diagram.png')),
+    )
   })
 
   it('rejects traversal attempts (verification item 6)', async () => {
@@ -149,7 +153,9 @@ describe('resolveAssetPath', () => {
      * is a legitimate in-vault path by any textual measure.
      */
     const root = await makeVault()
-    const outside = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-outside-'))
+    const outside = await fs.mkdtemp(
+      path.join(os.tmpdir(), 'devvault-outside-'),
+    )
     temporaryDirs.push(outside)
     await fs.writeFile(path.join(outside, 'secret.txt'), 'secret', 'utf8')
 

@@ -103,8 +103,8 @@ const SyncButton = ({
       // carries the ahead/behind state that decides the outcome.
       aria-label={`Sync with the remote. ${description}`}
       className={cn(
-        'flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 -mx-1 transition-colors',
-        'hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        '-mx-1 flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 transition-colors',
+        'hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
         'disabled:cursor-progress disabled:opacity-70',
         collapsed && toneClass,
       )}

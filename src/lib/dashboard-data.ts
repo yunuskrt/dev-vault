@@ -1,12 +1,6 @@
-import {
-  toDashboardCollection,
-  toDashboardItem,
-} from '@/lib/dashboard-mappers'
+import { toDashboardCollection, toDashboardItem } from '@/lib/dashboard-mappers'
 import { DEFAULT_ITEM_SORT, sortItems } from '@/lib/item-sort'
-import {
-  DEFAULT_COLLECTION_SORT,
-  sortCollections,
-} from '@/lib/collection-sort'
+import { DEFAULT_COLLECTION_SORT, sortCollections } from '@/lib/collection-sort'
 import { byUpdatedAtDesc } from '@/lib/sort-utils'
 import {
   findCollection,
