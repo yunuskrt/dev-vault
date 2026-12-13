@@ -1,13 +1,23 @@
 # Context
 
-These are the context files referenced by the `CLAUDE.md` file. Only the four root-level files are loaded into the AI's memory on startup. The subfolders contain files that are fed to the AI on demand via commands like `/feature` and `/research`.
+The files the AI works from. `CLAUDE.md` loads the first group into every session, along with `AGENTS.md` from the repo root. Everything else is read on demand by `/todo`, `/feature` and `/research`, so it costs nothing until it is needed.
 
-- `project-overview.md` - Full project spec including features, data models, tech stack and UI/UX
-- `coding-standards.md` - Code conventions, patterns and rules for the AI to follow
-- `ai-interaction.md` - Workflow and communication guidelines for working with the AI
-- `current-feature.md` - Living document tracking the feature currently being worked on
-- `todo.md` - Ordered roadmap of upcoming phases and open decisions (not auto-loaded)
-- `features/` - Feature spec files used with the `/feature` command
-- `fixes/` - Fix spec files for bugs and issues
-- `research/` - Research files used with the `/research` command to generate documentation
-- `screenshots/` - UI screenshots used as visual references for the AI
+Loaded on startup:
+
+- `project-overview.md` - What DevVault is: features, data model, tech stack, UI/UX, distribution
+- `coding-standards.md` - Code conventions, patterns and rules
+- `ai-interaction.md` - Workflow, testing safety, branching and commit rules
+- `current-feature.md` - The feature being worked on, plus one line for each completed one
+
+Read on demand:
+
+- `todo.md` - Ordered build phases, known gaps and open decisions. Used with `/todo`
+- `features/` - One spec per feature, or several for a big phase. New ones are named `phase-<NN><letter>-<title>.md`; older names are kept
+- `fixes/` - Specs for bug fixes and corrections outside the phases, same shape as `features/`
+- `docs/` - Reference documents:
+  - `workflow-guide.md` - How the spec-driven workflow works and what changed to set it up
+  - `git-vault-architecture.md` - Design of the vault format and the Git layer
+  - `feature-history.md` - Full history entries for phases 01-14
+  - `*-manual-testing.md` - Guides written by `/feature manual`
+- `research/` - Prompt files for `/research`, which writes its results to `docs/`
+- `screenshots/` - UI references

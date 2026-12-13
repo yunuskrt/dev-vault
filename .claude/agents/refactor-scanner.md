@@ -52,11 +52,12 @@ You are an expert code refactoring analyst specializing in identifying duplicate
 - Shared className construction patterns
 - Common event handler patterns that could be custom hooks
 
-### Database & API Patterns
+### Vault & Git Patterns
 
-- Repeated Prisma query patterns
+- Repeated vault reads, filters or path handling that belong in `src/lib/vault/`
 - Similar server action structures
-- Shared authorization checks
+- Git calls or error mapping written outside `src/lib/git/`
+- Logic duplicated between the CLI and the app
 
 ## Output Format
 
@@ -75,3 +76,11 @@ Duplication in 2 locations or simpler patterns that would benefit from extractio
 Minor patterns that could be extracted but are borderline — note the tradeoff.
 
 For each finding, provide:
+
+- **Locations:** every `path/to/file.ts:line` where it occurs
+- **Duplicated code:** a short snippet
+- **Suggested helper:** its signature, body and file, following `context/coding-standards.md`
+- **Call sites after:** how each one changes
+- **Risk:** what could behave differently, or "none"
+
+Check `src/lib/` for an existing helper before suggesting a new one. Never edit files. End with a count per group.

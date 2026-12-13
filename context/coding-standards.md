@@ -9,6 +9,22 @@
 - Prefer `type` for simple composition and `interface` where extension is useful.
 - Use `async/await` for asynchronous operations.
 - Keep shared domain types in `src/types/`.
+- Where a Zod schema exists for a shape, keep the type in step with it: derive it with `z.infer`, or cross-check both as `src/types/vault.ts` and `src/lib/vault/schema.ts` do.
+
+## Imports
+
+- Internal imports use the `@/` alias: `import { Button } from '@/components/ui/button'`.
+- Relative imports (`./`, `../`) are not accepted for internal code in `src/`, tests included.
+- Two exceptions: a component's own CSS module (`./item-card.module.css`) and `globals.css` in the root layout.
+- npm packages are imported as normal.
+
+## Comments
+
+- Code explains itself through naming and structure. Comment only what the code can't say: a non-obvious rule, a workaround, an edge case.
+- A comment is one `//` line of at most 75 characters. No block comments (`/** ... */`), no paragraphs, no narration of what the code does.
+- `{/* ... */}` is fine inside JSX, with the same limit.
+- A finding that needs more room, such as measured Git behaviour, goes in `context/docs/` and the comment points to it: `// Why: context/docs/git-vault-notes.md § Autostash`.
+- Files written before this rule are trimmed in phase 17, which also creates `git-vault-notes.md`. Until then, don't add to them and don't trim them in unrelated work.
 
 ## React
 
@@ -48,6 +64,10 @@ const ComponentName = ({}: Props) => {}
 ```
 
 - Keep the `Props` type even when the component currently has no props.
+- In a client component, `'use client'` is the first line and `import React from 'react'` follows it. Other `react` names join that import: `import React, { useState } from 'react'`.
+- **One component per file.** A part used only by its parent moves into a subfolder named after the parent in kebab-case: `dashboard/ItemDrawer.tsx` stays, its parts go to `dashboard/item-drawer/TagList.tsx`. A component other files also use stays at the top of its feature folder.
+- `src/components/ui/` is exempt: shadcn files keep several components per file and named exports.
+- The template wins over a linter. Don't remove the empty `Props` type or the `React` import to silence one.
 - Replace `ComponentName` with the actual component name.
 - Use the component's actual CSS module only when custom CSS is required.
 - Do not import a CSS module if the component does not use custom CSS.
@@ -73,7 +93,7 @@ const ComponentName = ({}: Props) => {}
 - Do not create `tailwind.config.ts` or `tailwind.config.js`.
 - Configure Tailwind v4 through CSS and `@theme`.
 - Use shadcn/ui components where applicable.
-- No inline styles.
+- No inline styles, except a value known only at run time, such as an item type colour from data.
 - Use CSS Modules for component-specific custom CSS when Tailwind/shadcn is insufficient.
 - CSS Modules must be colocated with the component.
 
@@ -145,6 +165,7 @@ src/
 - Functions: camelCase.
 - Constants: SCREAMING_SNAKE_CASE.
 - Types/Interfaces: PascalCase with no prefix.
+- Booleans read as assertions: `isLoading`, `hasRemote`, `canSync`.
 - CLI commands: lowercase, descriptive names (`init`, `start`, `sync`).
 
 ## Git and Data Storage
@@ -193,6 +214,15 @@ src/
   - Markdown service
   - Search service
   - Vault/config service
+
+## Testing
+
+- Vitest for server actions, services and utilities. Components and pages are not unit tested; they are checked in the browser.
+- Tests sit next to the code as `*.test.ts` and run in Node with no network.
+- Git behaviour is tested against real repositories in temp directories, with a local bare repository as the remote, never a mocked engine.
+- A test must fail when the code it covers is broken. Break the code once to prove it.
+- `src/lib/client-boundary.test.ts` keeps vault, filesystem and Git code out of the browser. Don't weaken it.
+- From phase 30, Playwright flows live in `e2e/` and run on a throwaway vault.
 
 ## Error Handling
 

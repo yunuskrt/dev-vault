@@ -4,7 +4,7 @@
 specs. Each one is a separate `/feature` run, a separate branch and a separate
 commit. Each leaves `npm run build` passing and the app usable.
 
-Design reference for all seven: **@docs/git-vault-architecture.md**.
+Design reference for all seven: **@context/docs/git-vault-architecture.md**.
 Section numbers cited in the specs (§3.2, §5.6, …) refer to that document.
 
 ---

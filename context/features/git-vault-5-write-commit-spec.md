@@ -155,7 +155,7 @@ traversal bug would live.
 
 ## References
 
-- @docs/git-vault-architecture.md — §5.3–5.4, §5.9, §6.2, §7.2, §7.5, §7.6
+- @context/docs/git-vault-architecture.md — §5.3–5.4, §5.9, §6.2, §7.2, §7.5, §7.6
 - @context/features/git-vault-0-overview.md
 - @context/coding-standards.md — Server Actions, error handling, commit messages
 - @context/screenshots/dashboard-ui-drawer.png — the Commit changes footer

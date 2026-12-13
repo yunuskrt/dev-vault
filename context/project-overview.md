@@ -1,11 +1,5 @@
 ## DevVault Project Specifications
 
-🚀 Git-Native Developer Knowledge Hub
-
----
-
-## DevVault Project Specifications
-
 🚀 **Git-native Developer Knowledge Hub** for code snippets, AI prompts, notes, commands, links, files & images.
 
 ---
@@ -66,7 +60,7 @@ Examples:
 - Context Files
 - Python Snippets
 
-Collections are represented through repository structure and/or metadata rather than a centralized database.
+Collections are metadata files in the repository, not a centralized database.
 
 ### C) Search
 
@@ -110,7 +104,7 @@ Search operates on the local Git repository.
 
 ---
 
-## 🗄️ Data Model (Git-Based Draft)
+## 🗄️ Data Model (Git-Based)
 
 > DevVault does not require Prisma or a traditional database. The Git repository is the source of truth and stores notes, metadata, files and images.
 
@@ -120,6 +114,9 @@ A typical vault may look like:
 my-devvault/
 ├── .devvault/
 │   └── config.json
+├── collections/
+│   └── devops-commands.md
+├── commands/
 ├── notes/
 │   ├── docker-networking.md
 │   └── mongodb-indexes.md
@@ -148,6 +145,12 @@ updatedAt: 2026-08-01T12:00:00Z
 ---
 ```
 
+A collection is one Markdown file in `collections/`. An item lists its collections in its own frontmatter (`collections: [devops-commands]`) and may belong to several or none. A folder inside a type directory is not a collection.
+
+An image or file item is the asset plus a sidecar, `<filename>.md`, holding its frontmatter.
+
+Full design: `context/docs/git-vault-architecture.md`.
+
 No `User`, `Item`, `Tag`, or `Collection` database models are required for the local-first MVP.
 
 ---
@@ -164,10 +167,10 @@ No `User`, `Item`, `Tag`, or `Collection` database models are required for the l
 | CLI         | Node.js + Commander.js                       |
 | Search      | MiniSearch / FlexSearch                      |
 | CSS/UI      | Tailwind CSS v4 + ShadCN                     |
-| Editor      | Markdown editor / Tiptap                     |
-| Code Editor | Monaco Editor                                |
+| Editor      | Markdown editor / Tiptap (phase 20 decides)  |
+| Code Editor | Monaco Editor (phase 20 decides)             |
 | AI          | OpenAI gpt-5-nano                            |
-| Deployment  | Local application                            |
+| Deployment  | npm package: CLI + local app                 |
 | Monitoring  | Sentry (later, optional)                     |
 
 ---
@@ -245,43 +248,21 @@ flowchart TD
 
 ---
 
-## 🧭 Roadmap
+## 📦 Distribution
 
-### **MVP**
+DevVault runs on the user's own machine, next to their vault and their Git credentials. It is published as one npm package holding the CLI and the built app:
 
-- CLI installation
-- `devvault init`
-- `devvault start`
-- Items CRUD
-- Git-backed storage
-- Collections
-- Search
-- Basic tags
-- Markdown editor
-- Local Git commits
+- `devvault init` creates or connects a vault
+- `devvault start` runs the app against it
+- `devvault sync` commits, pulls and pushes
 
-### **Pro Phase**
-
-- GitHub / GitLab synchronization
-- AI features
-- File and image attachments
-- Favorites & pinned items
-- Advanced search
-- Import / export
-
-### **Future Enhancements**
-
-- Git conflict resolution UI
-- VS Code extension
-- Browser extension
-- API + remote CLI
+There is no hosted version, so there are no accounts and no paid tier. AI features use the user's own OpenAI key and are optional: everything else works without one.
 
 ---
 
-## 📌 Status
+## 🧭 Roadmap
 
-- In planning
-- Ready for environment setup & UI scaffolding
+The ordered build phases, with what is done, are in `context/todo.md`.
 
 ---
 

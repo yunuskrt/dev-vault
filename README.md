@@ -43,6 +43,7 @@ npm run dev     # http://localhost:3000
 npm run build
 npm run start
 npm test        # vitest
+npm run check   # typecheck, tests and build
 ```
 
 ## Vault layout
@@ -81,4 +82,4 @@ like — a folder is *not* a collection. Collections are the many-to-many
 mechanism, stored as `collections:` on the item itself so that membership
 travels inside the item's own file.
 
-Design notes: [`docs/git-vault-architecture.md`](docs/git-vault-architecture.md).
+Design notes: [`context/docs/git-vault-architecture.md`](context/docs/git-vault-architecture.md).

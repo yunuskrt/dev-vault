@@ -134,7 +134,7 @@ Drive real conflicts against a second clone:
 
 `context/todo.md` phase 1 is complete. Update it: mark the phase done, remove the
 "Decide first" block (every question in it is answered in
-@context/features/git-vault-0-overview.md and @docs/git-vault-architecture.md),
+@context/features/git-vault-0-overview.md and @context/docs/git-vault-architecture.md),
 and confirm the carried-over gaps list is still accurate.
 
 Phase 2 (the item detail drawer) then sits on a real data layer, and its
@@ -142,6 +142,6 @@ Phase 2 (the item detail drawer) then sits on a real data layer, and its
 
 ## References
 
-- @docs/git-vault-architecture.md — §5.7, §6.4, §7.4, §7.6, §9.7
+- @context/docs/git-vault-architecture.md — §5.7, §6.4, §7.4, §7.6, §9.7
 - @context/features/git-vault-0-overview.md · @context/features/git-vault-6-sync-spec.md
 - @context/coding-standards.md — "never silently overwrite user changes"

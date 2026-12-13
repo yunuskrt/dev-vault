@@ -1,8 +1,11 @@
 # Skills
 
-Custom Claude Code skills (slash commands) used in the course. These go in your project's `.claude/skills/` folder. Each skill has its own subfolder with a `SKILL.md` file.
+Custom slash commands for this project. Each has its own folder with a `SKILL.md`.
 
-- `feature/` - Main workflow command for loading, starting, reviewing, testing and completing features
-- `research/` - Generates documentation from research spec files into the `docs/` folder
-- `cleanup/` - Runs housekeeping tasks like finding unused imports, stale TODOs and orphaned files
-- `list-components/` - Simple utility to list React component files with descriptions
+- `todo/` - Build phases in `context/todo.md`: current phase, spec writing, remaining work, marking done, reordering
+- `feature/` - One feature from spec to merge: load, start, test, review, manual, explain, complete
+- `research/` - Writes documentation into `context/docs/` from a prompt file in `context/research/`
+- `cleanup/` - Housekeeping: unused imports, long comments, stale TODOs, orphaned files, outdated context
+- `list-components/` - Lists React component files with descriptions
+
+Workflow per phase: `/todo current` → `/todo spec` → `/feature load <spec>` → `/feature start` → `/feature test` → `/feature review` → `/todo done` → `/feature complete`.
