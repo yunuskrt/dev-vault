@@ -28,7 +28,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 ## Part 2 — Groundwork
 
 - [x] **Phase 15 — Lint & Format**: ESLint and Prettier, both added to `npm run check`.
-- [ ] **Phase 16 — Dependency Updates**: Next.js, `simple-git` 4 and Zod; clear `npm audit` for production.
+- [x] **Phase 16 — Dependency Updates**: Next.js, `simple-git` 4 and Zod; clear `npm audit` for production.
 - [ ] **Phase 17 — Convention Cleanup**: Short comments, `@/` imports; Git findings saved to a doc first.
 
 ## Part 3 — Items
@@ -76,8 +76,6 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 16 | Gap | 8 production advisories on 2026-12-13, 3 critical (`next`, `simple-git` and its parser) |
-| 16 | Decide | ESLint 9 gets no more updates; move to 10 once the plugins in `eslint-config-next` support it |
 | 17 | Gap | No lint rule yet for `@/` imports (32 relative imports) or comment length (527 lines) |
 | 18 | Decide | shadcn `Sheet` or custom; drawer state in the URL (`?item=`) or local only |
 | 19 | Decide | Should a favorite or pin change `updatedAt`? It does now, which reorders "Recently updated" |
@@ -92,6 +90,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 | 29 | Gap | The mobile header logo differs from the sidebar logo |
 | 30 | Gap | A rejected Git login has only been tested by matching its error text |
 | 31 | Decide | CLI folder, and how it shares `src/lib/` with the app |
+| 34 | Decide | ESLint 9 gets no more updates; move to 10 once the plugins in `eslint-config-next` support it |
 | 34 | Decide | npm package name (check it is free) and license |
 
 ## Deferred
