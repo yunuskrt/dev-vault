@@ -24,48 +24,30 @@ import type {
 /** §5.9: a credential prompt on a remote must never hang a request forever. */
 const BLOCK_TIMEOUT_MS = 20_000
 
-/*
- * §5.9 wants `GIT_TERMINAL_PROMPT=0` in the spawn environment, and the obvious
- * way to get it there — `.env({ ...process.env, GIT_TERMINAL_PROMPT: '0' })` —
- * does not work with current `simple-git`.
- *
- * Handing it an explicit environment triggers `@simple-git/argv-parser`, which
- * refuses to spawn if that environment contains any of `GIT_EDITOR`,
- * `GIT_SSH_COMMAND`, `GIT_ASKPASS`, `GIT_PAGER`, `GIT_CONFIG_*` and friends
- * unless the matching `unsafe` flag is enabled. Spreading `process.env` copies
- * whatever the user happens to have exported, so on a developer machine this
- * fails with "Use of GIT_EDITOR is not permitted" before Git ever runs.
- *
- * Setting the variable on our own process instead means we pass no explicit
- * environment, so `child_process.spawn` inherits the parent's — which is the
- * behaviour §2.2 depends on. SSH keys, `osxkeychain`, `gh auth` and any
- * configured `credential.helper` need `PATH`, `HOME` and the agent socket to
- * survive, and a curated environment would have broken exactly the property
- * the engine was chosen for.
- *
- * Filtering the flagged variables out was the alternative and is worse: users
- * legitimately configure `GIT_SSH_COMMAND` to select a key, so stripping it
- * would break authentication for the people most likely to rely on it.
- */
+// Why on our own process: context/docs/git-vault-notes.md § Environment
 process.env.GIT_TERMINAL_PROMPT = '0'
-
-/*
- * `rebase --continue` and `merge` open an editor for the commit message, and a
- * Next.js server has no terminal to open one in — Git would block until the 20s
- * timeout and then report something unrelated. `true` is the builtin that exits
- * 0 immediately, so Git keeps the message it already has.
- *
- * Set here rather than passed as `-c core.editor=true`, which is the obvious
- * way and does not work: `@simple-git/argv-parser` rejects it outright with
- * "Configuring core.editor is not permitted without enabling allowUnsafeEditor".
- * That is the same guard the note above describes, reached from the other
- * direction — and the same fix applies, because the parser inspects only what
- * is *explicitly supplied* and never the environment we inherit from.
- *
- * `GIT_TERMINAL_PROMPT=0` does not cover this: it governs credential prompts,
- * not the editor.
- */
 process.env.GIT_EDITOR = 'true'
+
+// simple-git drops every other Git variable before it starts Git
+const ALLOWED_ENVIRONMENT = [
+  'GIT_TERMINAL_PROMPT',
+  'GIT_EDITOR',
+  'GIT_SSH',
+  'GIT_SSH_COMMAND',
+  'GIT_SSH_VARIANT',
+  'GIT_ASKPASS',
+  'SSH_ASKPASS',
+  'GIT_PROXY_COMMAND',
+  'GIT_SSL_CAINFO',
+  'GIT_SSL_CAPATH',
+  'GIT_SSL_CERT',
+  'GIT_SSL_KEY',
+  'GIT_CONFIG_GLOBAL',
+  'GIT_AUTHOR_NAME',
+  'GIT_AUTHOR_EMAIL',
+  'GIT_COMMITTER_NAME',
+  'GIT_COMMITTER_EMAIL',
+]
 
 /**
  * One instance per vault root, reused for the life of the process.
@@ -80,11 +62,12 @@ const gitFor = (root: string): SimpleGit => {
   const existing = instances.get(root)
   if (existing) return existing
 
-  // No `.env()` call — see the note above. The subprocess inherits ours.
   const git = simpleGit({
     baseDir: root,
     timeout: { block: BLOCK_TIMEOUT_MS },
     config: [],
+    allowEnvironment: ALLOWED_ENVIRONMENT,
+    allowConfig: ['merge.autoStash'],
   })
 
   instances.set(root, git)
@@ -612,8 +595,7 @@ export const createGitService = (root: string): GitService => {
           // message rather than opening an editor nobody can see.
           await git.raw(['commit', '--no-edit'])
         } else {
-          // Relies on `GIT_EDITOR=true` being set on this process — see the
-          // note at the top of the file for why it cannot be passed as `-c`.
+          // Opens no editor, because GIT_EDITOR is set at the top of the file
           await git.raw([operation, '--continue'])
         }
 

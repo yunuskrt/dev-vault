@@ -88,11 +88,12 @@ honour: the UI already assumes an explicit-commit model and a path-per-item.
 
 ### 2.1 The candidates, measured
 
-Figures pulled from the npm registry on 2026-08-06.
+Figures pulled from the npm registry on 2026-08-06. The `simple-git` version and
+date were updated on 2026-12-14; its download count was not.
 
 | Package | Latest | Published | Weekly DL | Mechanism |
 | --- | --- | --- | --- | --- |
-| **`simple-git`** | 3.36.0 | 2026-04-12 | 12.56M | Spawns the `git` binary, parses porcelain output |
+| **`simple-git`** | 4.3.0 | 2026-12-08 | 12.56M | Spawns the `git` binary, parses porcelain output |
 | **`isomorphic-git`** | 1.40.0 | 2026-07-23 | 1.78M | Pure JS reimplementation of Git |
 | **`@napi-rs/simple-git`** | 1.1.0 | 2026-07-07 | 355k | libgit2 via N-API (Rust) |
 | **`es-git`** | 0.7.0 | 2026-05-17 | 14.4k | libgit2 via N-API (Rust), by Toss |

@@ -89,18 +89,7 @@ describe('isGitInstalled', () => {
   })
 
   it('still finds it when the environment carries GIT_EDITOR', async () => {
-    /*
-     * A regression guard with a real bug behind it. `simple-git` refuses to
-     * spawn when handed an explicit environment containing any of GIT_EDITOR,
-     * GIT_SSH_COMMAND, GIT_ASKPASS, GIT_PAGER or GIT_CONFIG_*, so the obvious
-     * `.env({ ...process.env, GIT_TERMINAL_PROMPT: '0' })` fails with "Use of
-     * GIT_EDITOR is not permitted" on any machine where the user exports one —
-     * and the panel then reports "Git missing" with Git installed and working.
-     *
-     * The service sets the variable on its own process and passes no explicit
-     * environment instead, which is also what keeps SSH keys and credential
-     * helpers working (§2.2).
-     */
+    // Guards against "Git missing" when the user exports GIT_EDITOR
     const root = await makeRepo()
     const previous = process.env.GIT_EDITOR
     process.env.GIT_EDITOR = 'true'

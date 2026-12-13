@@ -42,3 +42,4 @@ Not Started
 - 13 Remote Sync: one Sync button, fetch then decide, paused state.
 - 14 Conflicts: keep mine/theirs dialog, abort, vault issues list.
 - 15 Lint & Format: ESLint, Prettier, both in check; code formatted.
+- 16 Dependency Updates: Next 16.5, simple-git 4, Zod; audit clean.
