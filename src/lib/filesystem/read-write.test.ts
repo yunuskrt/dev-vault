@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { VaultError } from '@/lib/errors'
 import {
   ensureDir,
+  fileInfo,
   fileModifiedAt,
   readTextFile,
   removeFile,
@@ -129,5 +130,42 @@ describe('the traversal boundary', () => {
     await expect(
       fs.stat(path.join(path.dirname(root), 'escaped.md')),
     ).rejects.toThrow()
+  })
+})
+
+describe('fileInfo', () => {
+  it('has the number of bytes, not of characters', async () => {
+    const root = await makeRoot()
+    await fs.writeFile(path.join(root, 'a.txt'), 'Ölçü', 'utf8')
+    await fs.writeFile(path.join(root, 'empty.txt'), '')
+
+    expect((await fileInfo(root, 'a.txt'))?.size).toBe(7)
+    expect((await fileInfo(root, 'empty.txt'))?.size).toBe(0)
+  })
+
+  it('has another version once the size or only the date changed', async () => {
+    const root = await makeRoot()
+    const file = path.join(root, 'a.txt')
+    const versionAfter = async (content: string, date: string) => {
+      await fs.writeFile(file, content)
+      await fs.utimes(file, new Date(date), new Date(date))
+      return (await fileInfo(root, 'a.txt'))?.version
+    }
+
+    const first = await versionAfter('red', '2026-01-01T00:00:00Z')
+    expect(await versionAfter('red', '2026-01-01T00:00:00Z')).toBe(first)
+    expect(await versionAfter('tan', '2026-01-02T00:00:00Z')).not.toBe(first)
+    expect(await versionAfter('blue', '2026-01-01T00:00:00Z')).not.toBe(first)
+  })
+
+  it('is null for a file that is gone or outside the vault', async () => {
+    const root = await makeRoot()
+    const outside = await makeRoot()
+    await fs.writeFile(path.join(outside, 'a.txt'), 'secret')
+
+    expect(await fileInfo(root, 'gone.txt')).toBeNull()
+    expect(
+      await fileInfo(root, `../${path.basename(outside)}/a.txt`),
+    ).toBeNull()
   })
 })

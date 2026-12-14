@@ -1,6 +1,11 @@
-import { toDashboardCollection, toDashboardItem } from '@/lib/dashboard-mappers'
+import {
+  toDashboardCollection,
+  toDashboardItem,
+  type ItemAsset,
+} from '@/lib/dashboard-mappers'
 import { DEFAULT_ITEM_SORT, sortItems } from '@/lib/item-sort'
 import { DEFAULT_COLLECTION_SORT, sortCollections } from '@/lib/collection-sort'
+import { fileInfo } from '@/lib/filesystem/read-write'
 import { byUpdatedAtDesc } from '@/lib/sort-utils'
 import {
   findCollection,
@@ -8,6 +13,7 @@ import {
   loadVaultIndex,
   topCollectionsByRecency,
 } from '@/lib/vault'
+import { resolveVaultPath } from '@/lib/vault/config'
 import type {
   DashboardCollection,
   DashboardItem,
@@ -19,6 +25,16 @@ import type { Collection, Item, ItemTypeId } from '@/types/vault'
 const RECENT_ITEM_LIMIT = 10
 const RECENT_COLLECTION_LIMIT = 4
 
+const findAsset = async (
+  root: string,
+  path: string | undefined,
+): Promise<ItemAsset | undefined> => {
+  if (path === undefined) return undefined
+
+  const info = await fileInfo(root, path)
+  return info ? { path, ...info } : undefined
+}
+
 // Loads the index once for the whole list, not once for each item
 const toDashboardItems = async (
   source: readonly Item[],
@@ -26,13 +42,16 @@ const toDashboardItems = async (
 ): Promise<DashboardItem[]> => {
   const { itemPaths, assetPaths, itemRevisions } = await loadVault()
   const { collectionsById } = await loadVaultIndex()
+  const root = await resolveVaultPath()
 
-  return source.map((item) =>
-    toDashboardItem(item, now, collectionsById, {
-      path: itemPaths.get(item.id) ?? '',
-      assetPath: assetPaths.get(item.id),
-      revision: itemRevisions.get(item.id) ?? '',
-    }),
+  return Promise.all(
+    source.map(async (item) =>
+      toDashboardItem(item, now, collectionsById, {
+        path: itemPaths.get(item.id) ?? '',
+        asset: await findAsset(root, assetPaths.get(item.id)),
+        revision: itemRevisions.get(item.id) ?? '',
+      }),
+    ),
   )
 }
 

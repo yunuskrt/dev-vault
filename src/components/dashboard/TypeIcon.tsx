@@ -1,15 +1,19 @@
 import React from 'react'
 import { ITEM_TYPE_META } from '@/lib/item-types'
+import type { LucideIcon } from 'lucide-react'
 import type { ItemTypeId } from '@/types/vault'
 
 type Props = {
   type: ItemTypeId
   // Decorative, so it has no label
   chip?: boolean
+  // In place of the type's own, such as one for the kind of file
+  icon?: LucideIcon
 }
 
-const TypeIcon = ({ type, chip = false }: Props) => {
-  const { icon: Icon, color, label } = ITEM_TYPE_META[type]
+const TypeIcon = ({ type, chip = false, icon }: Props) => {
+  const { icon: typeIcon, color, label } = ITEM_TYPE_META[type]
+  const Icon = icon ?? typeIcon
 
   if (chip) {
     return (

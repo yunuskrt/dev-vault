@@ -76,6 +76,10 @@ Three checks, because each one alone leaves a gap:
 2. `resolveInVault` refuses a path that leaves the vault through `..`
 3. The real path, after following links, is still in the vault. A link inside the vault that points to `/etc/passwd` passes the first two, because they only look at the text of the path
 
+**The browser keeps a file, but asks each time whether it changed.** The answer is `no-cache` with an `ETag` from the size and the date, and 304 when both are the same. The date is read before the content: the other way round, a change in between would pair the old content with the new date, and the browser would keep it.
+
+**The same size and date are in the address, as `?v=`.** The browser shows a picture it already has on the page without asking, whatever the headers say. Delete `photo.png`, upload another `photo.png`, and the card showed the deleted one until a reload. A new address for every change avoids that. The route ignores `?v=`. Code: `versionOf` in `src/lib/filesystem/read-write.ts`.
+
 An unknown file type is sent as `application/octet-stream`, so the browser downloads it instead of showing it.
 
 **Every failure gets the same 404 with the same text.** A `VaultError` would name the reason, and the answers would then tell "outside the vault" apart from "no such file", which shows what exists. Code: `src/app/api/assets/[...path]/route.ts`.

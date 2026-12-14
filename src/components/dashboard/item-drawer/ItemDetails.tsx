@@ -9,6 +9,7 @@ type Props = {
 const ItemDetails = ({ item }: Props) => {
   const rows = [
     { label: 'Path', value: item.path, isCode: true },
+    ...(item.sizeLabel ? [{ label: 'Size', value: item.sizeLabel }] : []),
     { label: 'Created', value: item.createdLabel },
     {
       label: 'Updated',

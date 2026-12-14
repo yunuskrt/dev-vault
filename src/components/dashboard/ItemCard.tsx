@@ -1,16 +1,15 @@
 'use client'
 
-import React, { useLayoutEffect, useRef } from 'react'
-import Link from 'next/link'
+import React from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
-import { focusMain } from '@/lib/focus-main'
-import { ITEM_TYPE_META } from '@/lib/item-types'
+import { useCardFocus } from '@/hooks/useCardFocus'
 import type { DashboardItem } from '@/types/dashboard'
 import type { ItemView } from '@/types/items'
-import { itemHref, openItem } from '@/hooks/useItemParam'
+import CardAccent from '@/components/dashboard/CardAccent'
+import CardFlags from '@/components/dashboard/CardFlags'
+import CardLink from '@/components/dashboard/CardLink'
 import CopyButton from '@/components/dashboard/CopyButton'
-import FlagButton from '@/components/dashboard/FlagButton'
 import TypeIcon from '@/components/dashboard/TypeIcon'
 
 type Props = {
@@ -19,45 +18,14 @@ type Props = {
 }
 
 const ItemCard = ({ item, view }: Props) => {
-  const { color } = ITEM_TYPE_META[item.type]
   const isList = view === 'list'
-  const card = useRef<HTMLDivElement>(null)
+  const card = useCardFocus()
 
-  // Removing a favorite or a pin can remove the card under the focus
-  useLayoutEffect(() => {
-    const element = card.current
-
-    return () => {
-      if (element?.contains(document.activeElement)) focusMain()
-    }
-  }, [])
-
-  const accent = (
-    <span
-      aria-hidden="true"
-      className="absolute inset-y-0 left-0 w-1"
-      style={{
-        backgroundImage: `linear-gradient(to bottom, ${color}, ${color}33)`,
-      }}
-    />
-  )
+  const accent = <CardAccent type={item.type} />
 
   const typeIcon = <TypeIcon type={item.type} chip />
 
-  const title = (
-    <Link
-      href={itemHref(item.id)}
-      prefetch={false}
-      onNavigate={(event) => {
-        // The page already has the item, so the server isn't needed
-        event.preventDefault()
-        openItem(item.id)
-      }}
-      className="block truncate after:absolute after:inset-0 after:rounded-[inherit] hover:underline"
-    >
-      {item.title}
-    </Link>
-  )
+  const title = <CardLink item={item} />
 
   // Cut off, so cards match. The mask puts the tags above the title link
   const tags = (
@@ -70,13 +38,7 @@ const ItemCard = ({ item, view }: Props) => {
     </div>
   )
 
-  // The link covers the card through ::after. The buttons sit above it
-  const flagButtons = (
-    <div className="relative z-10 flex shrink-0 items-center gap-2.5">
-      <FlagButton item={item} flag="pinned" isCompact />
-      <FlagButton item={item} flag="favorite" isCompact />
-    </div>
-  )
+  const flagButtons = <CardFlags item={item} />
 
   const copyButton = (
     <div className="relative z-10 flex shrink-0">

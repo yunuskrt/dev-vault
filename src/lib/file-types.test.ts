@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { contentTypeFor, IMAGE_ACCEPT, isImageFile } from '@/lib/file-types'
+import {
+  contentTypeFor,
+  IMAGE_ACCEPT,
+  isBinaryFile,
+  isImageFile,
+} from '@/lib/file-types'
 
 describe('contentTypeFor', () => {
   it('maps known extensions', () => {
@@ -47,5 +52,12 @@ describe('IMAGE_ACCEPT', () => {
       expect(isImageFile(`a${ending}`)).toBe(true)
       expect(contentTypeFor(`a${ending}`)).toMatch(/^image\//)
     }
+  })
+})
+
+describe('isBinaryFile', () => {
+  it('knows the files that need no reading to tell', () => {
+    expect(['a.png', 'a.PDF', 'a.zip'].every(isBinaryFile)).toBe(true)
+    expect(['a.svg', 'a.txt', 'a.xyz', 'a'].some(isBinaryFile)).toBe(false)
   })
 })

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { toDashboardCollection, toDashboardItem } from '@/lib/dashboard-mappers'
+import {
+  toDashboardCollection,
+  toDashboardItem,
+  type ItemAsset,
+} from '@/lib/dashboard-mappers'
 import type { Collection, Item } from '@/types/vault'
 
 const NOW = Date.parse('2026-08-07T12:00:00Z')
@@ -75,7 +79,7 @@ describe('toDashboardItem', () => {
     ).toBe('2d ago')
   })
 
-  describe('assetUrl', () => {
+  describe('the asset', () => {
     const image: Item = {
       ...base,
       id: 'x',
@@ -83,21 +87,40 @@ describe('toDashboardItem', () => {
       type: 'image',
       fileName: 'a.png',
     }
-    const urlOf = (assetPath?: string) =>
+    const withAsset = (asset?: ItemAsset) =>
       toDashboardItem(image, NOW, collectionsById, {
         path: '',
-        assetPath,
+        asset,
         revision: '',
-      }).assetUrl
+      })
 
     it('encodes each part of the path and keeps the slashes', () => {
-      expect(urlOf('images/sub dir/wide #1 100%?.png')).toBe(
-        '/api/assets/images/sub%20dir/wide%20%231%20100%25%3F.png',
+      const path = 'images/sub dir/wide #1 100%?.png'
+
+      expect(withAsset({ path, size: 1, version: '1-2.5' }).assetUrl).toBe(
+        '/api/assets/images/sub%20dir/wide%20%231%20100%25%3F.png?v=1-2.5',
       )
     })
 
-    it('is null when the file is missing', () => {
-      expect(urlOf()).toBeNull()
+    it('has its size as a number and as text', () => {
+      const asset = { path: 'images/a.png', size: 1536, version: '1' }
+
+      expect(withAsset(asset)).toMatchObject({
+        fileSize: 1536,
+        sizeLabel: '1.5 KB',
+      })
+      expect(withAsset({ ...asset, size: 0 })).toMatchObject({
+        fileSize: 0,
+        sizeLabel: '0 B',
+      })
+    })
+
+    it('has no address and no size when the file is missing', () => {
+      expect(withAsset()).toMatchObject({
+        assetUrl: null,
+        fileSize: null,
+        sizeLabel: null,
+      })
     })
   })
 

@@ -59,3 +59,4 @@ Not Started
 - 21a Upload Fixes: own uploads only, no ignored files, no lost files.
 - Fix Lost Files: a new item, title or edit never replaces another file.
 - 21b Upload Form: images and files in the New Item form, with progress.
+- 21c Show Files: image gallery, file rows, text previews, downloads.

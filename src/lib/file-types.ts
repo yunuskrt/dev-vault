@@ -29,7 +29,8 @@ const CONTENT_TYPES = { ...IMAGE_TYPES, ...TEXT_TYPES, ...OTHER_TYPES }
 // For the `accept` of a file input
 export const IMAGE_ACCEPT = Object.keys(IMAGE_TYPES).join(',')
 
-const extensionOf = (name: string): string =>
+// In lower case, with the dot. Empty for `.env` and `Makefile`
+export const extensionOf = (name: string): string =>
   name
     .match(/[^/]\.[^./]+$/)?.[0]
     .slice(1)
@@ -42,6 +43,16 @@ export const contentTypeFor = (name: string): string =>
 // By its ending, as that decides later whether the browser shows it
 export const isImageFile = (name: string): boolean =>
   extensionOf(name) in IMAGE_TYPES
+
+// Text is found by reading it, but these needn't be read to know
+export const isBinaryFile = (name: string): boolean => {
+  const extension = extensionOf(name)
+  return (
+    extension in OTHER_TYPES ||
+    // An SVG is an image written as text
+    (extension in IMAGE_TYPES && extension !== '.svg')
+  )
+}
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 

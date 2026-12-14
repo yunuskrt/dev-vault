@@ -22,6 +22,9 @@ export type DashboardItem = Item & {
   path: string
   // Null when there is no asset, or when its file is missing
   assetUrl: string | null
+  // Of the asset, and null with it. Bytes, as a long text isn't loaded
+  fileSize: number | null
+  sizeLabel: string | null
   createdLabel: string
   updatedLabel: string
   updatedDateLabel: string

@@ -25,8 +25,11 @@ const makeVault = async (): Promise<string> => {
   return root
 }
 
-const get = (segments: string[]): Promise<Response> =>
-  GET(new Request('http://localhost/api/assets'), {
+const get = (
+  segments: string[],
+  headers: Record<string, string> = {},
+): Promise<Response> =>
+  GET(new Request('http://localhost/api/assets', { headers }), {
     params: Promise.resolve({ path: segments }),
   })
 
@@ -64,8 +67,65 @@ describe('GET /api/assets/[...path]', () => {
       "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
     )
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
-    // The vault is local and mutable; a cached asset would outlive the file.
-    expect(response.headers.get('cache-control')).toBe('no-store')
+    // Kept, but never used again without asking
+    expect(response.headers.get('cache-control')).toBe('no-cache')
+  })
+
+  it('sends nothing again while the file is the same', async () => {
+    await makeVault()
+    const first = await get(['images', 'diagram.png'])
+    const etag = first.headers.get('etag') ?? ''
+
+    expect(etag).toMatch(/^".+"$/)
+    for (const tag of [etag, `W/${etag}`, `"other", ${etag}`]) {
+      const again = await get(['images', 'diagram.png'], {
+        'if-none-match': tag,
+      })
+
+      expect(again.status).toBe(304)
+      expect(await again.text()).toBe('')
+      for (const name of [
+        'etag',
+        'cache-control',
+        'content-security-policy',
+        'x-content-type-options',
+      ]) {
+        expect(again.headers.get(name)).toBe(first.headers.get(name))
+      }
+    }
+  })
+
+  it('sends a file again once its size or only its date changed', async () => {
+    const root = await makeVault()
+    const file = path.join(root, 'images/diagram.png')
+    const tagNow = async () =>
+      (await get(['images', 'diagram.png'])).headers.get('etag') ?? ''
+
+    const first = await tagNow()
+    await fs.utimes(file, new Date(), new Date('2026-01-01T00:00:00Z'))
+    const second = await tagNow()
+    await fs.writeFile(file, 'NEW-BYTES-LONGER')
+    await fs.utimes(file, new Date(), new Date('2026-01-01T00:00:00Z'))
+
+    for (const tag of [first, second]) {
+      const response = await get(['images', 'diagram.png'], {
+        'if-none-match': tag,
+      })
+      expect(response.status).toBe(200)
+      expect(await response.text()).toBe('NEW-BYTES-LONGER')
+    }
+    expect(second).not.toBe(first)
+  })
+
+  it('answers 404 for a file that is gone, whatever tag is sent', async () => {
+    const root = await makeVault()
+    const etag = (await get(['images', 'diagram.png'])).headers.get('etag')
+    await fs.rm(path.join(root, 'images/diagram.png'))
+
+    const response = await get(['images', 'diagram.png'], {
+      'if-none-match': etag ?? '',
+    })
+    expect(response.status).toBe(404)
   })
 
   it('falls back to a type the browser will download, not render', async () => {

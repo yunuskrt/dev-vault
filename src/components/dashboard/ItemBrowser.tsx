@@ -24,19 +24,14 @@ type Props = {
   // The item in the address, which may not be in `items`
   linkedItem?: DashboardItem
   emptyMessage: string
-  // Left out where items aren't created
-  createType?: ItemTypeId
+  // Left out on a page with items of several types
+  type?: ItemTypeId
 }
 
-const ItemBrowser = ({
-  items,
-  linkedItem,
-  emptyMessage,
-  createType,
-}: Props) => {
+const ItemBrowser = ({ items, linkedItem, emptyMessage, type }: Props) => {
   const { openNewItem } = useNewItem()
   const [sort, setSort] = useState<ItemSortId>(DEFAULT_ITEM_SORT)
-  const [view, setView] = useState<ItemView>('grid')
+  const [view, setView] = useState<ItemView>(type === 'file' ? 'list' : 'grid')
 
   const sorted = useMemo(() => sortItems(items, sort), [items, sort])
 
@@ -52,21 +47,26 @@ const ItemBrowser = ({
 
         <div className="flex items-center gap-2">
           <ViewToggle value={view} onChange={setView} />
-          {createType && (
+          {type && (
             <Button
               size="sm"
               onClick={(event) =>
-                openNewItem({ opener: event.currentTarget, type: createType })
+                openNewItem({ opener: event.currentTarget, type })
               }
             >
               <Plus className="size-4" />
-              New {ITEM_TYPE_META[createType].label}
+              New {ITEM_TYPE_META[type].label}
             </Button>
           )}
         </div>
       </div>
 
-      <ItemGrid items={sorted} view={view} emptyMessage={emptyMessage} />
+      <ItemGrid
+        items={sorted}
+        view={view}
+        type={type}
+        emptyMessage={emptyMessage}
+      />
       <ItemDrawer items={items} linkedItem={linkedItem} />
     </div>
   )
