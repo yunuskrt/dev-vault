@@ -69,7 +69,7 @@ export const POST = async (request: Request): Promise<Response> => {
         ? 'image'
         : 'file'
 
-  let assetPath: string | undefined
+  let unclaimedAsset: string | undefined
 
   try {
     const root = await resolveVaultPath()
@@ -84,7 +84,8 @@ export const POST = async (request: Request): Promise<Response> => {
       taken.has(candidate),
     )
 
-    assetPath = `${directory}/${fileName}`
+    const assetPath = `${directory}/${fileName}`
+    unclaimedAsset = assetPath
 
     const bytes = Buffer.from(await upload.arrayBuffer())
     await fs.mkdir(resolveInVault(root, directory), { recursive: true })
@@ -100,6 +101,7 @@ export const POST = async (request: Request): Promise<Response> => {
       tags: list(form, 'tags'),
       fileName,
     })
+    unclaimedAsset = undefined
 
     // The sidecar was staged by `createItem`; the asset it describes was not.
     await stageVaultPaths([assetPath])
@@ -109,11 +111,11 @@ export const POST = async (request: Request): Promise<Response> => {
       data: { item: data, path: assetPath },
     })
   } catch (error) {
-    if (assetPath) {
+    if (unclaimedAsset) {
       const root = await resolveVaultPath().catch(() => null)
       // Best effort: the upload has already failed, and a cleanup failure must
       // not replace the real error with its own.
-      if (root) await deleteFiles(root, [assetPath]).catch(() => undefined)
+      if (root) await deleteFiles(root, [unclaimedAsset]).catch(() => undefined)
     }
 
     if (error instanceof VaultError || error instanceof GitError) {

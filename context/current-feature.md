@@ -44,3 +44,4 @@ Not Started
 - 15 Lint & Format: ESLint, Prettier, both in check; code formatted.
 - 16 Dependency Updates: Next 16.5, simple-git 4, Zod; audit clean.
 - 17a Findings and Imports: Git and code notes, @/ imports enforced.
+- Fix Git Lock: page loads or a busy Git no longer make a save fail.

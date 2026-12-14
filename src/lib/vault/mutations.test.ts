@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { VaultError } from '@/lib/errors'
 import { GitError } from '@/lib/git/errors'
@@ -729,6 +729,156 @@ describe('concurrent mutations', () => {
     const staged = git(root, 'status', '--porcelain').trim().split('\n')
     expect(staged).toHaveLength(6)
     expect(staged.every((line) => line.startsWith('A  notes/'))).toBe(true)
+  })
+})
+
+const contents = async (root: string): Promise<Record<string, string>> => {
+  const entries = await fs.readdir(root, {
+    recursive: true,
+    withFileTypes: true,
+  })
+  const files = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name))
+    .filter((file) => !file.includes(`${path.sep}.git${path.sep}`))
+
+  return Object.fromEntries(
+    await Promise.all(
+      files.map(async (file) => [file, await fs.readFile(file, 'utf8')]),
+    ),
+  )
+}
+
+describe('while another program holds the Git lock', () => {
+  const holdLock = async (root: string): Promise<() => Promise<void>> => {
+    const lock = path.join(root, '.git', 'index.lock')
+    await fs.writeFile(lock, '', 'utf8')
+    return () => fs.rm(lock)
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('saves a new item, and the next commit picks it up', async () => {
+    const root = await makeVault()
+    const release = await holdLock(root)
+
+    const { data } = await createItem(note('Docker networking'))
+
+    expect(data.id).toBe('docker-networking')
+    expect(await fs.readdir(path.join(root, 'notes'))).toEqual([
+      'docker-networking.md',
+    ])
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining('Another Git operation is in progress'),
+    )
+
+    await release()
+    expect((await commitAll()).files).toBe(1)
+    expect(git(root, 'status', '--porcelain').trim()).toBe('')
+  })
+
+  it('saves an edit, a flag and a collection', async () => {
+    const root = await makeVault()
+    await createItem(note('Docker networking'))
+    commitEverything(root)
+    const release = await holdLock(root)
+
+    await updateItem('docker-networking', { content: 'Edited.' })
+    await setItemFlag('docker-networking', 'pinned', true)
+    await createCollection({ name: 'DevOps' })
+    await updateCollection('devops', { description: 'Servers' })
+
+    const vault = await readVault(root)
+    expect(vault.items[0]).toMatchObject({ content: 'Edited.', pinned: true })
+    expect(vault.collections[0].description).toBe('Servers')
+
+    await release()
+    expect((await commitAll()).files).toBe(2)
+    expect(git(root, 'status', '--porcelain').trim()).toBe('')
+  })
+
+  it('refuses a delete or a title change, and changes nothing', async () => {
+    const root = await makeVault()
+    await createCollection({ name: 'DevOps' })
+    await createItem({
+      ...note('Docker networking'),
+      collectionIds: ['devops'],
+    })
+    commitEverything(root)
+    const before = await contents(root)
+    await holdLock(root)
+
+    const attempts = await Promise.allSettled([
+      deleteItem('docker-networking'),
+      updateItem('docker-networking', { title: 'Renamed' }),
+      deleteCollection('devops'),
+    ])
+
+    expect(
+      attempts.map((attempt) =>
+        attempt.status === 'rejected' ? attempt.reason.code : 'succeeded',
+      ),
+    ).toEqual(['INDEX_LOCKED', 'INDEX_LOCKED', 'INDEX_LOCKED'])
+    expect(await contents(root)).toEqual(before)
+  })
+
+  it('still reports a commit that fails', async () => {
+    const root = await makeVault()
+    await createItem(note('Docker networking'))
+    await holdLock(root)
+
+    await expect(commitAll()).rejects.toMatchObject({ code: 'INDEX_LOCKED' })
+  })
+})
+
+describe('with a broken .devvault/config.json', () => {
+  const breakConfig = async (root: string): Promise<void> => {
+    await fs.mkdir(path.join(root, '.devvault'), { recursive: true })
+    await fs.writeFile(path.join(root, '.devvault/config.json'), '{ broken')
+  }
+
+  it('refuses every change before anything is written', async () => {
+    const root = await makeVault()
+    await createCollection({ name: 'DevOps' })
+    await createItem({
+      ...note('Docker networking'),
+      collectionIds: ['devops'],
+    })
+    await breakConfig(root)
+    commitEverything(root)
+    const before = await contents(root)
+
+    const attempts = await Promise.allSettled([
+      createItem(note('Nginx config')),
+      updateItem('docker-networking', { title: 'Renamed' }),
+      setItemFlag('docker-networking', 'pinned', true),
+      deleteItem('docker-networking'),
+      createCollection({ name: 'Servers' }),
+      updateCollection('devops', { description: 'Servers' }),
+      deleteCollection('devops'),
+    ])
+
+    expect(
+      attempts.map((attempt) =>
+        attempt.status === 'rejected' ? attempt.reason.code : 'succeeded',
+      ),
+    ).toEqual(attempts.map(() => 'CONFIG_INVALID'))
+    expect(await contents(root)).toEqual(before)
+    expect(git(root, 'status', '--porcelain').trim()).toBe('')
+  })
+
+  it('still commits what is already saved', async () => {
+    const root = await makeVault()
+    await createItem(note('Docker networking'))
+    await breakConfig(root)
+
+    expect((await commitAll()).files).toBe(2)
   })
 })
 

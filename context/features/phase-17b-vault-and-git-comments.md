@@ -30,6 +30,9 @@ Not Started
 
 - A safety comment is never just deleted: path checks, the conflict side rule, the write queue, hidden credentials, no shell. It becomes one line that says what breaks
 - References such as `§5.9`, `spec 5` and `todo phase 4` name no file, or an old plan. Drop them, or write the doc's path
+- These comments say that `status()` takes the index lock. It no longer does inside DevVault, so don't carry that over. Point to `git-vault-notes.md` § Index lock:
+  - `assertWritable` in `src/lib/vault/mutations.ts`
+  - `conflictedPaths` in `src/lib/git/simple-git-service.ts` and `src/lib/git/types.ts`
 
 ## Out of Scope
 
