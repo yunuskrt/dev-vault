@@ -5,6 +5,16 @@ export const pluralize = (
   plural: string = `${singular}s`,
 ): string => `${count} ${count === 1 ? singular : plural}`
 
+const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+})
+
+// Server only: another time zone in the browser would break hydration
+export const formatDate = (isoDate: string): string =>
+  DATE_FORMAT.format(new Date(isoDate))
+
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR

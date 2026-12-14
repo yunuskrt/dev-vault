@@ -2,17 +2,23 @@ import React from 'react'
 import { notFound } from 'next/navigation'
 import MainHeader from '@/components/dashboard/MainHeader'
 import ItemBrowser from '@/components/dashboard/ItemBrowser'
-import { getCollectionById, getItemsByCollection } from '@/lib/dashboard-data'
+import {
+  getCollectionById,
+  getItemsByCollection,
+  getLinkedItem,
+} from '@/lib/dashboard-data'
 import { pluralize } from '@/lib/format'
+import type { ItemSearchParams } from '@/types/dashboard'
 
 type Props = {
   params: Promise<{ collectionId: string }>
+  searchParams: Promise<ItemSearchParams>
 }
 
 // The vault can change at any time, so never render at build time
 export const dynamic = 'force-dynamic'
 
-const CollectionPage = async ({ params }: Props) => {
+const CollectionPage = async ({ params, searchParams }: Props) => {
   const { collectionId } = await params
   const collection = await getCollectionById(collectionId)
 
@@ -31,6 +37,7 @@ const CollectionPage = async ({ params }: Props) => {
       <div className="p-6">
         <ItemBrowser
           items={collectionItems}
+          linkedItem={await getLinkedItem(await searchParams)}
           emptyMessage="No items in this collection yet."
         />
       </div>

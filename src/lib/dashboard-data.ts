@@ -12,6 +12,7 @@ import type {
   DashboardCollection,
   DashboardItem,
   DashboardStat,
+  ItemSearchParams,
 } from '@/types/dashboard'
 import type { Collection, Item, ItemTypeId } from '@/types/vault'
 
@@ -23,8 +24,12 @@ const toDashboardItems = async (
   source: readonly Item[],
   now: number,
 ): Promise<DashboardItem[]> => {
+  const { itemPaths } = await loadVault()
   const { collectionsById } = await loadVaultIndex()
-  return source.map((item) => toDashboardItem(item, now, collectionsById))
+
+  return source.map((item) =>
+    toDashboardItem(item, now, collectionsById, itemPaths.get(item.id) ?? ''),
+  )
 }
 
 const toDashboardCollections = async (
@@ -139,6 +144,29 @@ export const getFavoriteItems = async (
     items.filter((item) => item.favorite),
     now,
   )
+}
+
+export const getItemById = async (
+  id: string,
+  now: number = Date.now(),
+): Promise<DashboardItem | undefined> => {
+  const { items } = await loadVault()
+  const [item] = await toDashboardItems(
+    items.filter((entry) => entry.id === id),
+    now,
+  )
+
+  return item
+}
+
+// For a link to an item that the page's own list may not have
+export const getLinkedItem = async ({
+  item,
+}: ItemSearchParams): Promise<DashboardItem | undefined> => {
+  // The browser's `searchParams.get` takes the first one too
+  const id = Array.isArray(item) ? item[0] : item
+
+  return id ? getItemById(id) : undefined
 }
 
 export const getCollectionById = async (

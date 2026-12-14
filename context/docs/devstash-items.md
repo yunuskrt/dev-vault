@@ -29,6 +29,7 @@ What to take from DevStash for these phases, adapted to the vault. Read by `/tod
   - a new item or edits not yet committed: "These changes are not in Git and will be lost"
 - **Commit changes** commits every pending change in the vault, not only this item. The label or tooltip should say so
 - A conflicted item refuses edits (`PATH_CONFLICTED`). Show that message in the drawer
+- Each action refreshes the page, and the first refresh with the drawer open scrolls the list behind it to the top. Keep its place: `code-notes.md` § Address and scroll
 
 ## 20 — Create & Edit Items
 

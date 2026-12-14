@@ -10,8 +10,10 @@ import {
   getCollectionById,
   getDashboardStats,
   getFavoriteItems,
+  getItemById,
   getItemsByCollection,
   getItemsByType,
+  getLinkedItem,
   getPinnedItems,
   getRecentCollections,
   getRecentItems,
@@ -199,6 +201,38 @@ describe('getAllCollections and getRecentCollections', () => {
       count: 0,
       dominantTypes: [],
     })
+  })
+})
+
+describe('getItemById', () => {
+  it('finds an item with its path, whatever its file is called', async () => {
+    const { itemPaths } = await loadVault()
+
+    for (const [id, itemPath] of itemPaths) {
+      await expect(getItemById(id, NOW)).resolves.toMatchObject({
+        id,
+        path: itemPath,
+      })
+    }
+  })
+
+  it('returns undefined for an unknown id', async () => {
+    await expect(getItemById('nope', NOW)).resolves.toBeUndefined()
+  })
+})
+
+describe('getLinkedItem', () => {
+  it('takes the first id, like the browser does', async () => {
+    const [first, second] = (await loadVault()).items
+
+    await expect(
+      getLinkedItem({ item: [first.id, second.id] }),
+    ).resolves.toMatchObject({ id: first.id })
+  })
+
+  it('returns undefined without an id', async () => {
+    await expect(getLinkedItem({})).resolves.toBeUndefined()
+    await expect(getLinkedItem({ item: '' })).resolves.toBeUndefined()
   })
 })
 

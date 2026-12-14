@@ -9,11 +9,26 @@ export type DashboardStat = {
   value: number
 }
 
+export type ItemCollection = {
+  id: string
+  name: string
+}
+
 export type DashboardItem = Item & {
-  collectionNames: string[]
+  // Only the collections that exist, so shorter than `collectionIds`
+  collections: ItemCollection[]
   typeLabel: string
+  // A path inside the vault, so it is safe to show
+  path: string
+  createdLabel: string
   updatedLabel: string
+  updatedDateLabel: string
   copyText: string
+}
+
+// What a page that lists items reads from its address
+export type ItemSearchParams = {
+  item?: string | string[]
 }
 
 export type DashboardCollection = Collection & {

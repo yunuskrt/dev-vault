@@ -1,17 +1,22 @@
 // Gets everything as arguments and never reads the vault itself
 
-import { formatRelativeTime } from '@/lib/format'
+import { formatDate, formatRelativeTime } from '@/lib/format'
 import { ITEM_TYPE_META, getDominantTypes } from '@/lib/item-types'
-import type { DashboardCollection, DashboardItem } from '@/types/dashboard'
+import type {
+  DashboardCollection,
+  DashboardItem,
+  ItemCollection,
+} from '@/types/dashboard'
 import type { Collection, Item } from '@/types/vault'
 
-const resolveCollectionNames = (
+const resolveCollections = (
   ids: string[],
   collectionsById: ReadonlyMap<string, Collection>,
-) =>
-  ids
-    .map((id) => collectionsById.get(id)?.name)
-    .filter((name) => name !== undefined)
+): ItemCollection[] =>
+  ids.flatMap((id) => {
+    const collection = collectionsById.get(id)
+    return collection ? [{ id, name: collection.name }] : []
+  })
 
 // No fallback, so a new item type can't compile without its copy text
 const copyTextFor = (item: Item): string => {
@@ -34,11 +39,15 @@ export const toDashboardItem = (
   item: Item,
   now: number,
   collectionsById: ReadonlyMap<string, Collection>,
+  path: string,
 ): DashboardItem => ({
   ...item,
-  collectionNames: resolveCollectionNames(item.collectionIds, collectionsById),
+  collections: resolveCollections(item.collectionIds, collectionsById),
   typeLabel: ITEM_TYPE_META[item.type].label,
+  path,
+  createdLabel: formatDate(item.createdAt),
   updatedLabel: formatRelativeTime(item.updatedAt, now),
+  updatedDateLabel: formatDate(item.updatedAt),
   copyText: copyTextFor(item),
 })
 

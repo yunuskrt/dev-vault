@@ -11,18 +11,26 @@ import {
   type ItemSortId,
 } from '@/lib/item-sort'
 import type { ItemView } from '@/types/items'
+import ItemDrawer from '@/components/dashboard/ItemDrawer'
 import ItemGrid from '@/components/dashboard/ItemGrid'
 import ViewToggle from '@/components/dashboard/ViewToggle'
 import SortSelect from '@/components/dashboard/SortSelect'
 
 type Props = {
   items: DashboardItem[]
+  // The item in the address, which may not be in `items`
+  linkedItem?: DashboardItem
   emptyMessage: string
   // Left out on pages where items aren't created
   createLabel?: string
 }
 
-const ItemBrowser = ({ items, emptyMessage, createLabel }: Props) => {
+const ItemBrowser = ({
+  items,
+  linkedItem,
+  emptyMessage,
+  createLabel,
+}: Props) => {
   const [sort, setSort] = useState<ItemSortId>(DEFAULT_ITEM_SORT)
   const [view, setView] = useState<ItemView>('grid')
 
@@ -51,6 +59,7 @@ const ItemBrowser = ({ items, emptyMessage, createLabel }: Props) => {
       </div>
 
       <ItemGrid items={sorted} view={view} emptyMessage={emptyMessage} />
+      <ItemDrawer items={items} linkedItem={linkedItem} />
     </div>
   )
 }
