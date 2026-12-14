@@ -79,7 +79,7 @@ An unknown file type is sent as `application/octet-stream`, so the browser downl
 
 ## Address and scroll
 
-Code: `openItem` in `src/hooks/useItemParam.ts`, `src/hooks/useKeepScroll.ts`.
+Code: `src/hooks/useItemParam.ts`, `src/hooks/useKeepScroll.ts`.
 
 **The first refresh after `pushState` adds a parameter scrolls the page to the top.** Next.js counts the search parameters as part of the page's identity, but `pushState` changes only the address. The next refresh brings back a page with `?item=…`, which Next.js takes for a new one and scrolls to. It does this for a Server Action that revalidates and for `router.refresh()`. The page's own state, such as the sort order, stays.
 
@@ -91,7 +91,9 @@ It uses `useLayoutEffect`, because the listener must be gone before a link in th
 
 **A refresh also removes our own data from `history.state`.** Without that data, closing replaces the address instead of going back, which leaves one extra Back step. So `useItemParam` puts the mark back after each render. It copies the whole state, as Next.js keeps its own data there too. Tested on 2026-12-14 with one and three saves, after Forward, and after a reload.
 
-**The drawer closes only after a running save has finished.** React holds back every later transition while an action runs, and a change of the address is one. With a save slowed down to 2 seconds, closing took as long. Opening another item waits in the same way.
+**`useSearchParams` falls behind the address while an action runs.** React holds back every later transition until the action has finished, and Next.js changes the search parameters in one. With a request slowed down to 2 seconds, the drawer opened 2.3 seconds after the click, during a commit and during a sync. Closing it during a save waited too.
+
+So `useItemParam` reads the address itself, with `useSyncExternalStore`, whose updates aren't transitions. `useSearchParams` gives only the value for the server's HTML. `pushState` and `replaceState` send no event, so `openItem` and the closing call the listeners. The item counts only when `usePathname` matches the address: Back during a sync changes the address at once and the page seconds later, and the drawer would open over the wrong page. Measured on 2026-12-14: the drawer opens in about 25 ms during a commit and a sync, closing takes only its animation, and the scroll position, the focus and Back stay right when the save finishes after the drawer has closed.
 
 ## Dependencies
 

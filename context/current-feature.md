@@ -50,3 +50,4 @@ Not Started
 - 18a Item Drawer: cards open a side drawer, kept in the URL (?item=).
 - 18b Drawer Content: coloured code, Markdown, links, images and files.
 - 19a Favorite, Pin and Copy: in the drawer and cards; scroll stays put.
+- 19b Delete and Commit: from the drawer, which no longer waits for a save.

@@ -6,12 +6,15 @@ import { Button } from '@/components/ui/button'
 import { copyText } from '@/lib/copy-text'
 import type { DashboardItem } from '@/types/dashboard'
 import FlagButton from '@/components/dashboard/FlagButton'
+import DeleteButton from '@/components/dashboard/item-drawer/DeleteButton'
 
 type Props = {
   item: DashboardItem
+  onDelete: () => void
+  onDeleted: () => void
 }
 
-const ItemActions = ({ item }: Props) => {
+const ItemActions = ({ item, onDelete, onDeleted }: Props) => {
   return (
     <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
       <Button
@@ -25,6 +28,7 @@ const ItemActions = ({ item }: Props) => {
       </Button>
       <FlagButton item={item} flag="favorite" />
       <FlagButton item={item} flag="pinned" />
+      <DeleteButton item={item} onDelete={onDelete} onDeleted={onDeleted} />
     </div>
   )
 }

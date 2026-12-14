@@ -17,6 +17,7 @@ const SERVER_ONLY_ROOTS = [
   'src/lib/git/index.ts',
   'src/lib/git/simple-git-service.ts',
   'src/lib/vault-alerts.ts',
+  'src/lib/vault/git-state.ts',
   'src/lib/vault/open-external.ts',
 ]
 
@@ -209,11 +210,11 @@ describe('client/server boundary', () => {
     expect(
       findChain(
         graph,
-        'src/components/dashboard/CommitButton.tsx',
+        'src/components/dashboard/SyncButton.tsx',
         'src/actions/vault.ts',
       ),
     ).toEqual([
-      'src/components/dashboard/CommitButton.tsx',
+      'src/components/dashboard/SyncButton.tsx',
       'src/actions/vault.ts',
     ])
 
@@ -221,7 +222,7 @@ describe('client/server boundary', () => {
     expect(
       findChain(
         withoutBoundary,
-        'src/components/dashboard/CommitButton.tsx',
+        'src/components/dashboard/SyncButton.tsx',
         'src/lib/git/simple-git-service.ts',
       ),
     ).toBeDefined()

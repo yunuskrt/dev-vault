@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { usePathname, useSearchParams } from 'next/navigation'
 
 const ITEM_PARAM = 'item'
 
@@ -11,35 +11,64 @@ export const itemHref = (id: string): string =>
 // Marks the history entry, so closing knows it can go back from it
 type ItemHistoryState = { isItemEntry?: boolean } | null
 
+const listeners = new Set<() => void>()
+
+const notify = (): void => listeners.forEach((listener) => listener())
+
+const subscribe = (listener: () => void): (() => void) => {
+  listeners.add(listener)
+  window.addEventListener('popstate', listener)
+
+  return () => {
+    listeners.delete(listener)
+    window.removeEventListener('popstate', listener)
+  }
+}
+
+const readItemId = (): string | null =>
+  new URLSearchParams(window.location.search).get(ITEM_PARAM) || null
+
+export const isItemOpen = (id: string): boolean => readItemId() === id
+
 const isItemEntry = (): boolean =>
   Boolean((window.history.state as ItemHistoryState)?.isItemEntry)
 
 export const openItem = (id: string): void => {
-  const isOpen = new URLSearchParams(window.location.search).has(ITEM_PARAM)
-
   // A double click opens twice, and closing must not land on the first
-  if (isOpen) {
+  if (readItemId() !== null) {
     const state = { isItemEntry: isItemEntry() }
     window.history.replaceState(state, '', itemHref(id))
   } else {
     window.history.pushState({ isItemEntry: true }, '', itemHref(id))
   }
+
+  notify()
 }
 
 const removeItemParam = (): void => {
   const url = new URL(window.location.href)
   url.searchParams.delete(ITEM_PARAM)
   window.history.replaceState(null, '', url)
+  notify()
 }
 
 type ItemParam = {
   // Null when no item is open
   itemId: string | null
-  closeItem: () => void
+  // With an id, only when that item is still the open one
+  closeItem: (onlyId?: string) => void
 }
 
 export const useItemParam = (): ItemParam => {
-  const itemId = useSearchParams().get(ITEM_PARAM) || null
+  // Only for the server: it falls behind the address while an action runs
+  const serverItemId = useSearchParams().get(ITEM_PARAM) || null
+  // Back changes the address first, and the page only after the action
+  const pathname = usePathname()
+  const itemId = useSyncExternalStore(
+    subscribe,
+    () => (window.location.pathname === pathname ? readItemId() : null),
+    () => serverItemId,
+  )
   const isGoingBack = useRef(false)
   const wasItemEntry = useRef(false)
 
@@ -52,7 +81,9 @@ export const useItemParam = (): ItemParam => {
     wasItemEntry.current = itemId !== null && isItemEntry()
   })
 
-  const closeItem = () => {
+  const closeItem = (onlyId?: string) => {
+    if (onlyId !== undefined && !isItemOpen(onlyId)) return
+
     // Going back takes a moment, and a second Escape would leave the page
     if (isGoingBack.current) return
 

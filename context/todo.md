@@ -34,7 +34,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 ## Part 3 — Items
 
 - [x] **Phase 18 — Item Drawer**: Click a card to read the full item: code, prose, link, image or file.
-- [ ] **Phase 19 — Item Actions**: Copy, favorite, pin, delete and commit from the drawer.
+- [x] **Phase 19 — Item Actions**: Copy, favorite, pin, delete and commit from the drawer.
 - [ ] **Phase 20 — Create & Edit Items**: New Item and edit forms with Markdown and code editors, tags.
 - [ ] **Phase 37 — Editor Settings**: Font size, tab size, word wrap and theme for the code editor.
 - [ ] **Phase 38 — Paste Box**: Paste text on the dashboard, check the guessed type, save.
@@ -80,22 +80,22 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 19 | Decide | Should a favorite or pin change `updatedAt`? It does now, which reorders "Recently updated" |
-| 19 | Gap | The first refresh after the drawer opens scrolls the list behind it to the top (`docs/code-notes.md` § Address and scroll) |
 | 20 | Gap | New Item and New {Type} buttons do nothing on click |
 | 20 | Gap | A link item can be saved with a `javascript:` or `file:` address; accept only `http` and `https` in the form |
 | 20 | Decide | Edit inside the drawer or full screen; which Markdown and code editors |
 | 21 | Gap | An upload hidden by the user's Git ignore rules reports success but is never committed; refuse it first |
 | 22 | Gap | New Collection and the card menu's Edit and Delete do nothing on click |
 | 22 | Gap | A collection's description is missing from its own page |
-| 22 | Gap | A collection whose id has a space gives 404 on its own page; only hand-written ids can |
+| 22 | Gap | A collection whose id has a space or a letter such as `ö` gives 404 on its own page; only hand-written ids can |
 | 23 | Gap | The header search box is read-only |
 | 23 | Decide | MiniSearch or FlexSearch; index on the server or in the browser |
 | 26 | Decide | Where an accepted summary is saved: `description`, a new field, or not at all |
 | 28 | Gap | An idle page keeps old Git status until the next navigation |
 | 29 | Gap | The mobile header logo differs from the sidebar logo |
+| 29 | Gap | A toast covers the drawer's Commit button for a few seconds, and all of it on a phone |
 | 30 | Gap | A rejected Git login has only been tested by matching its error text |
 | 31 | Decide | CLI folder, and how it shares `src/lib/` with the app |
+| 31 | Gap | In a vault inside a bigger repository Commit finds nothing to commit; support it, or refuse it at setup |
 | 34 | Decide | ESLint 9 gets no more updates; move to 10 once the plugins in `eslint-config-next` support it |
 | 34 | Decide | npm package name (check it is free) and license |
 | 37 | Decide | Save editor settings in the vault or only on this computer |
