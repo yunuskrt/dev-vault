@@ -15,9 +15,11 @@ import {
   slugify,
   uniqueSlug,
   vaultFileExists,
-  writeCollection,
+  takenNames,
   writeItem,
+  writeNewCollection,
   writeNewFile,
+  writeNewItem,
 } from '@/lib/vault/writer'
 import type { Item } from '@/types/vault'
 
@@ -124,8 +126,37 @@ describe('newItemPath', () => {
   })
 })
 
+describe('takenNames', () => {
+  it('lists everything in the folder in lower case', async () => {
+    const root = await makeVault()
+    await fs.mkdir(path.join(root, 'notes/Sub'), { recursive: true })
+    await fs.writeFile(path.join(root, 'notes/A.md'), '')
+    await fs.symlink('nowhere', path.join(root, 'notes/Link.md'))
+
+    expect(await takenNames(root, 'notes')).toEqual(
+      new Set(['a.md', 'link.md', 'sub']),
+    )
+  })
+
+  it('leaves out the file that gets a new name', async () => {
+    const root = await makeVault()
+    await fs.mkdir(path.join(root, 'notes'))
+    await fs.writeFile(path.join(root, 'notes/A.md'), '')
+
+    expect(await takenNames(root, 'notes', 'notes/A.md')).toEqual(new Set())
+  })
+
+  it('is empty without the folder, but hides no other error', async () => {
+    const root = await makeVault()
+    await fs.writeFile(path.join(root, 'notes'), 'a file')
+
+    expect(await takenNames(root, 'links')).toEqual(new Set())
+    await expect(takenNames(root, 'notes')).rejects.toThrow('ENOTDIR')
+  })
+})
+
 describe('renamedItemPath', () => {
-  const free = () => false
+  const free = new Set<string>()
 
   it('returns the new path when the title changed', () => {
     expect(
@@ -166,25 +197,14 @@ describe('renamedItemPath', () => {
   })
 
   it('avoids colliding with an existing file', () => {
-    const taken = new Set(['notes/docker-dns.md'])
+    const taken = new Set(['docker-dns.md'])
     expect(
       renamedItemPath(
         note({ title: 'Docker DNS' }),
         'notes/docker-networking.md',
-        (candidate) => taken.has(candidate),
+        taken,
       ),
     ).toBe('notes/docker-dns-2.md')
-  })
-
-  it('does not treat the item\u2019s own file as a collision', () => {
-    // The file itself is in the list too, and must not count as taken
-    expect(
-      renamedItemPath(
-        note({ title: 'Docker networking' }),
-        'notes/docker-networking.md',
-        (candidate) => candidate === 'notes/docker-networking.md',
-      ),
-    ).toBeNull()
   })
 })
 
@@ -263,23 +283,37 @@ describe('writeItem', () => {
   })
 })
 
-describe('writeCollection', () => {
-  it('defaults to the id-derived path and writes the description as the body', async () => {
+describe('writeNewCollection', () => {
+  it('writes the description as the body', async () => {
     const root = await makeVault()
-
-    const written = await writeCollection(root, {
+    const file = 'collections/react-patterns.md'
+    const collection = {
       id: 'react-patterns',
       name: 'React Patterns',
-      description: 'Hooks and component patterns.',
+      description: 'Hooks and\r\ncomponent patterns.',
       updatedAt: '2026-08-01T12:00:00Z',
-    })
+    }
 
-    expect(written).toBe('collections/react-patterns.md')
+    expect(await writeNewCollection(root, collection, file)).toBe(true)
 
-    const raw = await fs.readFile(path.join(root, written), 'utf8')
+    const raw = await fs.readFile(path.join(root, file), 'utf8')
     // Or every item save would rewrite its collections too
     expect(raw).not.toContain('updatedAt')
-    expect(raw).toContain('Hooks and component patterns.')
+    expect(raw).toContain('Hooks and\ncomponent patterns.')
+  })
+})
+
+describe('writeNewItem', () => {
+  it('writes the same bytes as a later save of the item', async () => {
+    const root = await makeVault()
+    const item = note({ content: 'one\r\ntwo' } as Partial<Item>)
+
+    expect(await writeNewItem(root, item, 'notes/new.md')).toBe(true)
+    await writeItem(root, item, 'notes/saved.md')
+
+    const read = (file: string) => fs.readFile(path.join(root, file), 'utf8')
+    expect(await read('notes/new.md')).toBe(await read('notes/saved.md'))
+    expect(await read('notes/new.md')).not.toContain('\r')
   })
 })
 

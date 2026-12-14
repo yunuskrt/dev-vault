@@ -88,7 +88,7 @@ Git writes its conflict markers into the file itself. They often land in the fro
 
 - **What DevVault does:**
   - Before it says "no longer exists", `describeMissing` looks for a conflicted file named after the id, and names it instead. If other files are in conflict, the message says so, because an image or file is named after its asset and can't be matched
-  - `createItem` picks a free name from the items that loaded. A conflicted file isn't among them, so it checks for a conflict on the chosen path as well
+  - A new item or title gets a name that is free on disk, so a conflicted file is never replaced: `code-notes.md` § Slugs. One side of a conflict may have deleted the file. Then the name looks free, so a new item or collection checks for a conflict on the chosen path as well
 - **Tests:** 'says "conflict", not "no longer exists", when the file will not parse' in `mutations.test.ts`
 
 ## Index lock
@@ -106,7 +106,7 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
 - **What DevVault does:**
   - `queue.ts` runs every write to a vault one after another. A retry would only hide the problem
   - The queue is kept on `globalThis` (`task-queue.ts`). A production build of Next.js loads route handlers and pages as two copies of the same module, so a plain variable would give an upload and a save a queue each. The timer for automatic commits is still one per copy: an upload and a save within five seconds may become one commit with the message of the first
-  - New items have a queue of their own, because two created at once would find the same id and file name free
+  - New items, uploads and edits have a queue of their own, around the Git one. Two at once would find the same id or file name free, and two edits of one item would each write back what they read: a favorite and a pin set together kept only one
   - Before a write it looks for a lock left by another program. Older than 30 seconds, it is probably from a crash, and the message says which file to delete
   - The conflict check before each save uses `ls-files --unmerged`, because it runs outside the queue. It never takes the lock, with or without `GIT_OPTIONAL_LOCKS=0`. `-z` keeps Git from changing names that hold quotes or line breaks
 - **Tests:** `queue.test.ts`, `conflict-guard.test.ts`, and "does not write the index, and so never takes the lock" in `conflicts.test.ts`

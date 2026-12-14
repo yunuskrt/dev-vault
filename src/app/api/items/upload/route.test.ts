@@ -245,6 +245,30 @@ describe('POST /api/items/upload', () => {
     expect(await fs.readdir(path.join(root, 'images'))).toEqual([])
   })
 
+  it('keeps a sidecar that another program wrote at that moment', async () => {
+    const root = await makeVault()
+    const writeFile = fs.writeFile
+    const spy = vi
+      .spyOn(fs, 'writeFile')
+      .mockImplementation(async (file, ...rest) => {
+        await writeFile(file, ...rest)
+        if (String(file).endsWith('.png')) {
+          await writeFile(`${String(file)}.md`, 'THEIRS')
+        }
+      })
+
+    const response = await upload({ name: 'diagram.png', body: 'PNG' })
+    spy.mockRestore()
+
+    expect(response.status).toBe(400)
+    expect(await fs.readdir(path.join(root, 'images'))).toEqual([
+      'diagram.png.md',
+    ])
+    expect(
+      await fs.readFile(path.join(root, 'images/diagram.png.md'), 'utf8'),
+    ).toBe('THEIRS')
+  })
+
   it('keeps both files when another program holds the Git lock', async () => {
     const root = await makeVault()
     const lock = path.join(root, '.git', 'index.lock')

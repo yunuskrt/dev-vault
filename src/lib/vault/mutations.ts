@@ -10,10 +10,13 @@ import { describeForLog, GitError } from '@/lib/git/errors'
 import { createGitService, checkRepository } from '@/lib/git/simple-git-service'
 import type { GitService } from '@/lib/git/types'
 import { createTaskQueue } from '@/lib/task-queue'
-import { assetNames, safeAssetName, uniqueAssetName } from '@/lib/vault/assets'
+import { safeAssetName, uniqueAssetName } from '@/lib/vault/assets'
 import { readVaultConfig, resolveVaultPath } from '@/lib/vault/config'
 import {
   assetPathFor,
+  COLLECTIONS_DIR,
+  collectionFilePath,
+  isAssetDirectory,
   isVaultManagedPath,
   TYPE_DIRECTORIES,
 } from '@/lib/vault/layout'
@@ -27,15 +30,19 @@ import {
 } from '@/lib/vault/schema'
 import {
   deleteFiles,
+  directoryOf,
   moveFile,
   newItemPath,
   renamedItemPath,
   serializeItem,
+  takenNames,
   uniqueSlug,
   vaultFileExists,
   writeCollection,
   writeItem,
+  writeNewCollection,
   writeNewFile,
+  writeNewItem,
 } from '@/lib/vault/writer'
 import type { Collection, Item, ItemTypeId } from '@/types/vault'
 
@@ -329,56 +336,78 @@ export type NewItemInput = {
 // `type` can't change: it would move the file and need other fields
 export type ItemPatch = Partial<Omit<NewItemInput, 'type'>>
 
-// One at a time: two at once would find the same id and name free
-const creating = createTaskQueue('create-item')
+// One at a time: two at once would find the same id or name free
+const saving = createTaskQueue('save-item')
 
-// The id never changes again, even when the title does
+// `save` gives null when a file took the name after the look
+const saveWithFreeId = async <T>(
+  title: string,
+  ids: ReadonlySet<string>,
+  names: Set<string>,
+  save: (id: string) => Promise<T | null>,
+): Promise<T> => {
+  for (;;) {
+    const id = uniqueSlug(
+      title,
+      (candidate) => ids.has(candidate) || names.has(`${candidate}.md`),
+    )
+
+    const saved = await save(id)
+    if (saved !== null) return saved
+
+    names.add(`${id}.md`)
+  }
+}
+
 const addItem = async (
   { root, git, autoCommit }: OpenVault,
   input: NewItemInput,
 ): Promise<MutationResult<Item>> => {
-  const vault = await readVault(root)
+  const { items } = await readVault(root)
+  const { type, title, fileName } = input
+  const directory = TYPE_DIRECTORIES[type]
 
-  const ids = new Set(vault.items.map((item) => item.id))
-  const paths = new Set(vault.itemPaths.values())
-  const { fileName } = input
+  // Has no next name to try: context/docs/code-notes.md § Slugs
+  const isBinary = isAssetDirectory(directory)
+  const names = isBinary ? new Set<string>() : await takenNames(root, directory)
 
-  // Checked once, not in the loop: context/docs/code-notes.md § Slugs
-  const isBinary = input.type === 'image' || input.type === 'file'
+  const timestamp = nowIso()
 
-  if (isBinary && paths.has(newItemPath(input.type, '', fileName))) {
+  // The id never changes again, even when the title does
+  const saveAs = async (
+    id: string,
+  ): Promise<{ item: Item; path: string } | null> => {
+    const item = validated({
+      collectionIds: [],
+      tags: [],
+      favorite: false,
+      pinned: false,
+      ...definedOnly(input),
+      id,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    } as Item)
+
+    const path = newItemPath(type, id, fileName)
+
+    // Its file can be missing: git-vault-notes.md § Unreadable files
+    await assertWritable(git, [path])
+
+    if (await writeNewItem(root, item, path)) return { item, path }
+    if (!isBinary) return null
+
     throw new VaultError(
       'ITEM_EXISTS',
       `An item already describes the file \`${fileName}\`. Rename the file, or edit the existing item.`,
     )
   }
 
-  const id = uniqueSlug(
-    input.title,
-    (candidate) =>
-      ids.has(candidate) ||
-      (!isBinary && paths.has(newItemPath(input.type, candidate, fileName))),
+  const { item, path } = await saveWithFreeId(
+    title,
+    new Set(items.map(({ id }) => id)),
+    names,
+    saveAs,
   )
-
-  const timestamp = nowIso()
-
-  const item = validated({
-    collectionIds: [],
-    tags: [],
-    favorite: false,
-    pinned: false,
-    ...definedOnly(input),
-    id,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  } as Item)
-
-  const path = newItemPath(item.type, id, fileName)
-
-  // Conflicted files aren't listed: git-vault-notes.md § Unreadable files
-  await assertWritable(git, [path])
-
-  await writeItem(root, item, path)
   await stage(git, [path])
 
   const message = buildCommitMessage('Add', item.type, item.title)
@@ -391,7 +420,7 @@ export const createItem = async (
   input: NewItemInput,
 ): Promise<MutationResult<Item>> => {
   const vault = await openVaultForWriting()
-  return creating.enqueue(vault.root, () => addItem(vault, input))
+  return saving.enqueue(vault.root, () => addItem(vault, input))
 }
 
 const assertNotIgnored = async (
@@ -426,7 +455,7 @@ const writeAsset = async (
   name: string,
   bytes: Uint8Array,
 ): Promise<string> => {
-  const taken = await assetNames(root, directory)
+  const taken = await takenNames(root, directory)
 
   for (;;) {
     // The `.md` too: `a` would write its own over a file named `a.md`
@@ -462,7 +491,7 @@ export const createAssetItem = async ({
 }: NewAssetInput): Promise<MutationResult<Item>> => {
   const vault = await openVaultForWriting()
 
-  return creating.enqueue(vault.root, async () => {
+  return saving.enqueue(vault.root, async () => {
     const directory = TYPE_DIRECTORIES[fields.type]
     const fileName = await writeAsset(
       vault,
@@ -482,22 +511,19 @@ export const createAssetItem = async ({
       return { data, paths: [assetPath, ...paths], commit }
     } catch (error) {
       // A failed cleanup must not hide the real error
-      await deleteFiles(vault.root, [assetPath, `${assetPath}.md`]).catch(
-        () => undefined,
-      )
+      await deleteFiles(vault.root, [assetPath]).catch(() => undefined)
       throw error
     }
   })
 }
 
 // An unchanged item isn't written, so a save without edits gives no diff
-export const updateItem = async (
+const changeItem = async (
+  { root, git, autoCommit }: OpenVault,
   id: string,
   patch: ItemPatch,
-  // The file's hash when the form opened. Left out, the save goes through
   revision?: string,
 ): Promise<MutationResult<Item>> => {
-  const { root, git, autoCommit } = await openVaultForWriting()
   const vault = await readVault(root)
 
   const current = vault.items.find((item) => item.id === id)
@@ -520,11 +546,14 @@ export const updateItem = async (
   } as Item)
 
   // The user may have named the file, so only a new title renames it
-  const inUse = new Set(vault.itemPaths.values())
   const nextPath =
     candidate.title === current.title
       ? null
-      : renamedItemPath(candidate, currentPath, (path) => inUse.has(path))
+      : renamedItemPath(
+          candidate,
+          currentPath,
+          await takenNames(root, directoryOf(currentPath), currentPath),
+        )
 
   if (serializeItem(candidate) === serializeItem(current) && !nextPath) {
     // A write here would change `updatedAt` for nothing
@@ -561,6 +590,18 @@ export const updateItem = async (
     )
 
   return { data: item, paths: touched, commit: null }
+}
+
+export const updateItem = async (
+  id: string,
+  patch: ItemPatch,
+  // The file's hash when the form opened. Left out, the save goes through
+  revision?: string,
+): Promise<MutationResult<Item>> => {
+  const vault = await openVaultForWriting()
+  return saving.enqueue(vault.root, () =>
+    changeItem(vault, id, patch, revision),
+  )
 }
 
 // Deletes an image or file together with its `.md` file
@@ -611,18 +652,29 @@ export const createCollection = async (
   const { root, git, autoCommit } = await openVaultForWriting()
   const vault = await readVault(root)
 
-  const ids = new Set(vault.collections.map((collection) => collection.id))
-  const id = uniqueSlug(input.name, (candidate) => ids.has(candidate))
+  const saveAs = async (
+    id: string,
+  ): Promise<{ collection: Collection; path: string } | null> => {
+    const collection: Collection = {
+      id,
+      name: input.name,
+      ...(input.description ? { description: input.description } : {}),
+      // Only for the type. The real value comes from the items on each read
+      updatedAt: nowIso(),
+    }
+    const path = collectionFilePath(id)
 
-  const collection: Collection = {
-    id,
-    name: input.name,
-    ...(input.description ? { description: input.description } : {}),
-    // Only for the type. The real value comes from the items on each read
-    updatedAt: nowIso(),
+    await assertWritable(git, [path])
+    const isSaved = await writeNewCollection(root, collection, path)
+    return isSaved ? { collection, path } : null
   }
 
-  const path = await writeCollection(root, collection)
+  const { collection, path } = await saveWithFreeId(
+    input.name,
+    new Set(vault.collections.map(({ id }) => id)),
+    await takenNames(root, COLLECTIONS_DIR),
+    saveAs,
+  )
   await stage(git, [path])
   if (autoCommit)
     scheduleAutoCommit(
