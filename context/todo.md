@@ -37,7 +37,6 @@ This file is for developer-side use and is edited only through `/todo` or on req
 - [x] **Phase 19 — Item Actions**: Copy, favorite, pin, delete and commit from the drawer.
 - [x] **Phase 20 — Create & Edit Items**: New Item and edit forms with Markdown and code editors, tags.
 - [x] **Phase 37 — Editor Settings**: Font size, tab size, word wrap and theme for the code editor.
-- [ ] **Phase 38 — Paste Box**: Paste text on the dashboard, check the guessed type, save.
 - [ ] **Phase 21 — Files & Images**: Upload form, image previews, download, import from files.
 - [ ] **Phase 22 — Collection Management**: Create, edit and delete collections; assign items to them.
 - [ ] **Phase 39 — Pagination**: 25, 50 or 100 items per page on every item list.

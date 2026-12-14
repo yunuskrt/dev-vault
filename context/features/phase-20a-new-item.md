@@ -81,7 +81,7 @@ Defaults that stood at load:
 
 - Editing an item: 20b. Code and Markdown editors: 20c
 - Images and files: phase 21. Choosing collections: phase 22
-- Filling the form from pasted text: phase 38
+- Filling the form from pasted text: not planned
 
 ## Notes
 

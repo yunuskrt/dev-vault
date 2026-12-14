@@ -1,4 +1,4 @@
-# DevStash Notes: Items (phases 18–22, 37–39)
+# DevStash Notes: Items (phases 18–22, 37, 39)
 
 What to take from DevStash for these phases, adapted to the vault. Read by `/todo spec`. Sources and rules: `devstash-plan.md`. These are suggestions: the code and our screenshots win.
 
@@ -73,19 +73,6 @@ What to take from DevStash for these phases, adapted to the vault. Read by `/tod
 
 - Font size (12–20), tab size (2, 4, 8), word wrap (on), minimap (off), theme. Saved on change, no Save button
 - **To decide:** saved in the vault, so it follows the user and shows up as a change to commit, or on this computer. Suggestion: this computer
-
-## 38 — Paste Box
-
-A text box on the dashboard. It guesses the type, says so ("Looks like a command"), and shows the types as buttons to change it. Checked in this order:
-
-1. **Link:** exactly one `http` or `https` address. Titled by host and path
-2. **Command:** every line starts with `$ ` or a known tool such as `git` or `npm`. Words that are also English (`make`, `find`, `go`) count only in a short line, or next to a flag or path
-3. **Prompt:** plain text that starts like a request ("You are", "Act as", "Review this") or has a placeholder such as `{{name}}`
-4. **Note:** other plain text or Markdown
-5. **Snippet:** everything else, titled by its first function, class or constant
-
-- Titles stop at 80 characters. Cmd or Ctrl+Enter saves. An empty box says so
-- The guess is a pure function with many tests
 
 ## 39 — Pagination
 
