@@ -35,16 +35,27 @@ const copyTextFor = (item: Item): string => {
   }
 }
 
+// Encoded part by part, as a name may hold a space, a `#` or a `?`
+const assetUrlFor = (assetPath: string): string =>
+  `/api/assets/${assetPath.split('/').map(encodeURIComponent).join('/')}`
+
+// Paths inside the vault
+type ItemFiles = {
+  path: string
+  assetPath?: string
+}
+
 export const toDashboardItem = (
   item: Item,
   now: number,
   collectionsById: ReadonlyMap<string, Collection>,
-  path: string,
+  { path, assetPath }: ItemFiles,
 ): DashboardItem => ({
   ...item,
   collections: resolveCollections(item.collectionIds, collectionsById),
   typeLabel: ITEM_TYPE_META[item.type].label,
   path,
+  assetUrl: assetPath ? assetUrlFor(assetPath) : null,
   createdLabel: formatDate(item.createdAt),
   updatedLabel: formatRelativeTime(item.updatedAt, now),
   updatedDateLabel: formatDate(item.updatedAt),

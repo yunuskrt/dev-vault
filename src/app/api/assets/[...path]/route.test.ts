@@ -61,7 +61,7 @@ describe('GET /api/assets/[...path]', () => {
     const response = await get(['images', 'diagram.png'])
 
     expect(response.headers.get('content-security-policy')).toBe(
-      "default-src 'none'; sandbox",
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
     )
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
     // The vault is local and mutable; a cached asset would outlive the file.

@@ -20,6 +20,8 @@ export type DashboardItem = Item & {
   typeLabel: string
   // A path inside the vault, so it is safe to show
   path: string
+  // Null when there is no asset, or when its file is missing
+  assetUrl: string | null
   createdLabel: string
   updatedLabel: string
   updatedDateLabel: string

@@ -48,3 +48,4 @@ Not Started
 - 17b Vault and Git Comments: one-line comments, enforced by lint.
 - 17c App Comments: one-line comments and the lint rule everywhere.
 - 18a Item Drawer: cards open a side drawer, kept in the URL (?item=).
+- 18b Drawer Content: coloured code, Markdown, links, images and files.

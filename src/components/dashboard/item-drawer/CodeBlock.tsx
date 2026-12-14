@@ -1,0 +1,74 @@
+'use client'
+
+import React, { Fragment, useEffect, useState } from 'react'
+import { highlightCode, type CodeLine } from '@/lib/highlighter'
+import CopyButton from '@/components/dashboard/CopyButton'
+
+type Props = {
+  code: string
+  language?: string
+}
+
+type Highlighted = {
+  code: string
+  language: string
+  lines: CodeLine[] | null
+}
+
+const CodeBlock = ({ code, language = 'text' }: Props) => {
+  const [highlighted, setHighlighted] = useState<Highlighted | null>(null)
+
+  useEffect(() => {
+    let isCurrent = true
+
+    highlightCode(code, language)
+      .then((lines) => {
+        if (isCurrent) setHighlighted({ code, language, lines })
+      })
+      // Without colours the code is still readable
+      .catch(() => undefined)
+
+    return () => {
+      isCurrent = false
+    }
+  }, [code, language])
+
+  // The colours of the last item must not show on this one
+  const lines =
+    highlighted?.code === code && highlighted.language === language
+      ? highlighted.lines
+      : null
+
+  return (
+    <div className="not-prose shrink-0 overflow-hidden rounded-lg border border-border bg-background/50">
+      <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-1.5">
+        <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
+          {language}
+        </span>
+        <CopyButton text={code} label="code" />
+      </div>
+      <pre className="overflow-x-auto p-3 font-mono text-sm">
+        <code>
+          {lines
+            ? lines.map((line, index) => (
+                <Fragment key={index}>
+                  {index > 0 && '\n'}
+                  {line.map(({ text, style }, position) => (
+                    <span
+                      key={position}
+                      className="text-(--shiki-light) dark:text-(--shiki-dark)"
+                      style={style}
+                    >
+                      {text}
+                    </span>
+                  ))}
+                </Fragment>
+              ))
+            : code}
+        </code>
+      </pre>
+    </div>
+  )
+}
+
+export default CodeBlock

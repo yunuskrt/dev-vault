@@ -8,6 +8,7 @@ import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import {
   COLLECTIONS_DIR,
   TYPE_DIRECTORIES,
+  assetPathFor,
   topLevelDirectory,
   typeForPath,
 } from '@/lib/vault/layout'
@@ -35,6 +36,8 @@ export type VaultLoadResult = {
   // The path can't be worked out from the id: a new title renames the file
   itemPaths: ReadonlyMap<string, string>
   collectionPaths: ReadonlyMap<string, string>
+  // By item id, and only when the file exists
+  assetPaths: ReadonlyMap<string, string>
 }
 
 // These messages hold absolute paths, which must not reach the browser
@@ -44,7 +47,9 @@ const readErrorMessage = (error: unknown): string =>
     : 'could not be read'
 
 export const readVault = async (root: string): Promise<VaultLoadResult> => {
-  const files = (await walkVault(root)).filter(isMarkdown)
+  const allFiles = await walkVault(root)
+  const existing = new Set(allFiles)
+  const files = allFiles.filter(isMarkdown)
 
   const items: Item[] = []
   const collections: Collection[] = []
@@ -52,6 +57,7 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
 
   const itemPathsById = new Map<string, string>()
   const collectionPathsById = new Map<string, string>()
+  const assetPathsById = new Map<string, string>()
 
   const itemFiles = files.filter((file) => typeForPath(file) !== undefined)
   const collectionFiles = files.filter(
@@ -95,6 +101,11 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
 
       itemPathsById.set(item.id, file)
       items.push(item)
+
+      const assetPath = assetPathFor(item.type, file)
+      if (assetPath && existing.has(assetPath)) {
+        assetPathsById.set(item.id, assetPath)
+      }
     } catch (error) {
       errors.push({ path: file, message: readErrorMessage(error) })
     }
@@ -151,5 +162,6 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
     errors,
     itemPaths: itemPathsById,
     collectionPaths: collectionPathsById,
+    assetPaths: assetPathsById,
   }
 }

@@ -89,6 +89,14 @@ const valueImports = (source: string, from: string): string[] => {
     if (resolved) targets.push(resolved)
   }
 
+  // `import('…')` loads later, but it still runs in the browser
+  for (const [, specifier] of source.matchAll(
+    /\bimport\(\s*['"]([^'"]+)['"]/g,
+  )) {
+    const resolved = resolveSpecifier(specifier, from)
+    if (resolved) targets.push(resolved)
+  }
+
   return targets
 }
 
@@ -163,6 +171,22 @@ describe('client/server boundary', () => {
       'src/lib/dashboard-nav.ts',
       'src/lib/vault/index.ts',
       'src/lib/vault/reader.ts',
+    ])
+  })
+
+  it('follows a component that is loaded later', () => {
+    const drawer = 'src/components/dashboard/item-drawer'
+
+    expect(
+      findChain(
+        graph,
+        `${drawer}/ItemContent.tsx`,
+        `${drawer}/markdown-view/MarkdownTable.tsx`,
+      ),
+    ).toEqual([
+      `${drawer}/ItemContent.tsx`,
+      `${drawer}/MarkdownView.tsx`,
+      `${drawer}/markdown-view/MarkdownTable.tsx`,
     ])
   })
 

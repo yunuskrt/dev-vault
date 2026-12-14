@@ -233,6 +233,48 @@ describe('readVault over a damaged vault', () => {
   })
 })
 
+describe('assetPaths', () => {
+  const sidecar = (id: string, type: string, fileName: string) =>
+    [
+      '---',
+      `id: ${id}`,
+      `title: ${id}`,
+      `type: ${type}`,
+      `fileName: '${fileName}'`,
+      'createdAt: 2026-08-01T12:00:00Z',
+      'updatedAt: 2026-08-01T12:00:00Z',
+      '---',
+      '',
+    ].join('\n')
+
+  it('holds only the assets that exist, wherever they are', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-assets-'))
+    await fs.mkdir(path.join(root, 'images/sub dir'), { recursive: true })
+    await fs.mkdir(path.join(root, 'files'))
+
+    const write = (file: string, text: string) =>
+      fs.writeFile(path.join(root, file), text)
+    await write('images/sub dir/a #1.png', 'x')
+    await write(
+      'images/sub dir/a #1.png.md',
+      sidecar('odd', 'image', 'a #1.png'),
+    )
+    await write('images/gone.png.md', sidecar('gone', 'image', 'gone.png'))
+    await write('files/book.pdf', 'x')
+    await write('files/book.pdf.md', sidecar('book', 'file', 'book.pdf'))
+
+    const { items, assetPaths } = await readVault(root)
+
+    expect(items).toHaveLength(3)
+    expect(Object.fromEntries(assetPaths)).toEqual({
+      odd: 'images/sub dir/a #1.png',
+      book: 'files/book.pdf',
+    })
+
+    await fs.rm(root, { recursive: true, force: true })
+  })
+})
+
 describe('readVault over a directory that is not a vault', () => {
   it('returns empty rather than throwing', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-empty-'))
@@ -247,6 +289,7 @@ describe('readVault over a directory that is not a vault', () => {
       errors: [],
       itemPaths: new Map(),
       collectionPaths: new Map(),
+      assetPaths: new Map(),
     })
 
     await fs.rm(root, { recursive: true, force: true })

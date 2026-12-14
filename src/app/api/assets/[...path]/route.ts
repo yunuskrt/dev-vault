@@ -22,8 +22,9 @@ export const GET = async (
         'Content-Length': String(file.byteLength),
         // The user can replace the file at any time
         'Cache-Control': 'no-store',
-        // An uploaded SVG or HTML file can hold scripts, and these block them
-        'Content-Security-Policy': "default-src 'none'; sandbox",
+        // Blocks scripts and requests, not an SVG's own styles and pictures
+        'Content-Security-Policy':
+          "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
         'X-Content-Type-Options': 'nosniff',
       },
     })
