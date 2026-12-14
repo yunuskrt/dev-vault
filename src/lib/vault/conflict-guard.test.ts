@@ -5,25 +5,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-/**
- * Which Git read the conflict guard uses — pinned deterministically.
- *
- * This is a white-box test, which the rest of the suite avoids, and it earns
- * the exception. The guard added to every mutation must use
- * `conflictedPaths()` (a plain index read) and **not** `status()`, because
- * `git status` refreshes the index and so takes `.git/index.lock` — and the
- * guard runs outside the write queue, where that collides with whatever
- * mutation is in flight.
- *
- * The consequence is intermittent by nature. Swapping the guard back to
- * `status()` broke `mutations.test.ts`'s ten-concurrent-creates test once and
- * then survived three consecutive re-runs, so that test cannot be relied on to
- * hold the line. Recording *which method was called* is the only observation
- * that fails every time.
- *
- * Lives in its own file because the module mock below would otherwise apply to
- * all of `mutations.test.ts`.
- */
+// Pins which Git read is used: git-vault-notes.md § Index lock
 
 const calls = vi.hoisted(() => [] as string[])
 
@@ -90,7 +72,7 @@ describe('the conflict guard reads the index without locking it', () => {
     await createItem({ type: 'note', title: 'Docker networking', content: 'x' })
 
     expect(calls).toContain('conflictedPaths')
-    // `status` would work and would be the obvious call. It is the bug.
+    // `status` takes no lock only while GIT_OPTIONAL_LOCKS=0 is set
     expect(calls).not.toContain('status')
   })
 

@@ -6,11 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { isMarkdown, walkVault } from '@/lib/filesystem/walk'
 
-/**
- * The seeded vault the reader test walks has no `.git/`, no nested type
- * directory and no dotfiles at depth, so none of the skip rules are exercised
- * there. This builds a tree that has all of them.
- */
+// The seeded vault has none of the cases that are skipped
 const TREE: Record<string, string> = {
   'snippets/use-debounce-hook.md': 'a',
   'snippets/react/use-previous.md': 'b',
@@ -72,9 +68,7 @@ describe('walkVault', () => {
   })
 
   it('flattens nested type directories rather than treating them as folders', () => {
-    // `snippets/react/…` is the user's own filing, not a collection — the walk
-    // returns the file at whatever depth it sits, and `typeForPath` reads only
-    // the first segment.
+    // A subfolder is the user's own sorting, not a collection
     expect(walked).toContain('snippets/react/deep/still-a-snippet.md')
   })
 
@@ -92,8 +86,7 @@ describe('isMarkdown', () => {
   })
 
   it('rejects an asset and an extensionless file', () => {
-    // The sidecar is Markdown; the asset beside it is not, which is what keeps
-    // the reader from trying to parse a PNG as frontmatter.
+    // Or the reader would try to parse an image
     expect(isMarkdown('images/diagram.png')).toBe(false)
     expect(isMarkdown('images/diagram.png.md')).toBe(true)
     expect(isMarkdown('LICENSE')).toBe(false)

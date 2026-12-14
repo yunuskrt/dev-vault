@@ -22,13 +22,7 @@ import {
 import { readVault } from '@/lib/vault/reader'
 import type { NewItemInput } from '@/lib/vault/mutations'
 
-/*
- * The mutation layer against a real vault in a real repository.
- *
- * `DEVVAULT_PATH` is set per test rather than mocked, because `openVault`
- * resolving the root from the environment is part of what is under test — a
- * mock would let a regression in `resolveVaultPath` pass unnoticed.
- */
+// The vault path is set for real, so finding it is tested as well
 
 const temporaryDirs: string[] = []
 
@@ -58,11 +52,7 @@ const commitEverything = (root: string, message = 'baseline'): void => {
   git(root, 'commit', '-m', message)
 }
 
-/**
- * Commit subjects, newest first. `git log` *exits non-zero* on a repository
- * with no commits, so asserting "nothing has been committed yet" has to go
- * through this rather than through a bare `git log`.
- */
+// `git log` fails without commits, so this returns an empty list then
 const subjects = (root: string): string[] => {
   try {
     return git(root, 'log', '--format=%s').trim().split('\n').filter(Boolean)
@@ -97,8 +87,6 @@ afterEach(async () => {
 
 describe('createItem', () => {
   it('writes each of the seven types where readVault finds it again', async () => {
-    // Verification item 1. The round-trip is the property that matters: what
-    // the writer emits, the reader accepts, with nothing lost in between.
     const root = await makeVault()
 
     const inputs: NewItemInput[] = [
@@ -133,7 +121,7 @@ describe('createItem', () => {
       expect(vault.items.find((item) => item.id === data.id)).toEqual(data)
     }
 
-    // Each type lands in its own directory, `url` in `links/` (§3.1).
+    // One folder for each type. `url` goes to `links/`
     expect([...vault.itemPaths.values()].sort()).toEqual([
       'commands/prune-docker.md',
       'files/tsconfig.json.md',
@@ -159,17 +147,7 @@ describe('createItem', () => {
   })
 
   it('refuses a second binary item claiming the same file, without hanging', async () => {
-    /*
-     * A binary item's path comes from `fileName`, not from its slug (§3.5), so
-     * no `-2` suffix can ever free it. Folding that path into the slug-loop's
-     * `taken` predicate made it constant-true, and `uniqueSlug` spun forever —
-     * synchronously, so it blocked the event loop and took the whole server
-     * with it rather than failing one request.
-     *
-     * The upload route never reaches this, because it uniquifies the asset
-     * name first. `createItem` is exported, though, and the CLI and the phase
-     * 2b UI both call it directly — which is how this arrives.
-     */
+    // Once an endless loop: context/docs/code-notes.md § Slugs
     await makeVault()
 
     const first = await createItem({
@@ -192,8 +170,7 @@ describe('createItem', () => {
   }, 10_000)
 
   it('still suffixes the id when two binary items share a title', async () => {
-    // The id loop must keep working for binary items; only the *path* check
-    // moved out of it.
+    // The id still gets a number, even though the path can't
     const root = await makeVault()
 
     const first = await createItem({
@@ -213,8 +190,7 @@ describe('createItem', () => {
   }, 10_000)
 
   it('refuses an item that could not be read back', async () => {
-    // A snippet with no `language` would load as a vault error. Catching it
-    // here means it never reaches the disk in the first place.
+    // Without this check it would be saved and then fail to load
     await makeVault()
 
     const error = await createItem({
@@ -238,8 +214,6 @@ describe('createItem', () => {
   })
 
   it('works in a vault that is not a Git repository', async () => {
-    // Spec 3 shipped with exactly this state; refusing to save until the user
-    // runs `git init` would make DevVault less useful than a folder.
     const root = await makeVault({ repo: false })
 
     const { data } = await createItem(note('Docker networking'))
@@ -251,12 +225,7 @@ describe('createItem', () => {
 
 describe('updateItem', () => {
   it('produces no diff when nothing changed (verification item 2)', async () => {
-    /*
-     * The end-to-end proof of spec 1's stable serialization. A save that
-     * rewrote the file — even identically-but-reordered, or with a bumped
-     * `updatedAt` — would put a diff in front of the user for work they did
-     * not do.
-     */
+    // A rewrite would show the user a change they didn't make
     const root = await makeVault()
     const { data } = await createItem(note('Docker networking'))
     commitEverything(root)
@@ -292,7 +261,7 @@ describe('updateItem', () => {
 
     const result = await updateItem(data.id, { title: 'Docker DNS' })
 
-    // The id is the identity and never changes; the path is derived and free to.
+    // The id never changes, but the path may
     expect(result.data.id).toBe('docker-networking')
     expect(result.data.title).toBe('Docker DNS')
 
@@ -307,8 +276,7 @@ describe('updateItem', () => {
   })
 
   it('keeps collection membership working across a rename', async () => {
-    // The reason §3.2 puts identity in frontmatter rather than the path: a
-    // path-keyed membership would break on every title edit.
+    // A link by path would break with every new title
     const root = await makeVault()
     await createCollection({ name: 'DevOps' })
     const { data } = await createItem({
@@ -348,8 +316,7 @@ describe('updateItem', () => {
 
 describe('setItemFlag', () => {
   it('sets the value it was given rather than flipping what it read', async () => {
-    // Idempotent, so a double-click settles on what the user asked for rather
-    // than on whichever request read the file second.
+    // So a double click ends on the value the user asked for
     await makeVault()
     const { data } = await createItem(note('Docker networking'))
 
@@ -406,8 +373,7 @@ describe('deleteItem', () => {
   })
 
   it('deletes an item created but never committed', async () => {
-    // Staged but not committed. `git rm` handles this itself, so it is the
-    // easy case — the test below is the one that needs the fallback.
+    // `git rm` can handle this one without the fallback
     const root = await makeVault()
     const { data } = await createItem(note('Docker networking'))
 
@@ -417,13 +383,7 @@ describe('deleteItem', () => {
   })
 
   it('stages the tracked half of a mixed batch (§5.4)', async () => {
-    /*
-     * A binary item is a tracked sidecar beside an asset that may never have
-     * been committed. `git rm` is all-or-nothing, so handing it both at once
-     * refuses the whole set — which would drop the *sidecar* to the filesystem
-     * fallback and leave its deletion unstaged, showing as ` D` rather than
-     * `D `. Removing them one at a time is what keeps each correct.
-     */
+    // One call for both would fail: git-vault-notes.md § Staging and renames
     const root = await makeVault()
     await fs.mkdir(path.join(root, 'images'), { recursive: true })
     await fs.writeFile(path.join(root, 'images/diagram.png'), 'binary')
@@ -451,13 +411,7 @@ describe('deleteItem', () => {
   })
 
   it('deletes a file Git has never seen, via the filesystem fallback', async () => {
-    /*
-     * The case the `UNTRACKED_PATH` fallback in `removePaths` exists for: a
-     * file the user wrote into the vault by hand, so it is in neither the
-     * index nor a commit and `git rm` refuses it outright. Without the
-     * fallback, DevVault could not delete an item it had not created itself —
-     * which in a Git-native app is an ordinary way for one to arrive.
-     */
+    // A file the user added by hand, which `git rm` refuses
     const root = await makeVault()
 
     await fs.mkdir(path.join(root, 'notes'), { recursive: true })
@@ -527,10 +481,7 @@ describe('collections', () => {
   })
 
   it('drops the collection from every member item when deleted', async () => {
-    /*
-     * Membership lives on the item (§3.4), so deleting only the collection
-     * file would leave items pointing at an id that resolves to nothing.
-     */
+    // Or the items would point to a collection that is gone
     const root = await makeVault()
     await createCollection({ name: 'DevOps' })
     await createItem({
@@ -570,11 +521,7 @@ describe('commitAll', () => {
   })
 
   it('leaves files DevVault did not put there alone (§5.4)', async () => {
-    /*
-     * The vault is the *user's* repository. `git add -A` would sweep their own
-     * scratch files into a commit DevVault labelled, which is the failure this
-     * whole predicate exists to prevent.
-     */
+    // The repository may hold the user's own files
     const root = await makeVault()
     await createItem(note('Docker networking'))
     await fs.writeFile(path.join(root, 'scratch.txt'), 'mine', 'utf8')
@@ -590,8 +537,7 @@ describe('commitAll', () => {
   })
 
   it('commits a hand-edited file, not only its own writes', async () => {
-    // The Git-native promise: the panel counts what `git status` reports, so
-    // the button has to commit the same set.
+    // The sidebar counts these, so Commit has to include them
     const root = await makeVault()
     await createItem(note('Docker networking'))
     await commitAll()
@@ -609,13 +555,7 @@ describe('commitAll', () => {
   })
 
   it('commits a deletion', async () => {
-    /*
-     * The gap the delete tests above left: they assert `git status` and stop,
-     * so nothing exercised committing a *staged deletion*. `git rm` leaves the
-     * path in neither the working tree nor the index, and `git add` rejects the
-     * whole command for it — so before the filter in `commitAll`, Commit failed
-     * outright whenever the pending changes included a deleted item.
-     */
+    // `git add` fails on these: git-vault-notes.md § Staging and renames
     const root = await makeVault()
     const { data } = await createItem(note('Docker networking'))
     await commitAll()
@@ -659,8 +599,7 @@ describe('commitAll', () => {
     await updateItem(data.id, { title: 'Docker DNS' })
     const { files } = await commitAll()
 
-    // One, not two: `git status` prints a rename as a single `R from -> to`
-    // line, and the user moved one item.
+    // Git reports a rename as one line, and the user moved one item
     expect(files).toBe(1)
     expect(git(root, 'status', '--porcelain').trim()).toBe('')
     expect(git(root, 'ls-files').trim()).toBe('notes/docker-dns.md')
@@ -703,11 +642,7 @@ describe('commitAll', () => {
 
 describe('concurrent mutations', () => {
   it('both succeed rather than colliding on index.lock (verification item 5)', async () => {
-    /*
-     * The check the spec calls out as most likely to be skipped. Each
-     * `createItem` stages, and a stage takes the index lock — without the
-     * queue in `lib/git/queue.ts` these fail intermittently.
-     */
+    // Without the queue these fail now and then on Git's lock
     const root = await makeVault()
 
     const results = await Promise.all(
@@ -722,8 +657,6 @@ describe('concurrent mutations', () => {
     expect(vault.items).toHaveLength(6)
     expect(vault.errors).toEqual([])
 
-    // Every id distinct: the slug collision check held under concurrency for
-    // distinct titles.
     expect(new Set(vault.items.map((item) => item.id)).size).toBe(6)
 
     const staged = git(root, 'status', '--porcelain').trim().split('\n')
@@ -895,8 +828,7 @@ describe('autoCommit', () => {
       }),
       'utf8',
     )
-    // Committed straight away so the config file itself is not one of the
-    // dirty paths the burst below is counted against.
+    // Committed first, so the config isn't counted below
     commitEverything(root, 'Enable autoCommit')
   }
 
@@ -911,12 +843,7 @@ describe('autoCommit', () => {
   })
 
   it('turns a burst of edits into one commit, not five (verification item 8)', async () => {
-    /*
-     * Runs against the real 5s debounce rather than fake timers: the debounce
-     * schedules a `setTimeout` whose callback awaits real subprocesses, and
-     * fake timers would only prove the timer was set, not that one commit came
-     * out the other end.
-     */
+    // Real time: fake timers wouldn't show that one commit comes out
     const root = await makeVault()
     await enableAutoCommit(root)
 
@@ -952,21 +879,7 @@ describe('autoCommit', () => {
 })
 
 describe('conflicted paths are never written over', () => {
-  /*
-   * `coding-standards.md`: "never silently overwrite user changes". A save that
-   * landed on a conflicted file would resolve the conflict by accident — the
-   * exact failure the whole conflict feature exists to prevent — so the block
-   * lives here, in the layer that owns the order of operations, rather than in
-   * the UI where a second caller could miss it.
-   */
-
-  /**
-   * Leaves `file` genuinely unmerged in the index.
-   *
-   * Driven through two branches and a real `git merge` rather than by
-   * hand-writing index entries, so the state is exactly what `git status`
-   * reports as conflicted — which is what the guard reads.
-   */
+  // A real merge, so Git itself reports the file as conflicted
   const makeConflict = async (root: string, file: string): Promise<void> => {
     const target = path.join(root, file)
     const original = await fs.readFile(target, 'utf8')
@@ -1007,22 +920,14 @@ describe('conflicted paths are never written over', () => {
       updateItem(created.data.id, { description: 'edited' }),
     ).rejects.toThrow(/merge conflict/)
 
-    // The path is vault-relative, so naming it leaks nothing while telling the
-    // user which file to go and look at.
+    // A path inside the vault is safe to show, and says where to look
     await expect(
       updateItem(created.data.id, { description: 'edited' }),
     ).rejects.toThrow(new RegExp(created.paths[0].replace('.', '\\.')))
   })
 
   it('says "conflict", not "no longer exists", when the file will not parse', async () => {
-    /*
-     * The realistic case, and it does not reach the guard at all. Conflict
-     * markers usually land in the frontmatter, so the file is not valid YAML,
-     * so the item never loads and the *lookup* fails first. The write is
-     * refused either way — but reporting "That item no longer exists" for an
-     * item sitting on disk waiting to be resolved sends the user hunting for a
-     * bug that is not there. Found in the browser during verification.
-     */
+    // The item doesn't load here: git-vault-notes.md § Unreadable files
     const root = await makeVault()
     const created = await createItem(note('Docker networking'))
     const file = created.paths[0]
@@ -1047,7 +952,7 @@ describe('conflicted paths are never written over', () => {
       // Expected.
     }
 
-    // Precondition: the item really is unloadable, so the lookup is what fails.
+    // Proves that the item can't be loaded
     const { items } = await readVault(root)
     expect(items.map((item) => item.id)).not.toContain(created.data.id)
 
@@ -1082,9 +987,7 @@ describe('conflicted paths are never written over', () => {
   })
 
   it('still allows editing an item that is not the conflicted one', async () => {
-    // Only the conflicted paths are blocked, not every write during a merge.
-    // Blocking everything would be easier and would make the app unusable for
-    // the entire time a conflict is open.
+    // Blocking every save would stop all work while a conflict is open
     const root = await makeVault()
     const conflicted = await createItem(note('Docker networking'))
     const bystander = await createItem(note('Mongo indexes'))
@@ -1098,8 +1001,7 @@ describe('conflicted paths are never written over', () => {
   })
 
   it('does not block a no-op save, which writes nothing', async () => {
-    // The guard sits after the unchanged-item check, so merely opening a
-    // conflicted item and saving it back untouched is not an error.
+    // Saving without a change is not a write
     const root = await makeVault()
     const created = await createItem(note('Docker networking'))
     await makeConflict(root, created.paths[0])
@@ -1110,8 +1012,7 @@ describe('conflicted paths are never written over', () => {
   })
 
   it('lets a vault without a repository save normally', async () => {
-    // There is no such thing as a conflict without Git, and the guard must not
-    // cost a `git status` on a vault that has none.
+    // Without Git there can be no conflict
     await makeVault({ repo: false })
     const created = await createItem(note('Docker networking'))
 

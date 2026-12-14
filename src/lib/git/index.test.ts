@@ -10,18 +10,7 @@ import { loadGitStatus } from '@/lib/git'
 import { messageFor } from '@/lib/git/errors'
 import { resetGitCaches } from '@/lib/git/simple-git-service'
 
-/*
- * `loadGitStatus` is where the preflight order lives. What it must never do is
- * throw for a Git reason — every failure below is a state `GitSyncPanel` has to
- * render, and an exception here would take the whole layout down with it and
- * hide the user's items over a missing `user.email`.
- *
- * There is deliberately no test that the React `cache()` wrapper dedupes.
- * Outside a React request `cache()` falls through to the raw function, so such
- * a test would pass whether or not the wrapper were there. It was verified
- * against a running server instead: one request to `/` produced exactly one
- * vault read.
- */
+// `cache()` does nothing outside a request, so it can't be tested here
 
 const temporaryDirs: string[] = []
 
@@ -92,16 +81,12 @@ describe('loadGitStatus — states the panel renders', () => {
     expect(result.ok).toBe(false)
     if (result.ok) return
     expect(result.code).toBe('IDENTITY_UNSET')
-    // §7.6: the message has to name the fix, not just the problem.
+    // The message has to name the fix, not only the problem
     expect(result.message).toContain('git config --global user.email')
   })
 
   it('checks for a repository before it checks for an identity', async () => {
-    /*
-     * Order matters: a plain directory has no identity either, and telling the
-     * user to run `git config` when what they need is `git init` sends them
-     * somewhere useless.
-     */
+    // A plain folder has no identity either, but needs `git init` first
     const root = await makeDir('devvault-order-')
 
     const result = await withVault(root, loadGitStatus)
@@ -127,18 +112,12 @@ describe('loadGitStatus — states the panel renders', () => {
     expect(result.status.branch).toBe('main')
     expect(result.status.isClean).toBe(true)
     expect(result.lastCommit?.message).toBe('first')
-    // Spec 6 additions. A vault with no remote must not offer Sync, and one
-    // that is not mid-anything must not show the paused state.
     expect(result.hasRemote).toBe(false)
     expect(result.operation).toBeNull()
   })
 
   it('reports a configured remote, which `tracking` alone cannot', async () => {
-    /*
-     * `status.tracking` is null both here and with no remote at all, so without
-     * this field the panel cannot tell "never pushed" from "nothing to push
-     * to" — and would hide Sync in exactly the state `push -u` exists for.
-     */
+    // `status.tracking` is null here and also when there is no remote
     const root = await makeDir('devvault-remote-')
     git(root, 'init', '-b', 'main')
     git(root, 'config', 'user.name', 'Vault Tester')
@@ -173,7 +152,7 @@ describe('loadGitStatus — states the panel renders', () => {
     try {
       git(root, 'rebase', 'side')
     } catch {
-      /* stops on the conflict, which is the state under test */
+      // The merge stops on the conflict
     }
 
     const result = await withVault(root, loadGitStatus)
@@ -184,8 +163,7 @@ describe('loadGitStatus — states the panel renders', () => {
   })
 
   it('returns a null last commit for a repository with nothing committed', async () => {
-    // Straight after `git init`, where `git log` exits non-zero. The panel
-    // shows "No commits yet" rather than an error.
+    // `git log` fails in a repository without commits
     const root = await makeDir('devvault-empty-')
     git(root, 'init', '-b', 'main')
     git(root, 'config', 'user.name', 'Vault Tester')
@@ -203,19 +181,14 @@ describe('loadGitStatus — states the panel renders', () => {
 
 describe('loadGitStatus — what it does and does not throw', () => {
   it('lets a missing vault propagate, since that is not a Git problem', async () => {
-    /*
-     * The one error that must escape. `layout.tsx` catches `VaultError` and
-     * renders the setup screen; swallowing it here would show a Git panel for
-     * a vault that does not exist.
-     */
+    // The layout catches this one and shows the setup screen
     await withVault(undefined, async () => {
       await expect(loadGitStatus()).rejects.toBeInstanceOf(VaultError)
     })
   })
 
   it('never leaks a repository path into a rendered message', async () => {
-    // The messages reach the browser, and `coding-standards.md` forbids
-    // exposing filesystem paths there.
+    // The browser shows these messages, so they must hold no paths
     const root = await makeDir('devvault-leak-')
 
     const result = await withVault(root, loadGitStatus)

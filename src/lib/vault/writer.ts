@@ -17,31 +17,9 @@ import {
 } from '@/lib/vault/schema'
 import type { Collection, Item, ItemTypeId } from '@/types/vault'
 
-/**
- * The write half of the vault layer — the counterpart to `reader.ts`.
- *
- * **This module touches the filesystem and nothing else.** It runs no Git
- * commands and makes no decision about committing; §5.3 is explicit that
- * writing a file is not a Git operation. `mutations.ts` sits above this and
- * decides what Git is told afterwards, which is what keeps "the file is always
- * written, even if Git fails" true by construction rather than by care.
- *
- * Every path built here goes through `resolveInVault`, and every id and
- * filename is slugified first, so a title of `../../etc/passwd` produces the
- * file `notes/etc-passwd.md`.
- */
+// Files only, no Git: `mutations.ts` decides what Git is told afterwards
 
-/**
- * A title reduced to a filename-safe slug (§3.2).
- *
- * The output is `[a-z0-9-]` only, which is what makes it safe to interpolate
- * into a path: it cannot contain a separator, a `..`, a drive letter or a
- * leading dot. `resolveInVault` is still the boundary that enforces this — this
- * is the layer that stops a legitimate title from tripping it.
- *
- * `NFKD` before stripping means `Café` becomes `cafe` rather than `caf`, so an
- * accented title still produces a readable filename instead of a mangled one.
- */
+// Gives only `[a-z0-9-]`, so a title can never form a path
 export const slugify = (title: string): string => {
   const slug = title
     .normalize('NFKD')
@@ -52,26 +30,11 @@ export const slugify = (title: string): string => {
     .slice(0, 80)
     .replace(/-+$/g, '')
 
-  // A title of nothing but punctuation or non-Latin script slugifies to the
-  // empty string, which would produce the file `.md` — hidden, and skipped by
-  // the walker that would have to read it back.
+  // An empty slug would give `.md`: context/docs/code-notes.md § Slugs
   return slug || 'item'
 }
 
-/**
- * `slugify(title)`, then `-2`, `-3` until free (§3.2).
- *
- * `taken` is asked about candidates rather than enumerated, so the caller
- * decides what "taken" means — an existing id for a new item's identity, an
- * existing file for its path.
- *
- * **`taken` must depend on the candidate.** The loop is unbounded, so a
- * predicate that ignores its argument and returns `true` never terminates —
- * and because it is synchronous, it blocks the event loop rather than hanging a
- * single request. A binary item is the live trap: its path is derived from
- * `fileName` rather than from the id, so consulting that path here would be
- * constant. `createItem` checks that case before calling this.
- */
+// `taken` must use its argument: context/docs/code-notes.md § Slugs
 export const uniqueSlug = (
   title: string,
   taken: (candidate: string) => boolean,
@@ -85,37 +48,20 @@ export const uniqueSlug = (
   }
 }
 
-/**
- * The directory an item's file sits in, which is not always its type's
- * directory: `snippets/react/use-debounce.md` is a snippet the user filed under
- * a subfolder of their own. A rename has to stay put rather than yanking the
- * file back up to the top level, so it keeps the existing directory and changes
- * only the basename.
- */
+// The user may have moved the file to a subfolder, and a rename keeps it
 const directoryOf = (path: string): string => {
   const slash = path.lastIndexOf('/')
   return slash === -1 ? '' : path.slice(0, slash)
 }
 
-/**
- * Where a *new* item's file goes. Binary items are named for their asset (§3.5)
- * because the sidecar has to sit beside it; everything else is named for its
- * slug.
- */
+// An image or file item is named after its asset, to sit beside it
 export const newItemPath = (
   type: ItemTypeId,
   slug: string,
   fileName?: string,
 ): string => itemFilePath(type, slug, fileName)
 
-/**
- * The path an item's file *should* have given its current title, keeping it in
- * whatever directory it already lives in.
- *
- * Returns `null` when the file should not move: binary items are named for
- * their asset rather than their title, and an unchanged basename is not a
- * rename.
- */
+// Null when the file should stay where it is
 export const renamedItemPath = (
   item: Item,
   currentPath: string,
@@ -135,25 +81,16 @@ export const renamedItemPath = (
   return next === currentPath || `${slug}.md` === currentBase ? null : next
 }
 
-/** The exact bytes an item serializes to. Extracted so a caller can compare. */
 export const serializeItem = (item: Item): string =>
   serializeFrontmatter(toItemFrontmatter(item), itemBody(item))
 
-/** Not exported: `serializeItem` is, because `updateItem` compares with it to
- * decide whether a write is needed at all. A collection has no such caller. */
 const serializeCollection = (collection: Collection): string =>
   serializeFrontmatter(
     toCollectionFrontmatter(collection),
     collection.description ?? '',
   )
 
-/**
- * Writes an item to an explicit path.
- *
- * The path is a parameter rather than derived from the item because §3.2 lets
- * the two diverge — see `VaultLoadResult.itemPaths`. Callers get the path from
- * the index for an existing item, or from `newItemPath` for a new one.
- */
+// The path isn't always `<id>.md`, so the caller has to give it
 export const writeItem = async (
   root: string,
   item: Item,
@@ -172,7 +109,6 @@ export const writeCollection = async (
   return path
 }
 
-/** Whether a vault-relative path exists. */
 export const vaultFileExists = async (
   root: string,
   path: string,
@@ -185,13 +121,7 @@ export const vaultFileExists = async (
   }
 }
 
-/**
- * Moves a file within the vault, without Git.
- *
- * `mutations.ts` prefers `git mv` so history follows the rename (§5.4); this is
- * the fallback for a vault that is not a repository yet, or a file Git does not
- * track.
- */
+// For a vault without Git, or a file that Git doesn't track
 export const moveFile = async (
   root: string,
   from: string,
@@ -204,7 +134,7 @@ export const moveFile = async (
   await fs.rename(resolveInVault(root, from), target)
 }
 
-/** Deletes vault files. Missing files are not an error. */
+// A missing file is not an error
 export const deleteFiles = async (
   root: string,
   paths: string[],

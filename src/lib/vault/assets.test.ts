@@ -12,11 +12,7 @@ import {
   uniqueAssetName,
 } from '@/lib/vault/assets'
 
-/*
- * Verification item 6. This module holds the two values in the whole vault
- * layer that come straight from an attacker-controllable place — an upload's
- * filename, and a URL path — so it gets the adversarial tests.
- */
+// Names and paths here come from outside, so these tests try to break out
 
 const temporaryDirs: string[] = []
 
@@ -66,8 +62,7 @@ describe('safeAssetName', () => {
   })
 
   it('slugifies the extension too', () => {
-    // An "extension" is not automatically trustworthy just because it follows
-    // the last dot.
+    // The extension can hold a path too
     expect(safeAssetName('evil.png/../../shell')).not.toContain('/')
     expect(safeAssetName('report.tar.gz')).toBe('report-tar.gz')
   })
@@ -97,7 +92,7 @@ describe('contentTypeFor', () => {
   })
 
   it('falls back to a type the browser will not execute', () => {
-    // A guess would be worse than a download for a file nothing has vouched for.
+    // An unknown type must be downloaded, not shown
     expect(contentTypeFor('files/thing.xyz')).toBe('application/octet-stream')
     expect(contentTypeFor('files/noextension')).toBe('application/octet-stream')
   })
@@ -130,8 +125,7 @@ describe('resolveAssetPath', () => {
   })
 
   it('refuses paths outside the two asset directories', async () => {
-    // Without the allow-list, a perfectly valid in-vault path like the config
-    // file would be served over HTTP.
+    // Inside the vault, but not a file that may be served
     const root = await makeVault()
     await fs.mkdir(path.join(root, '.devvault'), { recursive: true })
     await fs.writeFile(path.join(root, '.devvault/config.json'), '{}', 'utf8')
@@ -147,11 +141,7 @@ describe('resolveAssetPath', () => {
   })
 
   it('does not follow a symlink out of the vault', async () => {
-    /*
-     * The check the textual ones cannot make: every path in them is a string,
-     * and a symlink is only followed when the file is opened. `images/escape`
-     * is a legitimate in-vault path by any textual measure.
-     */
+    // The path itself looks fine: only the link leads out of the vault
     const root = await makeVault()
     const outside = await fs.mkdtemp(
       path.join(os.tmpdir(), 'devvault-outside-'),
@@ -193,8 +183,7 @@ describe('resolveAssetPath', () => {
     )
 
     expect(error).toBeInstanceOf(VaultError)
-    // Same sentence as a refused traversal, so the endpoint cannot be used to
-    // probe for what exists.
+    // The same message as for a bad path, so it doesn't tell what exists
     expect((error as VaultError).message).toBe('That file is not available.')
   })
 

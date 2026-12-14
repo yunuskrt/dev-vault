@@ -23,14 +23,10 @@ const ALL_CODES: GitErrorCode[] = [
 ]
 
 describe('redactCredentials', () => {
-  /*
-   * Git echoes remote URLs into its own error output freely, and a remote URL
-   * can carry a credential. This runs before anything is logged or shown, so a
-   * miss here writes a live token to the server log.
-   */
+  // A miss here would write a live token to the server log
 
   it('redacts a token carried as the username', () => {
-    // The common shape: no colon, so a `user:password`-only rule would miss it.
+    // No colon, so a rule for `user:password` alone would miss it
     expect(
       redactCredentials(
         "fatal: could not read from 'https://ghp_SECRET@github.com/me/vault.git'",
@@ -58,8 +54,7 @@ describe('redactCredentials', () => {
   })
 
   it('leaves an scp-style remote alone, having no userinfo to redact', () => {
-    // `git@github.com:me/vault.git` carries no secret and no scheme, so the
-    // pattern must not fire on it — mangling it would obscure a real message.
+    // No secret in this form, so it must stay readable
     expect(redactCredentials('git@github.com:me/vault.git')).toBe(
       'git@github.com:me/vault.git',
     )
@@ -76,11 +71,7 @@ describe('redactCredentials', () => {
 })
 
 describe('classifyGitError', () => {
-  /*
-   * simple-git surfaces the underlying failure only as stderr text — there is
-   * no structured code to branch on — so these patterns are matched against
-   * real Git output. Each string below is what Git actually prints.
-   */
+  // Real Git output: simple-git passes on the text and no error code
 
   it.each([
     ['spawn git ENOENT', 'GIT_NOT_INSTALLED'],
@@ -99,8 +90,7 @@ describe('classifyGitError', () => {
       'AUTH_FAILED',
     ],
     ["fatal: could not read Username for 'https://github.com'", 'AUTH_FAILED'],
-    // `rm` and `mv` word this differently, and differently again across Git
-    // versions — hence the alternation in the pattern.
+    // `git rm` and `git mv` word this differently
     ["fatal: pathspec 'notes/a.md' did not match any files", 'UNTRACKED_PATH'],
     [
       'fatal: not under version control, source=notes/a.md, destination=notes/b.md',
@@ -110,8 +100,6 @@ describe('classifyGitError', () => {
       'error: the following file has no staged changes\nnothing to commit, working tree clean',
       'NOTHING_TO_COMMIT',
     ],
-    // Spec 6. Network failures reach a user as often as auth ones, and until
-    // now both fell through to "run `git status` for details".
     [
       "fatal: unable to access 'https://github.com/me/vault.git/': Could not resolve host: github.com",
       'REMOTE_UNREACHABLE',
@@ -141,14 +129,7 @@ describe('classifyGitError', () => {
   })
 
   it('classifies a rejected credential as auth, not as an unreachable remote', () => {
-    /*
-     * The order that matters most in this file, and the string is chosen so it
-     * actually tests the order: an HTTPS rejection prints "unable to access"
-     * — which the unreachability pattern matches — *and* "Authentication
-     * failed". Whichever pattern is consulted first wins, so moving
-     * `REMOTE_UNREACHABLE` above `AUTH_FAILED` would send the user to check
-     * their network when the fix is their token.
-     */
+    // Holds both texts, so it fails if the network pattern is tried first
     expect(
       classifyGitError(
         new Error(
@@ -168,9 +149,7 @@ describe('classifyGitError', () => {
   })
 
   it('classifies a missing repository before an unmatched pathspec', () => {
-    // Order matters: `git rm` inside a non-repository reports both conditions,
-    // and telling the user "Git is not tracking that file" would send them
-    // looking for the wrong problem.
+    // Holds both texts: the missing repository is the real problem
     expect(
       classifyGitError(
         new Error(
@@ -181,8 +160,7 @@ describe('classifyGitError', () => {
   })
 
   it('falls back to a generic code rather than guessing', () => {
-    // The fallback is what keeps stderr out of the UI: an unrecognised failure
-    // gets a safe sentence instead of being passed through.
+    // An unknown error must never show Git's own text
     expect(classifyGitError(new Error('something nobody predicted'))).toBe(
       'GIT_FAILED',
     )
@@ -200,7 +178,7 @@ describe('messageFor', () => {
       const message = messageFor(code)
 
       expect(message, code).toBeTruthy()
-      // §7.6: the message exists to tell the user what to do about it.
+      // Each message has to say what to do about it
       expect(message, code).toMatch(/[.!]$/)
     }
   })
@@ -216,8 +194,7 @@ describe('messageFor', () => {
   })
 
   it('tells the user the exact command for the two setup failures', () => {
-    // These are the states a new user actually hits, so the fix has to be
-    // copy-pasteable rather than described.
+    // New users see these, so the command has to be ready to copy
     expect(messageFor('IDENTITY_UNSET')).toContain(
       'git config --global user.email',
     )
@@ -239,8 +216,7 @@ describe('toGitError', () => {
   })
 
   it('passes an already-classified error straight through', () => {
-    // Otherwise a rethrow inside the service would re-classify its own
-    // friendly message and land on GIT_FAILED.
+    // Or a second pass would turn its own message into GIT_FAILED
     const original = new GitError('INDEX_LOCKED', messageFor('INDEX_LOCKED'))
 
     expect(toGitError(original)).toBe(original)

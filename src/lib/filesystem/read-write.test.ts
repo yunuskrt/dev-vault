@@ -38,8 +38,6 @@ describe('readTextFile', () => {
       'utf8',
     )
 
-    // A file hand-edited on Windows has to round-trip through the serializer,
-    // which only ever writes LF; normalising on read is what makes that hold.
     expect(await readTextFile(root, 'a.md')).toBe('---\nid: a\n---\n')
   })
 
@@ -112,10 +110,6 @@ describe('fileModifiedAt', () => {
 })
 
 describe('the traversal boundary', () => {
-  /**
-   * Every entry point resolves through `resolveInVault`, so a crafted relative
-   * path is refused before it reaches `fs` rather than at each call site.
-   */
   it('refuses an escaping path on read, write and delete alike', async () => {
     const root = await makeRoot()
 

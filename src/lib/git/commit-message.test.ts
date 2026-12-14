@@ -7,9 +7,7 @@ import {
 
 describe('buildCommitMessage', () => {
   it('produces the three examples coding-standards.md specifies', () => {
-    // These exact strings are the contract. The CLI (todo phase 4) builds its
-    // messages from the same module so a vault's history reads consistently
-    // whichever tool wrote it.
+    // The app and the CLI share this wording, so the exact text matters
     expect(buildCommitMessage('Add', 'note', 'Docker networking')).toBe(
       'Add note: Docker networking',
     )
@@ -28,8 +26,7 @@ describe('buildCommitMessage', () => {
   })
 
   it('collapses whitespace so the subject stays one line', () => {
-    // A newline here would turn everything after it into the commit *body*,
-    // silently truncating what `git log --oneline` shows.
+    // A line break would turn the rest of the title into the commit body
     expect(buildCommitMessage('Add', 'note', 'Docker\nnetworking  notes')).toBe(
       'Add note: Docker networking notes',
     )
@@ -58,8 +55,6 @@ describe('buildCommitMessage', () => {
 
 describe('buildBatchCommitMessage', () => {
   it('counts files, singular and plural', () => {
-    // "files" rather than "items": the staged set can hold collection files and
-    // `.devvault/config.json` too, so counting them as items would be wrong.
     expect(buildBatchCommitMessage(1)).toBe('Update vault: 1 file')
     expect(buildBatchCommitMessage(4)).toBe('Update vault: 4 files')
     expect(buildBatchCommitMessage(0)).toBe('Update vault: 0 files')

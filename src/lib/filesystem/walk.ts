@@ -5,24 +5,12 @@ import path from 'node:path'
 
 import { resolveInVault } from '@/lib/filesystem/paths'
 
-/**
- * Directories that are never part of the user's content. `.git/` is Git's own
- * storage and `.devvault/cache/` is derived state; both are covered by the
- * dotfile rule below, but naming them documents the intent.
- */
+// The dotfile rule below covers two of these. Named to be clear
 const SKIPPED = new Set(['.git', '.devvault', 'node_modules'])
 
 const isHidden = (name: string) => name.startsWith('.')
 
-/**
- * Walks the vault recursively and returns every file as a vault-relative,
- * POSIX-separated path, sorted so the result is stable across platforms and
- * filesystems.
- *
- * Nested directories under a type (`snippets/react/…`) are walked and flattened.
- * A folder is **not** a collection — collections are the many-to-many mechanism
- * and folders would be a second, conflicting one.
- */
+// Sorted, so the order is the same on every system
 export const walkVault = async (root: string): Promise<string[]> => {
   const files: string[] = []
 
@@ -48,6 +36,5 @@ export const walkVault = async (root: string): Promise<string[]> => {
   return files.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 }
 
-/** True when a vault-relative path names a Markdown file. */
 export const isMarkdown = (relative: string): boolean =>
   path.extname(relative).toLowerCase() === '.md'

@@ -5,11 +5,7 @@ import path from 'node:path'
 
 import { resolveInVault } from '@/lib/filesystem/paths'
 
-/**
- * Reads a vault file as UTF-8 and normalises CRLF to LF. Normalising on the way
- * in means a file hand-edited on Windows still round-trips byte-identically
- * through the frontmatter serializer, which only ever writes LF.
- */
+// CRLF becomes LF, or a file edited on Windows would not load as an item
 export const readTextFile = async (
   root: string,
   relative: string,
@@ -18,7 +14,6 @@ export const readTextFile = async (
   return raw.replace(/\r\n/g, '\n')
 }
 
-/** Writes UTF-8 with LF endings, creating the parent directory if needed. */
 export const writeTextFile = async (
   root: string,
   relative: string,
@@ -36,7 +31,7 @@ export const ensureDir = async (
   await fs.mkdir(resolveInVault(root, relative), { recursive: true })
 }
 
-/** Deleting something that is already gone is not an error. */
+// A missing file is not an error
 export const removeFile = async (
   root: string,
   relative: string,
@@ -44,7 +39,6 @@ export const removeFile = async (
   await fs.rm(resolveInVault(root, relative), { force: true })
 }
 
-/** The file's last-modified time as an ISO string, for derived timestamps. */
 export const fileModifiedAt = async (
   root: string,
   relative: string,

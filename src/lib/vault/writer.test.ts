@@ -57,14 +57,12 @@ describe('slugify', () => {
   })
 
   it('keeps accented letters readable rather than dropping them', () => {
-    // NFKD then stripping the combining marks; without the decomposition step
-    // `Café` would slugify to `caf`.
+    // The accent is split off and removed, so the letter stays
     expect(slugify('Café résumé')).toBe('cafe-resume')
   })
 
   it('produces nothing that could escape a directory', () => {
-    // The real boundary is `resolveInVault`; this is what stops a legitimate
-    // title from ever reaching it as a traversal.
+    // `resolveInVault` is the real check. This keeps normal titles clear of it
     for (const hostile of [
       '../../etc/passwd',
       '/etc/passwd',
@@ -81,8 +79,7 @@ describe('slugify', () => {
   })
 
   it('falls back rather than returning an empty string', () => {
-    // An empty slug would produce the file `.md`, which is hidden and would be
-    // skipped by the walker that has to read it back.
+    // An empty slug would give `.md`, which the reader skips as hidden
     expect(slugify('!!!')).toBe('item')
     expect(slugify('日本語')).toBe('item')
     expect(slugify('')).toBe('item')
@@ -147,9 +144,7 @@ describe('renamedItemPath', () => {
   })
 
   it('keeps the item in whatever directory the user filed it under', () => {
-    // `snippets/react/…` is the user's own filing, not a collection. Yanking
-    // the file back to the top level on a title edit would move it without
-    // being asked.
+    // The user put it in this folder, so a new title must not move it out
     expect(
       renamedItemPath(
         note({ type: 'snippet', title: 'Use throttle', language: 'ts' }),
@@ -181,8 +176,7 @@ describe('renamedItemPath', () => {
   })
 
   it('does not treat the item\u2019s own file as a collision', () => {
-    // The file being renamed is in the index of paths in use; if that counted,
-    // every rename would gratuitously become `-2`.
+    // The file itself is in the list too, and must not count as taken
     expect(
       renamedItemPath(
         note({ title: 'Docker networking' }),
@@ -195,8 +189,6 @@ describe('renamedItemPath', () => {
 
 describe('writeItem', () => {
   it('writes a file the schema reads back as the same item', async () => {
-    // The end-to-end property verification item 1 asks for: what the writer
-    // emits, the reader accepts.
     const root = await makeVault()
     const item = note()
 
@@ -239,8 +231,7 @@ describe('writeCollection', () => {
     expect(written).toBe('collections/react-patterns.md')
 
     const raw = await fs.readFile(path.join(root, written), 'utf8')
-    // `updatedAt` is derived from members on read (§3.4) and must not be
-    // stored, or every item save would rewrite its collections' files.
+    // Or every item save would rewrite its collections too
     expect(raw).not.toContain('updatedAt')
     expect(raw).toContain('Hooks and component patterns.')
   })

@@ -23,13 +23,7 @@ import {
   topCollectionsByRecency,
 } from '@/lib/vault'
 
-/*
- * `loadVault` is wrapped in React's `cache()`, which only memoizes inside a
- * request. Outside React it falls through to the raw function, so these tests
- * exercise the loading and indexing behaviour but cannot assert the dedupe —
- * that was verified against a running server, where one request to `/` makes
- * seven accessor calls and produces exactly one disk read.
- */
+// `cache()` does nothing outside a request, so it can't be tested here
 
 let root: string
 const originalPath = process.env.DEVVAULT_PATH
@@ -71,10 +65,6 @@ describe('loadVault', () => {
     }
   })
 
-  /*
-   * A file the app silently ignores is worse than a noisy log. Everything that
-   * parsed must still load — one bad file cannot take the vault down.
-   */
   it('logs a malformed file server-side and still returns the rest', async () => {
     const damaged = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-bad-'))
     await seedVault(damaged)
@@ -96,8 +86,7 @@ describe('loadVault', () => {
 
       const logged = spy.mock.calls[0][0] as string
       expect(logged).toContain('notes/mongodb-index-strategy.md')
-      // Vault-relative and POSIX-separated: safe to read, and never an
-      // absolute path into the user's filesystem.
+      // Must hold no full path from the user's computer
       expect(logged).not.toContain(damaged)
     } finally {
       process.env.DEVVAULT_PATH = root
@@ -153,18 +142,7 @@ describe('topCollectionsByRecency', () => {
     }
   })
 
-  /*
-   * It sorts an array that belongs to the loaded vault. Within a request that
-   * array is shared with every other reader, so sorting in place would reorder
-   * what they see.
-   *
-   * This needs the reader mocked rather than a seeded vault. Outside React,
-   * `cache()` falls through to the raw function, so two `loadVault()` calls
-   * return two different arrays and an in-place sort would be unobservable —
-   * the test would pass no matter what the source did. Pinning `readVault` to
-   * one result object reproduces the aliasing that `cache()` creates inside a
-   * real request.
-   */
+  // The reader is mocked to return one shared array, as `cache()` does
   it('does not reorder the array it sorts', async () => {
     vi.resetModules()
 
@@ -206,10 +184,6 @@ describe('getItemsInCollection', () => {
     }
   })
 
-  /*
-   * Membership is many-to-many and stored on the item, so one item legitimately
-   * appears under two collections.
-   */
   it('counts an item under every collection it belongs to', async () => {
     const devops = await getItemsInCollection('devops-commands')
     const context = await getItemsInCollection('context-files')

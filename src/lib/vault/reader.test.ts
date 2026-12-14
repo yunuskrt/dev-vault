@@ -25,11 +25,11 @@ const createSeededVault = async (): Promise<string> => {
   return root
 }
 
-/** `readVault` returns files in path order; the seed arrays are in their own. */
+// The reader sorts by path, and the seed data has its own order
 const byId = <T extends { id: string }>(records: readonly T[]): T[] =>
   [...records].sort((a, b) => a.id.localeCompare(b.id))
 
-/** The one field that is derived on read rather than stored (§3.4). */
+// The one field that is worked out on read
 const withoutUpdatedAt = ({ updatedAt: _updatedAt, ...rest }: Collection) =>
   rest
 
@@ -53,12 +53,7 @@ describe('readVault over a freshly seeded vault', () => {
   })
 
   it('reports where each record was read from (§3.2)', () => {
-    /*
-     * The path is not derivable from the id: it comes from the title on
-     * create, and a title edit renames the file while the id stays put. The
-     * writer would otherwise recompute a path from the id and write a *second*
-     * file claiming an id that already exists.
-     */
+    // A title change moves the file, so the id alone can't find it
     expect(result.itemPaths.size).toBe(12)
     expect(result.collectionPaths.size).toBe(6)
 
@@ -109,19 +104,12 @@ describe('readVault over a freshly seeded vault', () => {
     expect(empty?.updatedAt).toBe(stats.mtime.toISOString())
   })
 
-  /*
-   * The mtime fallback above is only useful if seeding stamps it. Writing every
-   * file "now" made the empty collection read as the most recently updated
-   * thing in the vault, which put it in the sidebar's top three and pushed a
-   * real collection out. The test above would pass either way — this is the one
-   * that pins the date to what the seed data actually describes.
-   */
+  // Without these dates the empty collection would look like the newest
   it('stamps each collection file mtime so the seeded dates survive', async () => {
     const empty = result.collections.find((c) => c.id === 'resources-links')
     const seeded = seedCollections.find((c) => c.id === 'resources-links')
 
-    // Compared as instants: an mtime round-trips through `toISOString()` and
-    // carries milliseconds the seed literal does not spell out.
+    // Compared as times, because the file's time has milliseconds
     expect(Date.parse(empty?.updatedAt ?? '')).toBe(
       Date.parse(seeded?.updatedAt ?? ''),
     )
@@ -133,11 +121,7 @@ describe('readVault over a freshly seeded vault', () => {
     expect(newest.id).not.toBe('resources-links')
   })
 
-  /*
-   * A collection sharing its newest item with another collection derives the
-   * same `updatedAt` as that other one. This tie is live in the seeded vault
-   * and is what `byUpdatedAtDesc`'s id tie-break exists to resolve.
-   */
+  // A real tie in the seed data, which sorting by id then settles
   it('derives an equal updatedAt for two collections sharing their newest member', async () => {
     const dateOf = (id: string) =>
       result.collections.find((c) => c.id === id)?.updatedAt
@@ -256,8 +240,7 @@ describe('readVault over a directory that is not a vault', () => {
 
     const result = await readVault(root)
 
-    // A root-level README is neither an item nor a collection, and ignoring it
-    // is what lets a user keep ordinary Markdown alongside their vault.
+    // The user may keep other Markdown files beside the vault's own
     expect(result).toEqual({
       items: [],
       collections: [],
@@ -293,9 +276,7 @@ describe('seedVault', () => {
     await expect(
       fs.readFile(path.join(root, '.devvault/config.json'), 'utf8'),
     ).resolves.toContain('"schemaVersion": 1')
-    // The generated allow-list, not a literal — `layout.test.ts` asserts what
-    // it actually ignores by asking `git check-ignore`. All this needs to know
-    // is that seeding writes it rather than the one-line version it replaced.
+    // Only that the file is written. `layout.test.ts` checks what it ignores
     await expect(
       fs.readFile(path.join(root, '.gitignore'), 'utf8'),
     ).resolves.toBe(vaultGitignore())

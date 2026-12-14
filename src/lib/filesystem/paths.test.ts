@@ -33,8 +33,7 @@ describe('resolveInVault', () => {
   })
 
   it('refuses a sibling directory sharing the root prefix', () => {
-    // `/tmp/devvault-test-root-other` starts with the root string but is not
-    // inside it — the check is on the path separator, not on the prefix.
+    // It starts with the same text as the root but is another folder
     expect(() =>
       resolveInVault(ROOT, '../devvault-test-root-other/x.md'),
     ).toThrow(VaultError)

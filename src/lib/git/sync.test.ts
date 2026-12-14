@@ -9,16 +9,7 @@ import { GitError } from '@/lib/git/errors'
 import { readGitOperation } from '@/lib/git/repo-state'
 import { createGitService, resetGitCaches } from '@/lib/git/simple-git-service'
 
-/*
- * `sync` against real repositories with a real bare remote, because every
- * interesting thing about this feature is behaviour Git owns: whether a
- * fast-forward can conflict, what `--autostash` restores, what a stopped rebase
- * leaves on disk, what `push -u` does to a branch with no upstream. A test
- * double would assert only that this file calls the functions this file calls.
- *
- * The fixture is the spec's verification setup in miniature: a bare repo as
- * `origin`, and a second clone standing in for the other computer.
- */
+// Real repositories and a bare remote: what Git does is being tested
 
 const temporaryDirs: string[] = []
 
@@ -35,11 +26,10 @@ const identify = (root: string): void => {
 }
 
 type World = {
-  /** The vault DevVault is pointed at. */
   local: string
-  /** The bare repository standing in for GitHub. */
+  // Stands in for GitHub
   remote: string
-  /** A second clone — the "other computer". */
+  // Stands in for the other computer
   other: string
 }
 
@@ -49,13 +39,7 @@ const temp = async (label: string): Promise<string> => {
   return dir
 }
 
-/**
- * A local vault with one commit, pushed to a bare remote, plus a second clone.
- *
- * `--bare` rather than a second working tree: pushing to a non-bare repository's
- * checked-out branch is refused by Git, and working around that would make the
- * fixture less like a real remote rather than more.
- */
+// Bare, because Git refuses a push to a branch that is checked out
 const makeWorld = async (): Promise<World> => {
   const base = await temp('sync')
   const local = path.join(base, 'vault')
@@ -80,7 +64,6 @@ const makeWorld = async (): Promise<World> => {
   return { local, remote, other }
 }
 
-/** Commits a change in a clone and pushes it — the "other computer" acting. */
 const pushFrom = async (
   root: string,
   file: string,
@@ -129,8 +112,7 @@ describe('sync — the §5.6 decision table', () => {
     const outcome = await createGitService(local).sync()
 
     expect(outcome).toEqual({ kind: 'up-to-date' })
-    // The failure this guards against is a sync that "helpfully" commits or
-    // merges when there was nothing to do.
+    // Nothing to do must mean no new commit
     expect(git(local, 'rev-parse', 'HEAD').trim()).toBe(before)
   })
 
@@ -147,11 +129,7 @@ describe('sync — the §5.6 decision table', () => {
   })
 
   it('takes the ff-only path, never a merge commit', async () => {
-    /*
-     * The point of isolating this case is that it *cannot* conflict. A merge
-     * commit appearing here would mean the branch went through a path that can,
-     * so the reliability argument for the whole feature would be false.
-     */
+    // A merge commit here would mean a path that can conflict
     const { local, other } = await makeWorld()
     await pushFrom(other, 'notes/b.md', 'b\n', 'add b')
     await pushFrom(other, 'notes/c.md', 'c\n', 'add c')
@@ -176,9 +154,7 @@ describe('sync — the §5.6 decision table', () => {
 
   it('rebases a clean divergence into linear history (verification 4)', async () => {
     const { local, other } = await makeWorld()
-    // Different files, so the rebase has nothing to conflict over. The counts
-    // are deliberately asymmetric — at 1 and 1 the two fields of `synced` are
-    // indistinguishable, and swapping them would pass.
+    // Uneven counts, so swapping pushed and pulled would fail
     await pushFrom(other, 'notes/theirs.md', 'theirs\n', 'add theirs')
     await pushFrom(other, 'notes/theirs2.md', 'theirs again\n', 'add theirs 2')
     await commitLocally(local, 'notes/mine.md', 'mine\n', 'add mine')
@@ -223,9 +199,7 @@ describe('sync — first push (§5.5)', () => {
     await fs.writeFile(path.join(local, 'notes.md'), 'x\n', 'utf8')
     git(local, 'add', '-A')
     git(local, 'commit', '-m', 'first')
-    // A remote, but no upstream — `status.tracking` is null here just as it is
-    // with no remote at all, which is why `hasRemote` has to be asked
-    // separately.
+    // A remote exists, but the branch tracks nothing
     git(local, 'remote', 'add', 'origin', remote)
 
     const outcome = await createGitService(local).sync()
@@ -237,8 +211,7 @@ describe('sync — first push (§5.5)', () => {
   })
 
   it('does not treat a repository with no commits as something to push', async () => {
-    // `git init` then Sync, before anything has been committed. `rev-list`
-    // exits non-zero on an unborn HEAD, and pushing would fail outright.
+    // Without commits there is nothing to count or push
     const base = await temp('unborn')
     const remote = path.join(base, 'remote.git')
     const local = path.join(base, 'vault')
@@ -255,13 +228,7 @@ describe('sync — first push (§5.5)', () => {
   })
 
   it('counts only what the remote lacks when pushing a new branch', async () => {
-    /*
-     * A branch cut from an already-pushed `main` has no `origin/<branch>` to
-     * measure against. Falling back to its whole history reported "Pushed 12
-     * commits" for a single new note in the browser — true of the ref, wildly
-     * untrue of what crossed the wire. Measuring against every remote ref gives
-     * the one commit the remote actually does not have.
-     */
+    // Once reported 12 commits for one: git-vault-notes.md § Sync counts
     const { local } = await makeWorld()
     git(local, 'checkout', '-b', 'scratch')
     await commitLocally(local, 'notes/new.md', 'new\n', 'add new')
@@ -316,8 +283,7 @@ describe('sync — conflicts (verification 5)', () => {
 
     await createGitService(local).sync()
 
-    // Mid-rebase, which is exactly what the panel keys on to show its paused
-    // state rather than a plain conflict.
+    // The sidebar shows its paused state because of this
     await expect(readGitOperation(local)).resolves.toBe('rebase')
 
     git(local, 'rebase', '--abort')
@@ -329,15 +295,7 @@ describe('sync — conflicts (verification 5)', () => {
   })
 
   it('reports a conflict when the rebase succeeds but the autostash cannot reapply', async () => {
-    /*
-     * The case the `conflicted.length` half of the check exists for. The rebase
-     * itself replays cleanly — the local commit touches a different file — and
-     * *then* `--autostash` tries to restore an uncommitted edit onto a file the
-     * incoming commits changed underneath it. That leaves files in conflict
-     * with **no rebase in progress**, so a check keyed only on the marker would
-     * call this a success and let the panel report a clean sync over a working
-     * tree full of conflict markers.
-     */
+    // Git exits 0 here: context/docs/git-vault-notes.md § Autostash
     const { local, other } = await makeWorld()
     await pushFrom(other, 'notes/a.md', 'their version\n', 'their edit')
     await commitLocally(local, 'notes/mine.md', 'mine\n', 'add mine')
@@ -351,12 +309,7 @@ describe('sync — conflicts (verification 5)', () => {
   })
 
   it('reports a conflict when a fast-forward’s autostash cannot reapply', async () => {
-    /*
-     * The same trap on the path that "cannot conflict". The *merge* genuinely
-     * cannot — but restoring the stashed edit afterwards can, and Git exits 0
-     * either way. Nothing before this returned non-zero, so a check that only
-     * wrapped the command in `try`/`catch` would have called this a clean pull.
-     */
+    // The merge can't conflict, but restoring the edit can, and Git exits 0
     const { local, other } = await makeWorld()
     await pushFrom(other, 'notes/a.md', 'their version\n', 'their edit')
     await fs.writeFile(path.join(local, 'notes/a.md'), 'my scratch\n', 'utf8')
@@ -364,37 +317,24 @@ describe('sync — conflicts (verification 5)', () => {
     const outcome = await createGitService(local).sync()
 
     expect(outcome).toEqual({ kind: 'conflict', paths: ['notes/a.md'] })
-    // Git keeps the stash on a failed restore, and so must we: it is the only
-    // remaining copy of the user's uncommitted work.
+    // The stash is the only clean copy of the user's edit
     expect(git(local, 'stash', 'list')).toContain('autostash')
   })
 
   it('reports the conflict again when Sync is pressed over an unmerged tree', async () => {
-    /*
-     * The follow-on from the two cases above, and the reason the `catch` tests
-     * `conflicted` as well as the rebase marker. A pop conflict leaves `UU`
-     * entries with **no rebase in progress**, so the mid-operation precheck
-     * lets this through — and then `git pull` refuses outright ("Pulling is not
-     * possible because you have unmerged files") and exits non-zero. Without
-     * the `conflicted` disjunct that would surface as a generic Git failure
-     * instead of the conflict the user is actually looking at.
-     */
+    // Git refuses this pull without starting a rebase
     const { local, other } = await makeWorld()
     await pushFrom(other, 'notes/a.md', 'their version\n', 'their edit')
-    // The local commit is made *first*, and touches a different file: after the
-    // conflict exists, any `git add -A` would stage the conflict markers and
-    // mark them resolved, which is the opposite of the state under test.
+    // First, because a later `git add -A` would mark the conflict as resolved
     await commitLocally(local, 'notes/mine.md', 'mine\n', 'add mine')
     await fs.writeFile(path.join(local, 'notes/a.md'), 'my scratch\n', 'utf8')
 
     const service = createGitService(local)
-    // Rebase succeeds, the autostash restore does not — leaving `UU` with no
-    // rebase in progress, and the local commit still unpushed.
+    // The rebase works, but restoring the edit doesn't
     expect((await service.sync()).kind).toBe('conflict')
     expect(await readGitOperation(local)).toBeNull()
 
-    // The other machine moves on, so the next Sync is a real divergence rather
-    // than a no-op.
+    // So the next Sync has something to pull
     await pushFrom(other, 'notes/b.md', 'more\n', 'add b')
 
     const outcome = await service.sync()
@@ -420,12 +360,7 @@ describe('sync — conflicts (verification 5)', () => {
 
 describe('sync — uncommitted work (verification 6)', () => {
   it('restores uncommitted edits after a fast-forward pull', async () => {
-    /*
-     * `--autostash` is on the *rebase* path, and this is the ff-only path — so
-     * without `-c merge.autoStash=true` Git refuses the merge outright with
-     * "Your local changes would be overwritten". The edit is to the same file
-     * the incoming commit touches, which is the only case where that happens.
-     */
+    // A fast-forward ignores `--autostash`: git-vault-notes.md § Autostash
     const { local, other } = await makeWorld()
     await pushFrom(other, 'notes/b.md', 'from them\n', 'add b')
     await fs.writeFile(
@@ -483,11 +418,7 @@ describe('sync — unreachable remotes (verification 8)', () => {
   })
 
   it('never lets a credential in the remote URL reach the message', async () => {
-    /*
-     * The realistic leak: a user clones with a token in the URL, goes offline,
-     * and Git echoes the whole URL into its error. `GitError` messages are
-     * rendered verbatim in the browser.
-     */
+    // Git prints the address with its token, and the browser shows the message
     const local = await temp('token-remote')
     git(local, 'init', '-b', 'main')
     identify(local)
@@ -514,11 +445,7 @@ describe('sync — unreachable remotes (verification 8)', () => {
 
 describe('sync — serialization (verification 10)', () => {
   it('does not collide with a concurrent write on .git/index.lock', async () => {
-    /*
-     * Both go through the same per-root queue. Without it, the rebase or push
-     * inside `sync` and the `add` inside `stage` can hold `.git/index.lock` at
-     * the same moment, and Git fails the loser outright rather than waiting.
-     */
+    // Without the shared queue, one of them would fail on Git's lock
     const { local, other } = await makeWorld()
     await pushFrom(other, 'notes/b.md', 'theirs\n', 'add b')
     await fs.writeFile(path.join(local, 'notes/new.md'), 'new\n', 'utf8')

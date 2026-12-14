@@ -31,41 +31,18 @@ import {
 } from '@/lib/vault/writer'
 import type { Collection, Item, ItemTypeId } from '@/types/vault'
 
-/**
- * The domain operations: create, update and delete a record, and commit.
- *
- * This is the layer that knows the *order* things happen in, which is the whole
- * of §7.2's write-through model: **the file is written first and
- * unconditionally**, and only then is Git told. A Git failure therefore never
- * costs the user their edit — the worst case is a file on disk that is not yet
- * committed, which is a state the panel already renders.
- *
- * It sits between `writer.ts` (filesystem, no Git) and `src/actions/vault.ts`
- * (validation, `revalidatePath`, error mapping). Keeping it out of the actions
- * file is what makes it testable without a request, and what will let the CLI
- * reuse it (todo phase 4).
- */
+// Content is written before Git stages it, so a Git error can't lose it
 
-/** Everything a mutation did, for the caller to report and revalidate on. */
 export type MutationResult<T> = {
   data: T
-  /** Vault-relative paths this mutation created, changed or removed. */
   paths: string[]
-  /** Set when `autoCommit` was on and the commit has already happened. */
+  // Always null for now: `autoCommit` commits later, after a pause
   commit: { hash: string } | null
 }
 
 const nowIso = (): string => new Date().toISOString()
 
-/**
- * The vault root plus a Git service, or `null` when the vault is not a
- * repository.
- *
- * A vault that has never been `git init`ed is a supported state — spec 3 shipped
- * with exactly that — so every Git step below is conditional. The alternative,
- * refusing to save until the user runs `git init`, would make DevVault less
- * useful than a folder of Markdown.
- */
+// `git` is null without a repository. Saving works there too
 const openVault = async (): Promise<{
   root: string
   git: GitService | null
@@ -88,15 +65,7 @@ const openVaultForWriting = async (): Promise<{
   return { ...vault, autoCommit }
 }
 
-/**
- * Round-trips a candidate through the on-disk schema.
- *
- * Serializing to frontmatter, validating that, and parsing it back is what
- * makes "anything written can be read back identically" true by construction
- * rather than by inspection — the exact property verification item 1 asks for.
- * It also catches an incoherent record (a snippet with no `language`) before it
- * reaches the disk instead of after, when it would show up as a vault error.
- */
+// Writes and reads back in memory, so a bad record never reaches the disk
 const validated = (candidate: Item): Item => {
   const parsed = itemFrontmatterSchema.safeParse(toItemFrontmatter(candidate))
 
@@ -110,31 +79,15 @@ const validated = (candidate: Item): Item => {
   return toItem(parsed.data, itemBody(candidate))
 }
 
-/** Drops `undefined` values so a partial patch does not blank a field. */
+// Or a partial patch would empty the fields it leaves out
 const definedOnly = <T extends object>(patch: T): Partial<T> =>
   Object.fromEntries(
     Object.entries(patch).filter(([, value]) => value !== undefined),
   ) as Partial<T>
 
-// --- Git steps, each a no-op on a vault without a repository ---------------
+// --- Git steps ---
 
-/**
- * Why a record could not be found — "deleted", or "unreadable because it is in
- * conflict".
- *
- * These look identical from the vault's point of view and they are not the same
- * thing at all. A conflicted file usually holds its markers *in the
- * frontmatter*, so it fails to parse, so it never reaches `items` — and the
- * lookup fails before the conflict guard below ever runs. The write is refused
- * either way, which is what matters, but telling someone their item "no longer
- * exists" when it is sitting on disk waiting to be resolved sends them looking
- * for a bug that is not there.
- *
- * The path is matched by convention (§3.2: an item's file is `<id>.md`), with a
- * general message when that does not resolve — a binary item's sidecar is named
- * for its asset rather than its id. This only ever improves an error message;
- * nothing depends on it for safety.
- */
+// Why "missing" can be wrong: git-vault-notes.md § Unreadable files
 const describeMissing = async (
   git: GitService | null,
   id: string,
@@ -166,39 +119,7 @@ const describeMissing = async (
   )
 }
 
-/**
- * Refuses to write a file Git currently has in conflict (§7.4).
- *
- * `coding-standards.md`: *"never silently overwrite user changes"*. A save that
- * landed on a conflicted file would resolve the conflict by accident — writing
- * whatever the app held in memory and throwing the other computer's version
- * away with no one having chosen it. That is the precise failure this whole
- * spec exists to prevent, so it is enforced here, at the layer that decides the
- * order of operations, rather than in the UI where a second caller could miss
- * it.
- *
- * Only the *conflicted* paths are blocked, not every write during a suspended
- * rebase: editing an unrelated item while one file is in conflict is
- * reasonable, and Git allows it.
- *
- * Costs one index read per mutation on a repository-backed vault. That is a
- * real cost for a check that passes almost always — and it is the cheapest
- * correct option, since the answer changes without DevVault doing anything (a
- * `git pull` in a terminal is enough) and so cannot be cached across requests.
- *
- * **`conflictedPaths()` rather than `status()`**, and that distinction is
- * load-bearing. `git status` opportunistically refreshes a stale index and
- * writes it back, which means taking `.git/index.lock` — measured: it advances
- * `.git/index`'s mtime on every run, while `ls-files --unmerged` never does.
- * This guard runs *outside* the write queue, so a `status()` here can collide
- * with a queued command's `assertIndexUnlocked` precheck and reintroduce the
- * very `index.lock` failures spec 5's queue was built to eliminate.
- *
- * The collision is a race, so it surfaces intermittently: writing this guard
- * with `status()` broke spec 5's ten-concurrent-creates test once and then
- * survived three re-runs. `conflict-guard.test.ts` therefore pins the *method
- * called* rather than relying on that test to catch a regression.
- */
+// Saving over a conflicted file would delete the other computer's version
 const assertWritable = async (
   git: GitService | null,
   paths: string[],
@@ -213,19 +134,11 @@ const assertWritable = async (
 
   throw new VaultError(
     'PATH_CONFLICTED',
-    // Vault-relative, so naming it leaks nothing and tells the user which file
-    // to go and look at.
+    // A path inside the vault, so it is safe to show
     `\`${blocked[0]}\` is part of a merge conflict and cannot be saved until it is resolved. Open the conflicts panel in the sidebar to choose which version to keep.`,
   )
 }
 
-/**
- * Stages paths, tolerating a vault with no repository.
- *
- * Staging on every write — rather than only at commit time — is what makes a
- * delete and a rename visible to Git as such. It costs one subprocess per
- * mutation and buys a correct `git status` at all times.
- */
 const stage = async (
   git: GitService | null,
   paths: string[],
@@ -240,25 +153,14 @@ const stage = async (
   }
 }
 
-/**
- * Stages paths written by something other than a mutation — currently the
- * upload route, which writes an asset beside the sidecar `createItem` wrote.
- * Without this the asset would sit untracked while its sidecar was staged.
- */
+// For the upload route, which writes the asset itself
 export const stageVaultPaths = async (paths: string[]): Promise<void> => {
   if (paths.length === 0) return
   const { git } = await openVault()
   await stage(git, paths)
 }
 
-/**
- * `git rm` where possible, a plain delete otherwise (§5.4).
- *
- * `UNTRACKED_PATH` is the ordinary case for an item created and deleted without
- * an intervening commit, so it falls through to the filesystem rather than
- * surfacing. Any other Git failure propagates — a delete that half-happened is
- * worth hearing about.
- */
+// Throws on every Git error except `UNTRACKED_PATH`
 const removePaths = async (
   root: string,
   git: GitService | null,
@@ -271,13 +173,7 @@ const removePaths = async (
     return
   }
 
-  /*
-   * One path at a time, deliberately. `git rm` is all-or-nothing: handed a
-   * batch containing a single untracked path it refuses the whole set, which
-   * would drop a *tracked* sibling back to the filesystem fallback and leave
-   * its deletion unstaged. A binary item is exactly that mixed batch — a
-   * tracked sidecar beside an asset that may never have been committed.
-   */
+  // One at a time: `git rm` refuses the whole list for one untracked path
   for (const path of paths) {
     try {
       await git.remove([path])
@@ -290,13 +186,7 @@ const removePaths = async (
   }
 }
 
-/**
- * `git mv` where possible, a plain rename otherwise.
- *
- * The point of preferring `git mv` is §3.2: an item's path changes when its
- * title does, and `log --follow` only keeps its history across the rename if
- * Git recorded it as one.
- */
+// `git mv` keeps the item's history when its title changes
 const movePath = async (
   root: string,
   git: GitService | null,
@@ -317,31 +207,19 @@ const movePath = async (
   await moveFile(root, from, to)
 }
 
-// --- autoCommit ------------------------------------------------------------
+// --- autoCommit ---
 
-/** §7.2: long enough that a burst of edits becomes one commit. */
+// Long enough to turn a burst of edits into one commit
 const AUTO_COMMIT_DEBOUNCE_MS = 5_000
 
 type PendingAutoCommit = {
   timer: ReturnType<typeof setTimeout>
-  /** One per mutation since the timer last fired, in order. */
   messages: string[]
 }
 
 const pending = new Map<string, PendingAutoCommit>()
 
-/**
- * Commits after a quiet period, so five saves in a row become one commit rather
- * than five (§7.2).
- *
- * The debounce lives here rather than in a component because a component
- * unmounts on navigation and would drop the pending commit on the floor.
- *
- * Deliberately fire-and-forget: the mutation has already written the file and
- * returned, and the user is not waiting on this. That means no `revalidatePath`
- * — there is no request to revalidate by the time it fires — so the panel picks
- * the commit up on the next navigation, which `force-dynamic` makes certain.
- */
+// On the server, because a component would drop the timer on navigation
 const scheduleAutoCommit = (root: string, message: string): void => {
   const existing = pending.get(root)
   if (existing) clearTimeout(existing.timer)
@@ -352,8 +230,7 @@ const scheduleAutoCommit = (root: string, message: string): void => {
     pending.delete(root)
 
     void commitAll(
-      // A burst has no single subject, so it falls back to the batch wording;
-      // a lone edit keeps its specific `Add note: …` message.
+      // A burst has no single subject, so it gets the general message
       messages.length === 1 ? messages[0] : undefined,
     ).catch((error: unknown) => {
       console.error(
@@ -362,29 +239,21 @@ const scheduleAutoCommit = (root: string, message: string): void => {
     })
   }, AUTO_COMMIT_DEBOUNCE_MS)
 
-  // Without this a pending commit keeps the process alive, which hangs `next
-  // build` and leaves Vitest waiting on a timer nobody is watching.
+  // Or the timer keeps the process alive and `next build` hangs
   timer.unref?.()
 
   pending.set(root, { timer, messages })
 }
 
-/** Test seam, and what a shutdown would call if DevVault ever had one. */
+// For tests
 export const cancelPendingAutoCommits = (): void => {
   for (const { timer } of pending.values()) clearTimeout(timer)
   pending.clear()
 }
 
-// --- Commit ----------------------------------------------------------------
+// --- Commit ---
 
-/**
- * Stages every dirty vault-managed path and commits them.
- *
- * This is what the sidebar's Commit button calls, so it commits what the panel
- * counted — including files the user hand-edited in their own editor, which is
- * the Git-native promise. `isVaultManagedPath` is what keeps that from becoming
- * `git add -A`: anything else in the user's repository is left alone.
- */
+// Only DevVault's paths: the repository may hold the user's other files
 export const commitAll = async (
   message?: string,
 ): Promise<{ hash: string; files: number }> => {
@@ -406,11 +275,7 @@ export const commitAll = async (
       ...status.created,
       ...status.deleted,
       ...status.untracked,
-      // A rename lands in none of the arrays above (§3.2 makes these routine —
-      // a title edit renames the file), so without this a vault whose only
-      // pending change was a renamed item would report nothing to commit.
-      // The destination only: the source is already recorded by `git mv`, and
-      // it no longer exists for `git add` to be asked about.
+      // A rename is in none of the lists above. `git mv` recorded the old path
       ...status.renamed.map((rename) => rename.to),
     ]),
   ].filter(isVaultManagedPath)
@@ -422,17 +287,7 @@ export const commitAll = async (
     )
   }
 
-  /*
-   * A path that is already staged *and* no longer on disk — a deletion recorded
-   * by `git rm` — must not be handed to `git add`. It is in neither the working
-   * tree nor the index, so Git rejects the whole command with "pathspec did not
-   * match any files", which would make Commit fail outright whenever the
-   * pending changes included a deleted item.
-   *
-   * It also needs no staging: `git rm` already put it in the index. Everything
-   * else does, including an *unstaged* deletion, where `git add` is what
-   * records it.
-   */
+  // `git add` fails on these: git-vault-notes.md § Staging and renames
   const alreadyStaged = new Set(status.staged)
   const toStage: string[] = []
 
@@ -447,24 +302,13 @@ export const commitAll = async (
     message ?? buildBatchCommitMessage(paths.length),
   )
 
-  // The count is of everything committed, not just what needed staging — it is
-  // the number the panel showed, and the message the user will read.
+  // Everything committed, which is the number the sidebar showed
   return { hash, files: paths.length }
 }
 
-// --- Items -----------------------------------------------------------------
+// --- Items ---
 
-/**
- * The fields a caller supplies. Identity and timestamps are ours to set.
- *
- * Flat and fully optional past `type` and `title` rather than derived from the
- * `Item` union, for two reasons. `Omit` over a union collapses to the keys its
- * members share, so a derived type would silently drop `content`, `language`,
- * `url` and `fileName` — the very fields that distinguish the members. And
- * input arrives from a form or a JSON body, where every field is optional until
- * something checks: `validated()` is that check, and it enforces the per-type
- * requirements at runtime where they can actually be violated.
- */
+// Not derived from `Item`: `Omit` on a union drops `content` and `url`
 export type NewItemInput = {
   type: ItemTypeId
   title: string
@@ -479,17 +323,10 @@ export type NewItemInput = {
   fileName?: string
 }
 
-/** Every field an edit may touch. `type` is not one of them — see `updateItem`. */
+// `type` can't change: it would move the file and need other fields
 export type ItemPatch = Partial<Omit<NewItemInput, 'type'>>
 
-/**
- * Creates an item and writes its file.
- *
- * The `id` is `slugify(title)` with `-2`/`-3` on collision (§3.2) and never
- * changes again. "Collision" here means either an id already in use *or* a file
- * already at the path that id implies — an item whose file was renamed can leave
- * its old slug free while its path is occupied by something else.
- */
+// The id never changes again, even when the title does
 export const createItem = async (
   input: NewItemInput,
 ): Promise<MutationResult<Item>> => {
@@ -500,18 +337,7 @@ export const createItem = async (
   const paths = new Set(vault.itemPaths.values())
   const { fileName } = input
 
-  /*
-   * A binary item's file is named for its asset, not its slug (§3.5), so its
-   * path does not vary with the candidate id. That has to be checked *once*,
-   * before the slug loop: folding it into the predicate below would make
-   * `taken` true for every candidate a bumped suffix could ever produce, and
-   * `uniqueSlug` would spin forever — a synchronous loop that blocks the event
-   * loop, taking the whole server with it rather than failing one request.
-   *
-   * The upload route avoids ever reaching this by uniquifying the asset name
-   * first, but `createItem` is exported and the CLI and the phase 2b UI will
-   * both call it directly.
-   */
+  // Checked once, not in the loop: context/docs/code-notes.md § Slugs
   const isBinary = input.type === 'image' || input.type === 'file'
 
   if (isBinary && paths.has(newItemPath(input.type, '', fileName))) {
@@ -543,13 +369,7 @@ export const createItem = async (
 
   const path = newItemPath(item.type, id, fileName)
 
-  /*
-   * A create can land on a conflicted file, which is not obvious. The slug loop
-   * above avoids paths in `vault.itemPaths`, but that index holds only records
-   * that *parsed* — and a conflicted file usually does not, because the markers
-   * are sitting in its frontmatter. So the collision it is meant to prevent is
-   * exactly the one it cannot see.
-   */
+  // Conflicted files aren't listed: git-vault-notes.md § Unreadable files
   await assertWritable(git, [path])
 
   await writeItem(root, item, path)
@@ -561,19 +381,7 @@ export const createItem = async (
   return { data: item, paths: [path], commit: null }
 }
 
-/**
- * Applies a patch to an existing item.
- *
- * **An unchanged item is not rewritten.** The comparison is between the two
- * items' serialized forms rather than against the file, so it holds even if the
- * file on disk was hand-edited into a different key order — and it is what
- * makes `git diff` empty after a no-op save, the end-to-end proof of spec 1's
- * stable serialization.
- *
- * `type` is deliberately not patchable: changing it would move the file between
- * type directories and change which fields are required, which is a different
- * operation from an edit.
- */
+// An unchanged item isn't written, so a save without edits gives no diff
 export const updateItem = async (
   id: string,
   patch: ItemPatch,
@@ -602,32 +410,22 @@ export const updateItem = async (
   )
 
   if (serializeItem(candidate) === serializeItem(current) && !nextPath) {
-    // Nothing changed. Touching the file would bump `updatedAt` and produce a
-    // diff, which is exactly what the write-through model must not do.
+    // A write here would change `updatedAt` for nothing
     return { data: current, paths: [], commit: null }
   }
 
-  // After the no-op check above, so that merely *viewing* an item that happens
-  // to be conflicted cannot fail — only a real write is refused.
+  // After the check above, so only a real change can be refused
   await assertWritable(git, [currentPath])
 
   const item = validated({ ...candidate, updatedAt: nowIso() } as Item)
 
-  // The move happens first so the write lands on the file Git is now tracking;
-  // the other order leaves the old path holding the new content.
+  // Moved first, or the old path would be left with the new content
   if (nextPath) await movePath(root, git, currentPath, nextPath)
 
   const path = nextPath ?? currentPath
   await writeItem(root, item, path)
 
-  /*
-   * Only the new path is staged, never the old one. `git mv` has already
-   * recorded the source's deletion in the index, and staging a path that no
-   * longer exists on disk fails with "pathspec did not match any files" — so
-   * adding both would turn every successful rename into an error. In the
-   * fallback case the source was untracked, so there is nothing to record for
-   * it either. Both paths are still *reported*, because both changed on disk.
-   */
+  // Not the old path: git-vault-notes.md § Staging and renames
   await stage(git, [path])
 
   const touched = nextPath ? [currentPath, nextPath] : [path]
@@ -641,10 +439,7 @@ export const updateItem = async (
   return { data: item, paths: touched, commit: null }
 }
 
-/**
- * Deletes an item, and for a binary item its asset alongside the sidecar —
- * leaving the asset behind would orphan a file nothing references (§3.5).
- */
+// Deletes an image or file together with its `.md` file
 export const deleteItem = async (
   id: string,
 ): Promise<MutationResult<{ id: string }>> => {
@@ -666,8 +461,7 @@ export const deleteItem = async (
 
   const paths = assetPath ? [path, assetPath] : [path]
 
-  // Deleting a conflicted file is as much a silent resolution as saving over
-  // it — it would drop the other computer's version without anyone choosing.
+  // A delete would drop the other computer's version without asking
   await assertWritable(git, paths)
 
   await removePaths(root, git, paths)
@@ -680,20 +474,14 @@ export const deleteItem = async (
   return { data: { id }, paths, commit: null }
 }
 
-/**
- * Sets an item's favorite or pinned flag.
- *
- * Takes the value rather than flipping what it finds: two clicks racing each
- * other then settle on what the user last asked for instead of on whichever
- * request read the file second.
- */
+// Takes the value, so two quick clicks end on the last one
 export const setItemFlag = async (
   id: string,
   flag: 'favorite' | 'pinned',
   value: boolean,
 ): Promise<MutationResult<Item>> => updateItem(id, { [flag]: value })
 
-// --- Collections -----------------------------------------------------------
+// --- Collections ---
 
 export type NewCollectionInput = { name: string; description?: string }
 
@@ -710,8 +498,7 @@ export const createCollection = async (
     id,
     name: input.name,
     ...(input.description ? { description: input.description } : {}),
-    // Derived from members on read (§3.4) and never stored; this value only
-    // exists to satisfy the type and is discarded by the next read.
+    // Only for the type. The real value comes from the items on each read
     updatedAt: nowIso(),
   }
 
@@ -742,8 +529,7 @@ export const updateCollection = async (
 
   const collection: Collection = { ...current, ...definedOnly(patch) }
 
-  // A collection's file is named for its id, which never changes, so unlike an
-  // item there is no rename to consider — only whether anything differs.
+  // Named after its id, so a new name never moves the file
   if (
     collection.name === current.name &&
     collection.description === current.description
@@ -764,14 +550,7 @@ export const updateCollection = async (
   return { data: collection, paths: [path], commit: null }
 }
 
-/**
- * Deletes a collection's file and drops its id from every member item.
- *
- * Membership lives on the item (§3.4), so deleting only the collection file
- * would leave items pointing at an id that resolves to nothing. Each affected
- * item is rewritten, which is why this returns more paths than it was asked
- * about.
- */
+// Items hold the membership, so each of them is rewritten too
 export const deleteCollection = async (
   id: string,
 ): Promise<MutationResult<{ id: string; itemsUpdated: number }>> => {
@@ -787,12 +566,7 @@ export const deleteCollection = async (
 
   const members = vault.items.filter((item) => item.collectionIds.includes(id))
 
-  /*
-   * Checked for the whole set up front, before anything is written. This
-   * mutation rewrites every member item, so a conflict on the *last* member
-   * discovered halfway through would leave the collection deleted and some
-   * items updated — a partial delete that no single retry fixes.
-   */
+  // All checked first, or a late conflict would leave half of it done
   await assertWritable(git, [
     path,
     ...members.flatMap((member) => vault.itemPaths.get(member.id) ?? []),
