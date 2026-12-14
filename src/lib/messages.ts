@@ -2,6 +2,9 @@
 export const UNREACHABLE_MESSAGE =
   'Could not reach DevVault. Check that it is still running.'
 
+// Under the code editor, where Tab doesn't move on
+export const CODE_EDITOR_HINT = 'Tab indents. To move on, press Esc, then Tab.'
+
 // The server refuses with this, and the drawer offers Save anyway
 export const ITEM_CHANGED_MESSAGE =
   'This item changed since you opened it. Saving replaces those changes.'

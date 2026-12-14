@@ -3,7 +3,14 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Boxes, ChevronRight, FolderPlus, PanelLeft, Plus } from 'lucide-react'
+import {
+  Boxes,
+  ChevronRight,
+  FolderPlus,
+  PanelLeft,
+  Plus,
+  Settings,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useNewItem } from '@/hooks/useNewItem'
@@ -194,6 +201,22 @@ const SidebarContent = ({
           </SidebarSection>
         </nav>
       </ScrollArea>
+
+      <div
+        className={cn(
+          'shrink-0 border-t border-sidebar-border/60 px-3 py-2',
+          collapsed && 'px-2',
+        )}
+      >
+        <SidebarRow
+          label="Settings"
+          collapsed={collapsed}
+          href="/settings"
+          active={pathname === '/settings'}
+          icon={<Settings className="size-4 shrink-0" />}
+          onNavigate={onNavigate}
+        />
+      </div>
 
       <VaultAlertRow
         alerts={alerts}

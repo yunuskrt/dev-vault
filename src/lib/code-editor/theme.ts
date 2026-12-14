@@ -1,11 +1,10 @@
 import { EditorView } from '@codemirror/view'
 
-// Sizes like the drawer's code. Colours come from the app's variables
+// Colours come from the app's variables, the text size from the settings
 export const editorTheme = EditorView.theme({
   '&': {
     color: 'var(--code-fg)',
     backgroundColor: 'transparent',
-    fontSize: '0.875rem',
     maxHeight: '400px',
   },
   '&.cm-focused': { outline: 'none' },

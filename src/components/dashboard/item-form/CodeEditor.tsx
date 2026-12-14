@@ -15,8 +15,11 @@ import {
   type Extension,
 } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
+import { useEditorSettings } from '@/hooks/useEditorSettings'
 import { codeHighlighting } from '@/lib/code-editor/highlight-style'
+import { indentExtension } from '@/lib/code-editor/indent'
 import { findEditorLanguage } from '@/lib/code-editor/languages'
+import { settingsExtension } from '@/lib/code-editor/settings'
 import { editorTheme } from '@/lib/code-editor/theme'
 import { cn } from '@/lib/utils'
 import type { CodeFieldProps } from '@/types/item-form'
@@ -31,6 +34,7 @@ const readOnlyExtension = (isReadOnly: boolean): Extension =>
 
 type Attributes = {
   id: string
+  label: string
   describedBy?: string
   isInvalid: boolean
   isReadOnly: boolean
@@ -39,7 +43,7 @@ type Attributes = {
 const attributesExtension = (attributes: Attributes): Extension =>
   EditorView.contentAttributes.of({
     id: attributes.id,
-    'aria-label': 'Content',
+    'aria-label': attributes.label,
     'aria-readonly': String(attributes.isReadOnly),
     ...(attributes.describedBy
       ? { 'aria-describedby': attributes.describedBy }
@@ -54,12 +58,15 @@ const saveKeymap = Prec.highest(
 
 const CodeEditor = ({
   id,
+  label,
   value,
   language,
   isReadOnly,
   aria,
   onChange,
 }: Props) => {
+  const { settings } = useEditorSettings()
+  const { tabSize } = settings
   const describedBy = aria['aria-describedby']
   const isInvalid = aria['aria-invalid'] === true
   const host = useRef<HTMLDivElement>(null)
@@ -67,11 +74,21 @@ const CodeEditor = ({
   // The text React last heard of, so its own echo isn't set back
   const emitted = useRef(value)
   const handleChange = useRef(onChange)
-  const initial = useRef({ value, id, describedBy, isInvalid, isReadOnly })
+  const initial = useRef({
+    value,
+    id,
+    label,
+    describedBy,
+    isInvalid,
+    isReadOnly,
+    settings,
+  })
   const parts = useRef({
     language: new Compartment(),
     readOnly: new Compartment(),
     attributes: new Compartment(),
+    settings: new Compartment(),
+    indent: new Compartment(),
   })
 
   useEffect(() => {
@@ -79,7 +96,7 @@ const CodeEditor = ({
   })
 
   useEffect(() => {
-    const { language, readOnly, attributes } = parts.current
+    const { language, readOnly, attributes, settings, indent } = parts.current
     const start = initial.current
 
     const editor = new EditorView({
@@ -99,6 +116,8 @@ const CodeEditor = ({
           language.of([]),
           readOnly.of(readOnlyExtension(start.isReadOnly)),
           attributes.of(attributesExtension(start)),
+          settings.of(settingsExtension(start.settings)),
+          indent.of([]),
           EditorView.updateListener.of((update) => {
             if (!update.docChanged) return
             emitted.current = update.state.doc.toString()
@@ -155,14 +174,34 @@ const CodeEditor = ({
 
   useEffect(() => {
     view.current?.dispatch({
+      effects: parts.current.settings.reconfigure(settingsExtension(settings)),
+    })
+  }, [settings])
+
+  useEffect(() => {
+    view.current?.dispatch({
+      effects: parts.current.indent.reconfigure(
+        indentExtension(language, tabSize),
+      ),
+    })
+  }, [language, tabSize])
+
+  useEffect(() => {
+    view.current?.dispatch({
       effects: [
         parts.current.readOnly.reconfigure(readOnlyExtension(isReadOnly)),
         parts.current.attributes.reconfigure(
-          attributesExtension({ id, describedBy, isInvalid, isReadOnly }),
+          attributesExtension({
+            id,
+            label,
+            describedBy,
+            isInvalid,
+            isReadOnly,
+          }),
         ),
       ],
     })
-  }, [id, describedBy, isInvalid, isReadOnly])
+  }, [id, label, describedBy, isInvalid, isReadOnly])
 
   // Why: context/docs/code-notes.md § Escape in the code editor
   useEffect(() => {

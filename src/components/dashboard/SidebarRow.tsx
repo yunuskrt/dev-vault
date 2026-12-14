@@ -12,7 +12,7 @@ import ColorDot from '@/components/dashboard/ColorDot'
 
 type Props = {
   label: string
-  count: number
+  count?: number
   collapsed: boolean
   href?: string
   active?: boolean
@@ -59,9 +59,11 @@ const SidebarRow = ({
       {!collapsed && (
         <>
           <span className="flex-1 truncate text-left">{label}</span>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-            {count}
-          </span>
+          {count !== undefined && (
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+              {count}
+            </span>
+          )}
         </>
       )}
     </>
@@ -72,6 +74,8 @@ const SidebarRow = ({
       href={href}
       className={className}
       aria-current={active ? 'page' : undefined}
+      // Only an icon is left then, and a tooltip doesn't name a link
+      aria-label={collapsed ? label : undefined}
       onClick={onNavigate}
     >
       {body}
@@ -88,7 +92,7 @@ const SidebarRow = ({
     <Tooltip>
       <TooltipTrigger asChild>{row}</TooltipTrigger>
       <TooltipContent side="right">
-        {label} ({count})
+        {count === undefined ? label : `${label} (${count})`}
       </TooltipContent>
     </Tooltip>
   )

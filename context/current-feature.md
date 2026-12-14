@@ -54,3 +54,4 @@ Not Started
 - 20a New Item: one dialog for five types, safe links, asks before loss.
 - 20b Edit Item: edit in the drawer, keeps hand-written keys and text.
 - 20c Editors: CodeMirror for code, Write and Preview tabs for Markdown.
+- 37a Editor Settings: font size, tab size, wrapping; smart indentation.
