@@ -7,17 +7,14 @@ import {
   ensureDir,
   readTextFile,
   removeFile,
+  withUnixLines,
   writeTextFile,
 } from '@/lib/filesystem/read-write'
 import {
   parseFrontmatter,
   serializeFrontmatter,
 } from '@/lib/markdown/frontmatter'
-import {
-  TYPE_DIRECTORIES,
-  collectionFilePath,
-  itemFilePath,
-} from '@/lib/vault/layout'
+import { TYPE_DIRECTORIES, itemFilePath } from '@/lib/vault/layout'
 import {
   itemBody,
   toCollectionFrontmatter,
@@ -57,9 +54,30 @@ export const uniqueSlug = (
 }
 
 // The user may have moved the file to a subfolder, and a rename keeps it
-const directoryOf = (path: string): string => {
+export const directoryOf = (path: string): string => {
   const slash = path.lastIndexOf('/')
   return slash === -1 ? '' : path.slice(0, slash)
+}
+
+// In lower case: macOS and Windows see `A.txt` and `a.txt` as one file
+export const takenNames = async (
+  root: string,
+  directory: string,
+  // The file that is about to get a new name
+  except?: string,
+): Promise<Set<string>> => {
+  try {
+    const names = await fs.readdir(resolveInVault(root, directory))
+    return new Set(
+      names
+        .filter((name) => `${directory}/${name}` !== except)
+        .map((name) => name.toLowerCase()),
+    )
+  } catch (error) {
+    // The folder comes with the first file
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new Set()
+    throw error
+  }
 }
 
 // An image or file item is named after its asset, to sit beside it
@@ -73,17 +91,16 @@ export const newItemPath = (
 export const renamedItemPath = (
   item: Item,
   currentPath: string,
-  taken: (candidate: string) => boolean,
+  taken: ReadonlySet<string>,
 ): string | null => {
   if (item.type === 'image' || item.type === 'file') return null
 
   const directory = directoryOf(currentPath) || TYPE_DIRECTORIES[item.type]
   const currentBase = currentPath.slice(currentPath.lastIndexOf('/') + 1)
 
-  const slug = uniqueSlug(item.title, (candidate) => {
-    const path = `${directory}/${candidate}.md`
-    return path !== currentPath && taken(path)
-  })
+  const slug = uniqueSlug(item.title, (candidate) =>
+    taken.has(`${candidate}.md`),
+  )
 
   const next = `${directory}/${slug}.md`
   return next === currentPath || `${slug}.md` === currentBase ? null : next
@@ -168,7 +185,7 @@ export const writeItem = async (
 export const writeCollection = async (
   root: string,
   collection: Collection,
-  path: string = collectionFilePath(collection.id),
+  path: string,
 ): Promise<string> => {
   await writeTextFile(root, path, serializeCollection(collection))
   return path
@@ -178,12 +195,12 @@ export const writeCollection = async (
 export const writeNewFile = async (
   root: string,
   path: string,
-  bytes: Uint8Array,
+  contents: Uint8Array | string,
 ): Promise<boolean> => {
   await ensureDir(root, directoryOf(path))
 
   try {
-    await fs.writeFile(resolveInVault(root, path), bytes, { flag: 'wx' })
+    await fs.writeFile(resolveInVault(root, path), contents, { flag: 'wx' })
     return true
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false
@@ -192,6 +209,20 @@ export const writeNewFile = async (
     throw error
   }
 }
+
+export const writeNewItem = (
+  root: string,
+  item: Item,
+  path: string,
+): Promise<boolean> =>
+  writeNewFile(root, path, withUnixLines(serializeItem(item)))
+
+export const writeNewCollection = (
+  root: string,
+  collection: Collection,
+  path: string,
+): Promise<boolean> =>
+  writeNewFile(root, path, withUnixLines(serializeCollection(collection)))
 
 export const vaultFileExists = async (
   root: string,

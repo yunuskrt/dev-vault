@@ -859,6 +859,45 @@ describe('commitAll', () => {
 })
 
 describe('concurrent mutations', () => {
+  it.each([true, false])(
+    'keeps every item when names meet, with Git: %s',
+    async (repo) => {
+      const root = await makeVault({ repo })
+      const first = await createItem({ ...note('First'), content: 'one' })
+      const second = await createItem({ ...note('Second'), content: 'two' })
+
+      await Promise.all([
+        updateItem(first.data.id, { title: 'Docker' }),
+        updateItem(second.data.id, { title: 'Docker' }),
+        createItem({ ...note('Docker'), content: 'three' }),
+      ])
+
+      const { items, errors } = await readVault(root)
+      expect(errors).toEqual([])
+      expect(
+        items.map((item) => ('content' in item ? item.content : '')).sort(),
+      ).toEqual(['one', 'three', 'two'])
+      expect((await fs.readdir(path.join(root, 'notes'))).sort()).toEqual([
+        'docker-2.md',
+        'docker-3.md',
+        'docker.md',
+      ])
+    },
+  )
+
+  it('keeps both a favorite and a pin set at the same moment', async () => {
+    await makeVault()
+    const { data } = await createItem(note('Docker'))
+
+    await Promise.all([
+      setItemFlag(data.id, 'favorite', true),
+      setItemFlag(data.id, 'pinned', true),
+    ])
+
+    const { items } = await readVault(process.env.DEVVAULT_PATH ?? '')
+    expect(items[0]).toMatchObject({ favorite: true, pinned: true })
+  })
+
   it('both succeed rather than colliding on index.lock (verification item 5)', async () => {
     // Without the queue these fail now and then on Git's lock
     const root = await makeVault()
@@ -1094,6 +1133,169 @@ describe('autoCommit', () => {
       'Enable autoCommit',
     ])
   }, 20_000)
+})
+
+describe('a file that DevVault could not read is never replaced', () => {
+  const MINE = 'My own text, without frontmatter.'
+
+  // Puts it there as the user would, beside DevVault's own files
+  const addOwnFile = async (root: string, file: string): Promise<void> => {
+    await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true })
+    await fs.writeFile(path.join(root, file), MINE)
+  }
+
+  const read = (root: string, file: string): Promise<string> =>
+    fs.readFile(path.join(root, file), 'utf8')
+
+  it.each(['notes/docker.md', 'notes/Docker.md'])(
+    'gives a new item the next name beside %s',
+    async (file) => {
+      const root = await makeVault()
+      await addOwnFile(root, file)
+
+      const { data, paths } = await createItem(note('Docker'))
+
+      expect(paths).toEqual(['notes/docker-2.md'])
+      expect(data.id).toBe('docker-2')
+      expect(await read(root, file)).toBe(MINE)
+    },
+  )
+
+  it('leaves the target of a link alone', async () => {
+    const root = await makeVault()
+    await addOwnFile(root, 'notes/mine.txt')
+    await fs.symlink('mine.txt', path.join(root, 'notes/docker.md'))
+
+    const { paths } = await createItem(note('Docker'))
+
+    expect(paths).toEqual(['notes/docker-2.md'])
+    expect(await read(root, 'notes/mine.txt')).toBe(MINE)
+  })
+
+  it('tries the next name when a file appears after the look', async () => {
+    const root = await makeVault()
+    await addOwnFile(root, 'notes/docker.md')
+    const readdir = fs.readdir as (...args: unknown[]) => Promise<unknown>
+    const spy = vi
+      .spyOn(fs, 'readdir')
+      .mockImplementation(((dir: string, ...rest: unknown[]) =>
+        dir.endsWith('/notes') && rest.length === 0
+          ? Promise.resolve([])
+          : readdir(dir, ...rest)) as typeof fs.readdir)
+
+    const { paths } = await createItem(note('Docker'))
+    spy.mockRestore()
+
+    expect(paths).toEqual(['notes/docker-2.md'])
+    expect(await read(root, 'notes/docker.md')).toBe(MINE)
+  })
+
+  it('refuses an item for an asset whose `.md` is there already', async () => {
+    // Named after the asset, so there is no next name to try
+    const root = await makeVault()
+    await addOwnFile(root, 'images/a.png.md')
+
+    await expect(
+      createItem({ type: 'image', title: 'A', fileName: 'a.png' }),
+    ).rejects.toMatchObject({ code: 'ITEM_EXISTS' })
+    expect(await read(root, 'images/a.png.md')).toBe(MINE)
+  })
+
+  it('gives a new item the next name beside a conflicted file', async () => {
+    const root = await makeVault()
+    const { paths } = await createItem(note('Docker'))
+    commitEverything(root)
+    const file = path.join(root, paths[0])
+    const original = await fs.readFile(file, 'utf8')
+    const retitled = (side: string) => original.replace(/^title: .*$/m, side)
+
+    git(root, 'checkout', '-b', 'incoming')
+    await fs.writeFile(file, retitled('title: theirs'))
+    git(root, 'commit', '-am', 'theirs')
+    git(root, 'checkout', 'main')
+    await fs.writeFile(file, retitled('title: mine'))
+    git(root, 'commit', '-am', 'mine')
+    expect(() => git(root, 'merge', 'incoming')).toThrow()
+    const conflicted = await fs.readFile(file, 'utf8')
+
+    const created = await createItem(note('Docker'))
+
+    expect(created.paths).toEqual(['notes/docker-2.md'])
+    expect(await fs.readFile(file, 'utf8')).toBe(conflicted)
+    expect(git(root, 'ls-files', '--unmerged')).toContain(paths[0])
+  })
+
+  it.each([MINE, '---\nid: other\nname: Other\n---\n'])(
+    'gives a new collection the next name, case %#',
+    async (text) => {
+      const root = await makeVault()
+      await fs.mkdir(path.join(root, 'collections'))
+      await fs.writeFile(path.join(root, 'collections/Docker.md'), text)
+
+      const { data, paths } = await createCollection({ name: 'Docker' })
+
+      expect(paths).toEqual(['collections/docker-2.md'])
+      expect(data.id).toBe('docker-2')
+      expect(await read(root, 'collections/Docker.md')).toBe(text)
+    },
+  )
+
+  it.each(['notes/docker.md', 'collections/docker.md'])(
+    'refuses %s while its conflict has no file on disk',
+    async (file) => {
+      // This side deleted it, so on disk the name looks free
+      const root = await makeVault()
+      await addOwnFile(root, file)
+      commitEverything(root)
+      git(root, 'checkout', '-b', 'incoming')
+      await fs.writeFile(path.join(root, file), 'Changed over there.')
+      git(root, 'commit', '-am', 'theirs')
+      git(root, 'checkout', 'main')
+      git(root, 'rm', '-q', file)
+      git(root, 'commit', '-m', 'mine')
+      expect(() => git(root, 'merge', 'incoming')).toThrow()
+      await fs.rm(path.join(root, file))
+
+      await expect(
+        file.startsWith('notes/')
+          ? createItem(note('Docker'))
+          : createCollection({ name: 'Docker' }),
+      ).rejects.toMatchObject({ code: 'PATH_CONFLICTED' })
+      expect(git(root, 'ls-files', '--unmerged')).toContain(file)
+    },
+  )
+
+  it.each(['tracked', 'untracked', 'without Git'])(
+    'moves a renamed item to the next name, %s',
+    async (state) => {
+      const root = await makeVault({ repo: state !== 'without Git' })
+      const { data } = await createItem(note('First'))
+      if (state === 'untracked') {
+        git(root, 'rm', '-q', '--cached', 'notes/first.md')
+      }
+      await addOwnFile(root, 'notes/Docker.md')
+
+      const { paths } = await updateItem(data.id, { title: 'Docker' })
+
+      expect(paths).toEqual(['notes/first.md', 'notes/docker-2.md'])
+      expect(await read(root, 'notes/Docker.md')).toBe(MINE)
+      expect((await fs.readdir(path.join(root, 'notes'))).sort()).toEqual([
+        'Docker.md',
+        'docker-2.md',
+      ])
+    },
+  )
+
+  it('does not count the item’s own file as taken', async () => {
+    const root = await makeVault()
+    const { data } = await createItem(note('Docker'))
+    git(root, 'mv', 'notes/docker.md', 'notes/temp.md')
+    git(root, 'mv', 'notes/temp.md', 'notes/Docker.md')
+
+    await updateItem(data.id, { title: 'Docker!' })
+
+    expect(await fs.readdir(path.join(root, 'notes'))).toEqual(['docker.md'])
+  })
 })
 
 describe('conflicted paths are never written over', () => {

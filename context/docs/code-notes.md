@@ -38,7 +38,9 @@ Code: `uniqueSlug` in `src/lib/vault/writer.ts`, `createItem` in `src/lib/vault/
 
 `uniqueSlug(title, taken)` tries `name`, `name-2`, `name-3` until `taken` says no. **The answer must depend on the name it is given.** If `taken` is always true the loop never ends, and because it isn't async it stops the whole server, not one request.
 
-An image or file item is the trap. Its file is named after the asset, not the slug, so "is this path taken?" gives the same answer for every name. `createItem` checks that path once, before the loop.
+An image or file item is the trap. Its file is named after the asset, not the slug, so "is this path taken?" gives the same answer for every name. `createItem` doesn't ask. It creates the file only if it isn't there, and reports `ITEM_EXISTS` when it is, instead of trying the next name.
+
+**"Taken" means on disk, not loaded.** `takenNames` lists the folder: files that DevVault couldn't read, links and folders count too, in lower case, because macOS and Windows see `A.md` and `a.md` as one file. Picking names from the loaded items once replaced the user's own files. The file is then created with the `wx` flag, which fails when something is there, so a file added after the look is safe as well.
 
 A title with no Latin letters or digits gives an empty slug. The file would be named `.md`, which the reader skips as hidden, so `item` is used instead.
 

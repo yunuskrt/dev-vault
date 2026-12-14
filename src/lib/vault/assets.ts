@@ -22,19 +22,6 @@ export const safeAssetName = (rawName: string): string => {
   return safeExtension ? `${safeStem}.${safeExtension}` : safeStem
 }
 
-// In lower case: macOS and Windows see `A.txt` and `a.txt` as one file
-export const assetNames = async (
-  root: string,
-  directory: string,
-): Promise<Set<string>> => {
-  const names = await fs
-    .readdir(resolveInVault(root, directory))
-    // The folder comes with the first file
-    .catch(() => [] as string[])
-
-  return new Set(names.map((name) => name.toLowerCase()))
-}
-
 // The number goes before the extension, which sets the content type
 export const uniqueAssetName = (
   name: string,
