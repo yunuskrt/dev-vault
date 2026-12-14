@@ -216,6 +216,20 @@ describe('getItemById', () => {
     }
   })
 
+  it('gives an image its address once its file is there', async () => {
+    const id = 'architecture-diagram'
+    await expect(getItemById(id, NOW)).resolves.toMatchObject({
+      assetUrl: null,
+    })
+
+    const asset = path.join(root, 'images/architecture-diagram.png')
+    await fs.writeFile(asset, 'x')
+    await expect(getItemById(id, NOW)).resolves.toMatchObject({
+      assetUrl: '/api/assets/images/architecture-diagram.png',
+    })
+    await fs.rm(asset)
+  })
+
   it('returns undefined for an unknown id', async () => {
     await expect(getItemById('nope', NOW)).resolves.toBeUndefined()
   })

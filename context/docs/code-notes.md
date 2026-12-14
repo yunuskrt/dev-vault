@@ -20,6 +20,7 @@ Code: `src/lib/client-boundary.test.ts`, `vitest.config.mts`.
 
 The test follows the imports of every `'use client'` file and fails if one reaches vault, filesystem or Git code.
 
+- **It follows `import('…')` too.** A component that loads later still runs in the browser
 - **It stops at a `'use server'` file.** The browser gets only a stub that calls the action over the network, so what the action imports stays on the server. Checked again in the Next.js 16.5.1 build on 2026-12-14: `.next/static/` has the stub and no vault code. Without this stop, any component that calls a Server Action would fail
 - **Type imports don't count.** They are gone after compiling
 - **`server-only` is replaced in tests.** The package throws when imported, unless the bundler sets the `react-server` condition. Vitest runs in plain Node, so every vault module would throw. The config points to the package's own `empty.js`, which is what Next.js loads on the server
@@ -68,7 +69,7 @@ An unknown file type is sent as `application/octet-stream`, so the browser downl
 
 **Every failure gets the same 404 with the same text.** A `VaultError` would name the reason, and the answers would then tell "outside the vault" apart from "no such file", which shows what exists. Code: `src/app/api/assets/[...path]/route.ts`.
 
-**An SVG or HTML file can hold scripts.** They would run as part of DevVault, so the response turns them off with `Content-Security-Policy` and `X-Content-Type-Options`.
+**An SVG or HTML file can hold scripts.** They would run as part of DevVault, so the response turns them off with `Content-Security-Policy` and `X-Content-Type-Options`. Two things are allowed, or an SVG looks wrong at full size: inline styles, without which one that uses `<style>` turns black, and `data:` images, which are pictures stored inside the file. Neither can reach another site, as every other source stays `'none'`.
 
 ## UI libraries
 
@@ -85,3 +86,7 @@ Code: `openItem` in `src/hooks/useItemParam.ts`.
 Measured on Next.js 16.5.1 on 2026-12-14, on the dashboard scrolled to 600: 0 after a refresh with the drawer opened from a card. It stayed at 600 with the drawer closed, and when the page was loaded with `?item=` already there.
 
 **A refresh also removes our own data from `history.state`.** Closing then replaces the address instead of going back, so one extra Back step is left.
+
+## Dependencies
+
+**`package.json` overrides `postcss-selector-parser` for `@tailwindcss/typography`.** The plugin pins 6.0.10, which has a moderate advisory (GHSA-rj75-hqrm-r3gf, fixed in 6.1.5). It only reads our own CSS at build time, so nothing was at risk, but `npm audit` should stay clean. Checked with 0.5.20 on 2026-12-14. Remove the override once the plugin ships a newer version.

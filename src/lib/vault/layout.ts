@@ -44,6 +44,15 @@ export const itemFilePath = (
   return `${dir}/${base}.md`
 }
 
+// The other way round: the asset that an item's `.md` file describes
+export const assetPathFor = (
+  type: ItemTypeId,
+  itemPath: string,
+): string | null =>
+  (type === 'image' || type === 'file') && itemPath.endsWith('.md')
+    ? itemPath.slice(0, -'.md'.length)
+    : null
+
 export const collectionFilePath = (id: string): string =>
   `${COLLECTIONS_DIR}/${id}.md`
 

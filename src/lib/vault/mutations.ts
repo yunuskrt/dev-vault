@@ -9,7 +9,7 @@ import { describeForLog, GitError } from '@/lib/git/errors'
 import { createGitService, checkRepository } from '@/lib/git/simple-git-service'
 import type { GitService } from '@/lib/git/types'
 import { readVaultConfig, resolveVaultPath } from '@/lib/vault/config'
-import { isVaultManagedPath } from '@/lib/vault/layout'
+import { assetPathFor, isVaultManagedPath } from '@/lib/vault/layout'
 import { readVault } from '@/lib/vault/reader'
 import {
   describeValidationError,
@@ -453,11 +453,7 @@ export const deleteItem = async (
     throw await describeMissing(git, id, 'item')
   }
 
-  // `images/diagram.png.md` describes `images/diagram.png`.
-  const assetPath =
-    (item.type === 'image' || item.type === 'file') && path.endsWith('.md')
-      ? path.slice(0, -'.md'.length)
-      : null
+  const assetPath = assetPathFor(item.type, path)
 
   const paths = assetPath ? [path, assetPath] : [path]
 

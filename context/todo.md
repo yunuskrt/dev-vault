@@ -33,7 +33,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 ## Part 3 — Items
 
-- [ ] **Phase 18 — Item Drawer**: Click a card to read the full item: code, prose, link, image or file.
+- [x] **Phase 18 — Item Drawer**: Click a card to read the full item: code, prose, link, image or file.
 - [ ] **Phase 19 — Item Actions**: Copy, favorite, pin, delete and commit from the drawer.
 - [ ] **Phase 20 — Create & Edit Items**: New Item and edit forms with Markdown and code editors, tags.
 - [ ] **Phase 37 — Editor Settings**: Font size, tab size, word wrap and theme for the code editor.
@@ -80,13 +80,15 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 18 | Decide | shadcn `Sheet` or custom; drawer state in the URL (`?item=`) or local only |
 | 19 | Decide | Should a favorite or pin change `updatedAt`? It does now, which reorders "Recently updated" |
+| 19 | Gap | The first refresh after the drawer opens scrolls the list behind it to the top (`docs/code-notes.md` § Address and scroll) |
 | 20 | Gap | New Item and New {Type} buttons do nothing on click |
+| 20 | Gap | A link item can be saved with a `javascript:` or `file:` address; accept only `http` and `https` in the form |
 | 20 | Decide | Edit inside the drawer or full screen; which Markdown and code editors |
 | 21 | Gap | An upload hidden by the user's Git ignore rules reports success but is never committed; refuse it first |
 | 22 | Gap | New Collection and the card menu's Edit and Delete do nothing on click |
 | 22 | Gap | A collection's description is missing from its own page |
+| 22 | Gap | A collection whose id has a space gives 404 on its own page; only hand-written ids can |
 | 23 | Gap | The header search box is read-only |
 | 23 | Decide | MiniSearch or FlexSearch; index on the server or in the browser |
 | 26 | Decide | Where an accepted summary is saved: `description`, a new field, or not at all |

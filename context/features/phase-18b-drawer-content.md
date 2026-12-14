@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -74,7 +74,21 @@ Defaults stand unless changed at load:
   - No file in the browser may import `src/lib/vault/`; `assetUrl` is built on the server
 - Verification:
   - Use a throwaway vault: the seed writes no assets, so it shows the missing states, and adding a real PNG, an SVG and a text file by hand shows the others. Nothing in DevVault writes
+  - Open a real image whose name has a space and `#`. `/collections/[collectionId]` doesn't decode its address, so check that the asset route does
   - One item of every type at 1280px and 375px: nothing is wider than the drawer, and code and tables scroll inside it
   - A note with a table, a task list, nested code blocks, `<script>`, a `javascript:` link and a web image. The network panel shows no request to another site
   - A snippet with an unknown language, and one with 2,000 lines: the drawer opens without a delay
   - No console errors. `npm run check` passes
+- **Deviations recorded during implementation**:
+  - Code over 200,000 characters, about 2,500 lines, stays plain. The app allows a million, and colouring that would block the page for seconds. Measured with 2,000 lines: text after 0.1 s, colours after 0.5 s
+  - `package.json` overrides a package that `@tailwindcss/typography` pins to a version with a moderate advisory. Without it `npm audit` is no longer clean (`context/docs/code-notes.md` § Dependencies)
+  - `assetPathFor` in `layout.ts` is new, so the reader and `deleteItem` share one rule
+  - The drawer itself gets the focus when it opens. Radix would pick the first button or link, which can now be deep in the content
+  - An image that exists but can't be read says "This image can't be shown"
+  - Links in a note that aren't `http` or `https`, such as `mailto:`, footnotes and links to other files, show as text
+  - An image inside a link shows as one link with its alt text, as a link can't hold another
+  - If the Markdown view can't be downloaded, the note stays plain until the page is reloaded. Code tries again with the next item
+  - First load: 274 KB before, 280 KB after. Shiki and react-markdown aren't in it
+  - The asset route's `Content-Security-Policy` now allows inline styles and `data:` images, with the user's agreement. Without them an SVG that uses `<style>` turned black at full size, and one with an embedded picture showed it as broken. Scripts and outside requests stay blocked
+  - A prompt or note over 200,000 characters stays plain, like code. One of a million took 14 s to show and froze the page for 7 s
+  - `client-boundary.test.ts` now follows `import('…')`. It missed the Markdown view, the first of our components that loads later

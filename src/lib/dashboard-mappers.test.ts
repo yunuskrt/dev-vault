@@ -4,7 +4,7 @@ import { toDashboardCollection, toDashboardItem } from '@/lib/dashboard-mappers'
 import type { Collection, Item } from '@/types/vault'
 
 const NOW = Date.parse('2026-08-07T12:00:00Z')
-const PATH = 'notes/x.md'
+const FILES = { path: 'notes/x.md' }
 
 const base = {
   collectionIds: [],
@@ -38,7 +38,7 @@ describe('toDashboardItem', () => {
     }
 
     expect(
-      toDashboardItem(item, NOW, collectionsById, PATH).collections,
+      toDashboardItem(item, NOW, collectionsById, FILES).collections,
     ).toEqual([
       { id: 'ai-prompts', name: 'AI Prompts' },
       { id: 'react-patterns', name: 'React Patterns' },
@@ -57,7 +57,7 @@ describe('toDashboardItem', () => {
     }
 
     expect(
-      toDashboardItem(item, NOW, collectionsById, PATH).collections,
+      toDashboardItem(item, NOW, collectionsById, FILES).collections,
     ).toEqual([{ id: 'react-patterns', name: 'React Patterns' }])
   })
 
@@ -70,9 +70,32 @@ describe('toDashboardItem', () => {
       content: 'b',
     }
 
-    expect(toDashboardItem(item, NOW, collectionsById, PATH).updatedLabel).toBe(
-      '2d ago',
-    )
+    expect(
+      toDashboardItem(item, NOW, collectionsById, FILES).updatedLabel,
+    ).toBe('2d ago')
+  })
+
+  describe('assetUrl', () => {
+    const image: Item = {
+      ...base,
+      id: 'x',
+      title: 'X',
+      type: 'image',
+      fileName: 'a.png',
+    }
+    const urlOf = (assetPath?: string) =>
+      toDashboardItem(image, NOW, collectionsById, { path: '', assetPath })
+        .assetUrl
+
+    it('encodes each part of the path and keeps the slashes', () => {
+      expect(urlOf('images/sub dir/wide #1 100%?.png')).toBe(
+        '/api/assets/images/sub%20dir/wide%20%231%20100%25%3F.png',
+      )
+    })
+
+    it('is null when the file is missing', () => {
+      expect(urlOf()).toBeNull()
+    })
   })
 
   it('adds the path and both dates for the drawer', () => {
@@ -84,7 +107,7 @@ describe('toDashboardItem', () => {
       content: 'b',
     }
 
-    expect(toDashboardItem(item, NOW, collectionsById, PATH)).toMatchObject({
+    expect(toDashboardItem(item, NOW, collectionsById, FILES)).toMatchObject({
       path: 'notes/x.md',
       createdLabel: 'Aug 1, 2026',
       updatedDateLabel: 'Aug 5, 2026',
@@ -134,7 +157,7 @@ describe('toDashboardItem', () => {
         'c.json',
       ],
     ])('resolves a %s to its own payload', (_label, value, expected) => {
-      expect(toDashboardItem(value, NOW, collectionsById, PATH).copyText).toBe(
+      expect(toDashboardItem(value, NOW, collectionsById, FILES).copyText).toBe(
         expected,
       )
     })
@@ -142,7 +165,7 @@ describe('toDashboardItem', () => {
     it('never falls back to the title', () => {
       // Falling back to the title would hide the missing content
       const value = item({ type: 'note', content: '' })
-      expect(toDashboardItem(value, NOW, collectionsById, PATH).copyText).toBe(
+      expect(toDashboardItem(value, NOW, collectionsById, FILES).copyText).toBe(
         '',
       )
     })

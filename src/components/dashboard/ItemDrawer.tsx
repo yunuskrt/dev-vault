@@ -36,9 +36,14 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
       }}
     >
       <SheetContent
-        className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
-        onOpenAutoFocus={() => {
+        className="gap-0 outline-none data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+        onOpenAutoFocus={(event) => {
           opener.current = document.activeElement
+          // Radix picks the first button, which can be deep in the content
+          event.preventDefault()
+          if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.focus()
+          }
         }}
         onCloseAutoFocus={(event) => {
           // Radix returns the focus only to a `SheetTrigger`
