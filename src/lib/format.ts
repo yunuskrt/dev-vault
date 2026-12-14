@@ -5,6 +5,23 @@ export const pluralize = (
   plural: string = `${singular}s`,
 ): string => `${count} ${count === 1 ? singular : plural}`
 
+const SIZE_UNITS = ['KB', 'MB', 'GB']
+
+// In steps of 1024, as the upload limit is counted
+export const formatFileSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`
+
+  let value = bytes / 1024
+  let unit = 0
+  // Rounded first, or just under 1 MB would show as 1024 KB
+  while (Math.round(value * 10) / 10 >= 1024 && unit < SIZE_UNITS.length - 1) {
+    value /= 1024
+    unit += 1
+  }
+
+  return `${Math.round(value * 10) / 10} ${SIZE_UNITS[unit]}`
+}
+
 const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',

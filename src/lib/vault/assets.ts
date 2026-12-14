@@ -38,27 +38,6 @@ export const uniqueAssetName = (
   }
 }
 
-const CONTENT_TYPES: Record<string, string> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.avif': 'image/avif',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.pdf': 'application/pdf',
-  '.txt': 'text/plain; charset=utf-8',
-  '.md': 'text/markdown; charset=utf-8',
-  '.json': 'application/json',
-  '.csv': 'text/csv; charset=utf-8',
-  '.zip': 'application/zip',
-}
-
-// An unknown type is downloaded, not shown
-export const contentTypeFor = (name: string): string =>
-  CONTENT_TYPES[path.extname(name).toLowerCase()] ?? 'application/octet-stream'
-
 // Three checks, all needed: context/docs/code-notes.md § Serving assets
 export const resolveAssetPath = async (
   root: string,

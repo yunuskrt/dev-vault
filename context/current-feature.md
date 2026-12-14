@@ -58,3 +58,4 @@ Not Started
 - 37b Editor Themes: six themes for code, the same in form and drawer.
 - 21a Upload Fixes: own uploads only, no ignored files, no lost files.
 - Fix Lost Files: a new item, title or edit never replaces another file.
+- 21b Upload Form: images and files in the New Item form, with progress.

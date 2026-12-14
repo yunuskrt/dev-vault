@@ -6,7 +6,6 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { VaultError } from '@/lib/errors'
 import {
-  contentTypeFor,
   resolveAssetPath,
   safeAssetName,
   uniqueAssetName,
@@ -79,22 +78,6 @@ describe('uniqueAssetName', () => {
 
   it('leaves a free name alone', () => {
     expect(uniqueAssetName('diagram.png', () => false)).toBe('diagram.png')
-  })
-})
-
-describe('contentTypeFor', () => {
-  it('maps known extensions', () => {
-    expect(contentTypeFor('images/diagram.png')).toBe('image/png')
-    expect(contentTypeFor('a/b/PHOTO.JPEG')).toBe('image/jpeg')
-    expect(contentTypeFor('files/notes.md')).toBe(
-      'text/markdown; charset=utf-8',
-    )
-  })
-
-  it('falls back to a type the browser will not execute', () => {
-    // An unknown type must be downloaded, not shown
-    expect(contentTypeFor('files/thing.xyz')).toBe('application/octet-stream')
-    expect(contentTypeFor('files/noextension')).toBe('application/octet-stream')
   })
 })
 

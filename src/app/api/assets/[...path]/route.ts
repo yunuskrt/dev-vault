@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises'
 
 import { VaultError } from '@/lib/errors'
-import { contentTypeFor, resolveAssetPath } from '@/lib/vault/assets'
+import { contentTypeFor } from '@/lib/file-types'
+import { resolveAssetPath } from '@/lib/vault/assets'
 import { resolveVaultPath } from '@/lib/vault/config'
 
 // A route, because an `<img>` can't load a file through a Server Action

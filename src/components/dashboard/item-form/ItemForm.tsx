@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { changeItemType, FORM_FIELDS, isFormItemType } from '@/lib/item-form'
+import { changeItemType, FORM_FIELDS } from '@/lib/item-form'
 import type {
   ItemFormErrors,
   ItemFormField,
@@ -22,6 +22,8 @@ type Props = {
   errors: ItemFormErrors
   // Only when creating: an item's type can't change, so it isn't shown
   canChangeType: boolean
+  // Only when creating, as the file of an item can't be replaced
+  fileField?: React.ReactNode
   isDisabled: boolean
   onChange: (values: ItemFormValues) => void
 }
@@ -31,6 +33,7 @@ const ItemForm = ({
   values,
   errors,
   canChangeType,
+  fileField,
   isDisabled,
   onChange,
 }: Props) => {
@@ -77,13 +80,14 @@ const ItemForm = ({
   return (
     // A disabled fieldset disables every control in it, the selects too
     <fieldset disabled={isDisabled} className="flex min-w-0 flex-col gap-5">
-      {canChangeType && isFormItemType(values.type) && (
+      {canChangeType && (
         <TypeField
           id={fieldId('type')}
           value={values.type}
           onChange={(type) => onChange(changeItemType(values, type))}
         />
       )}
+      {fileField}
       {FORM_FIELDS[values.type].map(renderField)}
     </fieldset>
   )
