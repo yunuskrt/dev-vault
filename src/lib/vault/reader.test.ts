@@ -143,6 +143,24 @@ describe('readVault over a freshly seeded vault', () => {
     }
   })
 
+  it('gives each item a short hash that changes with its file', async () => {
+    expect(result.itemRevisions.size).toBe(12)
+
+    const id = result.items[0].id
+    const before = result.itemRevisions.get(id) ?? ''
+    expect(before).toMatch(/^[\w-]{16}$/)
+    expect((await readVault(root)).itemRevisions.get(id)).toBe(before)
+
+    const file = path.join(root, result.itemPaths.get(id) ?? '')
+    const text = await fs.readFile(file, 'utf8')
+    await fs.writeFile(file, `${text}\n`)
+    try {
+      expect((await readVault(root)).itemRevisions.get(id)).not.toBe(before)
+    } finally {
+      await fs.writeFile(file, text)
+    }
+  })
+
   it('reads a binary item from its sidecar', () => {
     const image = result.items.find(
       (item) => item.id === 'architecture-diagram',
@@ -325,6 +343,7 @@ describe('readVault over a directory that is not a vault', () => {
       itemPaths: new Map(),
       collectionPaths: new Map(),
       assetPaths: new Map(),
+      itemRevisions: new Map(),
     })
 
     await fs.rm(root, { recursive: true, force: true })

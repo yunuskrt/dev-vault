@@ -186,7 +186,7 @@ No `User`, `Item`, `Tag`, or `Collection` database models are required for the l
 
 - **Collapsible sidebar** with filters & collections
 - Main grid/list workspace
-- Full‑screen item editor
+- Item editor in the side drawer
 - Git synchronization status
 - Search / command palette
 

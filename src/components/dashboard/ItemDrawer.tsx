@@ -1,15 +1,20 @@
 'use client'
 
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
+import { useBackGuard } from '@/hooks/useBackGuard'
+import { useItemEdit } from '@/hooks/useItemEdit'
 import { itemHref, useItemParam } from '@/hooks/useItemParam'
 import { useKeepScroll } from '@/hooks/useKeepScroll'
+import { useLeaveWarning } from '@/hooks/useLeaveWarning'
 import { focusMain } from '@/lib/focus-main'
 import type { DashboardItem } from '@/types/dashboard'
+import DiscardDialog from '@/components/dashboard/DiscardDialog'
 import CommitFooter from '@/components/dashboard/item-drawer/CommitFooter'
 import ItemActions from '@/components/dashboard/item-drawer/ItemActions'
 import ItemContent from '@/components/dashboard/item-drawer/ItemContent'
 import ItemDetails from '@/components/dashboard/item-drawer/ItemDetails'
+import ItemEditor from '@/components/dashboard/item-drawer/ItemEditor'
 import ItemHeader from '@/components/dashboard/item-drawer/ItemHeader'
 import ItemTags from '@/components/dashboard/item-drawer/ItemTags'
 import MissingItem from '@/components/dashboard/item-drawer/MissingItem'
@@ -22,6 +27,9 @@ type Props = {
 
 const cardLinkSelector = (id: string): string =>
   `main a[href="${CSS.escape(itemHref(id))}"]`
+
+// What the user was doing when the form asked about unsaved changes
+type LeaveAction = 'cancel' | 'close' | 'back'
 
 const ItemDrawer = ({ items, linkedItem }: Props) => {
   const { itemId, closeItem } = useItemParam()
@@ -41,6 +49,59 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
     ...(linkedItem ? [linkedItem] : []),
     ...(deletedItem ? [deletedItem] : []),
   ].find((entry) => entry.id === (itemId ?? shownId))
+
+  const formId = useId()
+  const editButtonId = `${formId}-edit`
+  const shouldFocusEdit = useRef(false)
+  const [leaveAction, setLeaveAction] = useState<LeaveAction | null>(null)
+  const edit = useItemEdit({
+    idPrefix: formId,
+    onDone: () => {
+      shouldFocusEdit.current = true
+    },
+  })
+  const { session, isDirty, isSaving } = edit
+
+  // Forward to another item: the form belonged to the one before
+  if (session && itemId !== null && itemId !== session.item.id) edit.stop()
+
+  useLeaveWarning(isDirty)
+  const backGuard = useBackGuard(isDirty || isSaving, () => {
+    if (!isSaving) setLeaveAction('back')
+  })
+
+  useEffect(() => {
+    if (session || !shouldFocusEdit.current) return
+
+    shouldFocusEdit.current = false
+    document.getElementById(editButtonId)?.focus()
+  }, [session, editButtonId])
+
+  const leaveEdit = () => {
+    edit.stop()
+    shouldFocusEdit.current = true
+  }
+
+  const cancelEdit = () => {
+    if (isSaving) return
+    if (isDirty) setLeaveAction('cancel')
+    else leaveEdit()
+  }
+
+  const requestClose = () => {
+    if (isSaving) return
+    if (isDirty) setLeaveAction('close')
+    else closeItem()
+  }
+
+  // The form stays until the drawer has slid out, then the close resets it
+  const discard = () => {
+    if (leaveAction === 'cancel') return leaveEdit()
+
+    backGuard.release()
+    if (leaveAction === 'back') window.history.back()
+    else closeItem()
+  }
 
   const rememberOpener = () => {
     // Safari doesn't focus a clicked link, so this can be another element
@@ -66,10 +127,11 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
     <Sheet
       open={itemId !== null}
       onOpenChange={(open) => {
-        if (!open) closeItem()
+        if (!open) requestClose()
       }}
     >
       <SheetContent
+        showCloseButton={!isSaving}
         className="gap-0 outline-none data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
         onOpenAutoFocus={(event) => {
           rememberOpener()
@@ -84,15 +146,29 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
           event.preventDefault()
           returnFocus()
           setDeletedItem(null)
+          edit.stop()
         }}
       >
-        {item ? (
+        {/* The form never gives way to a refresh or a deleted item */}
+        {session ? (
+          <>
+            <ItemHeader item={session.item} />
+            <ItemEditor
+              key={session.item.id}
+              idPrefix={formId}
+              edit={edit}
+              onCancel={cancelEdit}
+            />
+          </>
+        ) : item ? (
           <>
             <ItemHeader item={item} />
             {/* Keyed, so a save in progress never shows on another item */}
             <ItemActions
               key={item.id}
               item={item}
+              editButtonId={editButtonId}
+              onEdit={() => edit.start(item)}
               onDelete={() => setDeletedItem(item)}
               onDeleted={() => closeItem(item.id)}
             />
@@ -112,6 +188,14 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
         ) : (
           <MissingItem />
         )}
+        <DiscardDialog
+          title="Discard your changes?"
+          open={leaveAction !== null}
+          onOpenChange={(open) => {
+            if (!open) setLeaveAction(null)
+          }}
+          onDiscard={discard}
+        />
       </SheetContent>
     </Sheet>
   )

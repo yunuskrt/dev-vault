@@ -9,6 +9,8 @@ import MainArea from '@/components/dashboard/MainArea'
 import NewItemDialog from '@/components/dashboard/NewItemDialog'
 import ConflictDialog from '@/components/vault/ConflictDialog'
 import VaultIssuesDialog from '@/components/vault/VaultIssuesDialog'
+// Loaded with every page, so its Back listener comes before Next.js's
+import '@/hooks/useBackGuard'
 import { useCommit } from '@/hooks/useCommit'
 import { GitPanelContext } from '@/hooks/useGitPanel'
 import { NewItemContext } from '@/hooks/useNewItem'

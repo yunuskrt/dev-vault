@@ -26,6 +26,8 @@ export type DashboardItem = Item & {
   updatedLabel: string
   updatedDateLabel: string
   copyText: string
+  // A hash of the file when read. A save checks it against the disk
+  revision: string
 }
 
 // What a page that lists items reads from its address

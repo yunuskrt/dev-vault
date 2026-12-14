@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { VaultError } from '@/lib/errors'
+import { ITEM_CHANGED_MESSAGE } from '@/lib/messages'
 import {
   buildBatchCommitMessage,
   buildCommitMessage,
@@ -385,6 +386,8 @@ export const createItem = async (
 export const updateItem = async (
   id: string,
   patch: ItemPatch,
+  // The file's hash when the form opened. Left out, the save goes through
+  revision?: string,
 ): Promise<MutationResult<Item>> => {
   const { root, git, autoCommit } = await openVaultForWriting()
   const vault = await readVault(root)
@@ -394,6 +397,10 @@ export const updateItem = async (
 
   if (!current || !currentPath) {
     throw await describeMissing(git, id, 'item')
+  }
+
+  if (revision !== undefined && vault.itemRevisions.get(id) !== revision) {
+    throw new VaultError('ITEM_CHANGED', ITEM_CHANGED_MESSAGE)
   }
 
   const candidate = validated({

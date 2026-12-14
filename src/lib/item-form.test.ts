@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  changedFields,
   changeItemType,
+  checkItemEdit,
   checkItemForm,
   clearChangedErrors,
   CONTENT_TOO_LONG,
@@ -10,11 +12,13 @@ import {
   firstErrorField,
   hasItemText,
   isFormItemType,
+  itemFormValues,
   parseTags,
   withWebScheme,
 } from '@/lib/item-form'
 import { ITEM_LIMITS } from '@/lib/item-limits'
 import type { FormItemType, ItemFormValues } from '@/types/item-form'
+import type { Item } from '@/types/vault'
 
 const form = (
   type: FormItemType,
@@ -367,5 +371,160 @@ describe('isFormItemType', () => {
     expect(isFormItemType('image')).toBe(false)
     expect(isFormItemType('file')).toBe(false)
     expect(isFormItemType('nope')).toBe(false)
+  })
+})
+
+const BASE = {
+  collectionIds: [],
+  favorite: false,
+  pinned: false,
+  createdAt: '2026-12-14T10:00:00.000Z',
+  updatedAt: '2026-12-14T10:00:00.000Z',
+}
+
+const snippet: Item = {
+  ...BASE,
+  id: 'debounce',
+  type: 'snippet',
+  title: 'Debounce',
+  description: 'Waits for a pause.',
+  language: 'typescript',
+  content: 'const x = 1  \n',
+  tags: ['react', 'hooks'],
+}
+
+describe('itemFormValues', () => {
+  it('fills the form with what the item holds', () => {
+    expect(itemFormValues(snippet)).toEqual({
+      type: 'snippet',
+      title: 'Debounce',
+      description: 'Waits for a pause.',
+      language: 'typescript',
+      content: 'const x = 1  \n',
+      url: '',
+      tags: 'react, hooks',
+    })
+  })
+
+  it('gives an image only the fields it has, and plain text', () => {
+    const image: Item = {
+      ...BASE,
+      id: 'logo',
+      type: 'image',
+      title: 'Logo',
+      fileName: 'logo.png',
+      tags: [],
+    }
+
+    expect(itemFormValues(image)).toMatchObject({
+      type: 'image',
+      description: '',
+      language: 'text',
+      content: '',
+      tags: '',
+    })
+  })
+})
+
+describe('changedFields', () => {
+  const initial = itemFormValues(snippet)
+
+  it('finds nothing in an untouched form', () => {
+    expect(changedFields(initial, initial)).toEqual([])
+  })
+
+  it('ignores spaces around a title, a description and the tags', () => {
+    const values = {
+      ...initial,
+      title: '  Debounce ',
+      description: 'Waits for a pause. ',
+      tags: ' react,hooks, ',
+    }
+
+    expect(changedFields(initial, values)).toEqual([])
+  })
+
+  it('counts spaces in the content, where they can matter', () => {
+    expect(
+      changedFields(initial, { ...initial, content: 'const x = 1\n' }),
+    ).toEqual(['content'])
+  })
+
+  it('counts a tag that only changed case, or moved', () => {
+    expect(
+      changedFields(initial, { ...initial, tags: 'React, hooks' }),
+    ).toEqual(['tags'])
+    expect(
+      changedFields(initial, { ...initial, tags: 'hooks, react' }),
+    ).toEqual(['tags'])
+  })
+
+  it('looks only at the fields of the type', () => {
+    const image = { ...initial, type: 'image' as const, content: 'x' }
+    expect(changedFields({ ...initial, type: 'image' }, image)).toEqual([])
+  })
+})
+
+describe('checkItemEdit', () => {
+  const initial = itemFormValues(snippet)
+
+  it('sends only what changed', () => {
+    expect(
+      checkItemEdit(initial, { ...initial, title: ' Debounce hook ' }),
+    ).toEqual({ success: true, patch: { title: 'Debounce hook' } })
+  })
+
+  it('sends nothing when nothing changed', () => {
+    expect(checkItemEdit(initial, initial)).toEqual({
+      success: true,
+      patch: {},
+    })
+  })
+
+  it('sends an empty description and an empty tag list to clear them', () => {
+    expect(
+      checkItemEdit(initial, { ...initial, description: ' ', tags: '' }),
+    ).toEqual({ success: true, patch: { description: '', tags: [] } })
+  })
+
+  it('checks a changed field', () => {
+    expect(checkItemEdit(initial, { ...initial, title: '' })).toEqual({
+      success: false,
+      errors: { title: 'A title is required.' },
+    })
+  })
+
+  it('lets an old fault in a field that was not touched stand', () => {
+    const link: Item = {
+      ...BASE,
+      id: 'old',
+      type: 'url',
+      title: 'Old link',
+      url: 'javascript:alert(1)',
+      tags: [],
+    }
+    const values = itemFormValues(link)
+
+    expect(checkItemEdit(values, { ...values, title: 'New' })).toEqual({
+      success: true,
+      patch: { title: 'New' },
+    })
+  })
+
+  it('adds https:// to a changed address', () => {
+    const link: Item = {
+      ...BASE,
+      id: 'docs',
+      type: 'url',
+      title: 'Docs',
+      url: 'https://a.dev',
+      tags: [],
+    }
+    const values = itemFormValues(link)
+
+    expect(checkItemEdit(values, { ...values, url: 'b.dev' })).toEqual({
+      success: true,
+      patch: { url: 'https://b.dev' },
+    })
   })
 })

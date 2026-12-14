@@ -53,6 +53,15 @@ Reading a file and writing it back unchanged must give the same bytes. Otherwise
 - Short lists stay on one line: `tags: [react, hooks]`
 - Line endings are always LF. CRLF is changed when a file is read. Otherwise the opening `---` isn't recognised, the whole file counts as body, and the item doesn't load
 
+**A save keeps what the app doesn't know.** Code: `keptParts` and `writeItem` in `src/lib/vault/writer.ts`. Tests: `mutations.test.ts` § what a save keeps.
+
+- A key the app doesn't write, such as `source: book`, stays. It goes after the known keys, in the order the file had it
+- Its value is kept, not its formatting: a comment in the YAML is lost, and a list is written on one line
+- The text below the `---` of a link or an image stays. Those types have no content, so the body is the user's own
+- An emptied description removes the key, instead of leaving `description: ""`
+
+Before phase 20b an edit or a Favorite dropped both. Checked on 2026-12-14 with a link that had `source: book` and "My own text" below it.
+
 The library is `yaml`, not `gray-matter`. The last release of `gray-matter` is from April 2021, and it adds little to the code in this file.
 
 ## Serving assets
@@ -94,6 +103,18 @@ It uses `useLayoutEffect`, because the listener must be gone before a link in th
 **`useSearchParams` falls behind the address while an action runs.** React holds back every later transition until the action has finished, and Next.js changes the search parameters in one. With a request slowed down to 2 seconds, the drawer opened 2.3 seconds after the click, during a commit and during a sync. Closing it during a save waited too.
 
 So `useItemParam` reads the address itself, with `useSyncExternalStore`, whose updates aren't transitions. `useSearchParams` gives only the value for the server's HTML. `pushState` and `replaceState` send no event, so `openItem` and the closing call the listeners. The item counts only when `usePathname` matches the address: Back during a sync changes the address at once and the page seconds later, and the drawer would open over the wrong page. Measured on 2026-12-14: the drawer opens in about 25 ms during a commit and a sync, closing takes only its animation, and the scroll position, the focus and Back stay right when the save finishes after the drawer has closed.
+
+## Back with unsaved changes
+
+Code: `src/hooks/useBackGuard.ts`, used by `ItemDrawer.tsx` while the edit form has changes.
+
+**Back can't be stopped.** When `popstate` fires, the browser has already moved to the entry before. So the hook puts the item's entry back with `pushState`, and then asks. Discard lets the next Back through and goes back once more, so one Back press still leaves the page.
+
+**It must run before Next.js.** Next.js listens for `popstate` on `window` and would show the page before. On `window` itself the listeners run in the order they were added, and `capture` doesn't change that: measured in Chrome 159 on 2026-12-14. So `useBackGuard.ts` adds its listener when the file loads, and `DashboardShell.tsx` imports it, which happens on every page before Next.js adds its own after hydration. The listener stops the event, so neither Next.js nor `useItemParam` hears of it. Next.js 16.5.1: `node_modules/next/dist/client/components/app-router.js`, `onPopState`.
+
+**The state that goes back must be the entry's own.** Next.js keeps its data in `history.state` and reloads the page on an entry without `__NA`. Its patched `pushState` passes a state with `__NA` straight through, without telling the router. The hook copies the state after every render, as a refresh writes new data into it.
+
+Back that leaves the app for another site fires no `popstate`. There `beforeunload` asks, through `useLeaveWarning`.
 
 ## Dependencies
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -55,7 +55,7 @@ Answered on 2026-12-14, before the specs were written:
 
 - Edit in the drawer or full screen? **In the drawer**
 
-Defaults stand unless changed at load:
+Defaults confirmed at load on 2026-12-14:
 
 - Fix the lost frontmatter and link text here, or in a separate fix? **Here**. Edit makes every item easy to save, so more files would be hit
 - Show both versions side by side when the item changed elsewhere? **No**. A merge editor is under Deferred in `todo.md`; the last committed version is in Git
@@ -86,5 +86,17 @@ Defaults stand unless changed at load:
   - Edit a file in another program while the form is open, then save. Try both buttons. Do the same with a file that gets deleted, and one that gets into a conflict
   - Edit and favorite a link with a hand-written key and text below it
   - Leave in each way with and without changes: button, Escape, click outside, Cancel, Back, reload
-  - Make a save fail with a held `.git/index.lock`: the text is still there
+  - Make a save fail, for example with a read-only folder: the text is still there. A held `.git/index.lock` no longer makes a save fail (Fix Git Lock)
   - Keyboard only, 1280px and 375px, light and dark, no console errors. `npm run check` passes
+
+**Deviations recorded during implementation:**
+
+- Back guard: a `popstate` listener added when `useBackGuard.ts` loads, imported by `DashboardShell`. A capture listener didn't work: on `window` listeners run in the order added (code-notes.md § Back with unsaved changes)
+- Save checks only the changed fields, so an old fault elsewhere, such as a `javascript:` link, doesn't block an edit
+- Save anyway sends only the edited fields, so a change made elsewhere to another field stays
+- Keep editing hides the notice. The next Save is refused again until Save anyway or a fresh Edit
+- `ITEM_CHANGED_MESSAGE` moved to `src/lib/messages.ts`, so the drawer can show it
+- Unknown keys keep their value, not their YAML formatting or comments. The text below a link gets the usual blank line after `---`
+- A read-only folder doesn't make a save fail, as the file is rewritten in place. The failure was tested with a read-only file
+- The text below an image is kept as well as the text below a link, as an image has no content either
+- Left as is: Edit pressed while a Favorite or Pin is still saving keeps the old hash, so Save says the item changed elsewhere. Save anyway works

@@ -193,6 +193,7 @@ const NewItemDialog = ({ initialType, open, onClose, returnFocus }: Props) => {
       </Dialog>
 
       <DiscardDialog
+        title="Discard this item?"
         open={isDiscardOpen}
         onOpenChange={setIsDiscardOpen}
         onDiscard={onClose}

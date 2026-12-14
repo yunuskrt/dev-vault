@@ -314,6 +314,153 @@ describe('updateItem', () => {
   })
 })
 
+describe('what a save keeps', () => {
+  const filePath = async (root: string, id: string): Promise<string> => {
+    const vault = await readVault(root)
+    return path.join(root, vault.itemPaths.get(id) ?? '')
+  }
+
+  const revision = async (root: string, id: string): Promise<string> =>
+    (await readVault(root)).itemRevisions.get(id) ?? ''
+
+  // A link with a key and text the app doesn't know, as a user writes them
+  const handWrittenLink = async (root: string): Promise<string> => {
+    const { data } = await createItem({
+      type: 'url',
+      title: 'Bridge docs',
+      url: 'https://docs.docker.com/network/',
+      tags: [],
+    })
+    const file = await filePath(root, data.id)
+    const text = await fs.readFile(file, 'utf8')
+    await fs.writeFile(
+      file,
+      text.replace(/\n---\n/, '\nsource: book\n---\n') + 'My own text\n',
+    )
+    return data.id
+  }
+
+  it('refuses a save when the file changed after the form opened', async () => {
+    const root = await makeVault()
+    const { data } = await createItem(note('Docker networking'))
+    const opened = await revision(root, data.id)
+
+    const file = await filePath(root, data.id)
+    const changed = (await fs.readFile(file, 'utf8')) + 'Added elsewhere.\n'
+    await fs.writeFile(file, changed)
+
+    const error = await updateItem(data.id, { title: 'Docker DNS' }, opened)
+      .then(() => null)
+      .catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(VaultError)
+    expect((error as VaultError).code).toBe('ITEM_CHANGED')
+    expect(await fs.readFile(file, 'utf8')).toBe(changed)
+  })
+
+  it('saves anyway without a revision, and with one that still matches', async () => {
+    const root = await makeVault()
+    const { data } = await createItem(note('Docker networking'))
+
+    const first = await updateItem(
+      data.id,
+      { description: 'One' },
+      await revision(root, data.id),
+    )
+    expect(first.data.description).toBe('One')
+
+    const file = await filePath(root, data.id)
+    await fs.appendFile(file, 'Added elsewhere.\n')
+
+    const second = await updateItem(data.id, { description: 'Two' })
+    expect(second.data.description).toBe('Two')
+  })
+
+  it('keeps unknown keys after the known ones on an edit', async () => {
+    const root = await makeVault()
+    const id = await handWrittenLink(root)
+
+    await updateItem(id, { title: 'Docker bridge docs' })
+
+    const text = await fs.readFile(await filePath(root, id), 'utf8')
+    expect(text).toMatch(/updatedAt: .+\nsource: book\n---\n/)
+  })
+
+  it('keeps the text below a link on an edit', async () => {
+    const root = await makeVault()
+    const id = await handWrittenLink(root)
+
+    await updateItem(id, { description: 'The network guide' })
+
+    const text = await fs.readFile(await filePath(root, id), 'utf8')
+    expect(text).toMatch(/\n---\n\nMy own text\n$/)
+    expect(text).toContain('description: The network guide\n')
+  })
+
+  it('keeps unknown keys and the text below a link on a favorite', async () => {
+    const root = await makeVault()
+    const id = await handWrittenLink(root)
+
+    await setItemFlag(id, 'favorite', true)
+
+    const text = await fs.readFile(await filePath(root, id), 'utf8')
+    expect(text).toContain('favorite: true\n')
+    expect(text).toMatch(/\nsource: book\n---\n\nMy own text\n$/)
+  })
+
+  it('favorites an item changed elsewhere, as a flag has no revision', async () => {
+    const root = await makeVault()
+    const { data } = await createItem(note('Docker networking'))
+    const file = await filePath(root, data.id)
+    await fs.appendFile(file, 'Added elsewhere.\n')
+
+    await setItemFlag(data.id, 'favorite', true)
+
+    const text = await fs.readFile(file, 'utf8')
+    expect(text).toContain('favorite: true\n')
+    expect(text).toContain('Added elsewhere.\n')
+  })
+
+  it('removes the description key when it is cleared', async () => {
+    const root = await makeVault()
+    const { data } = await createItem({
+      ...note('Docker networking'),
+      description: 'How bridge networks resolve names.',
+    })
+
+    await updateItem(data.id, { description: '' })
+
+    const text = await fs.readFile(await filePath(root, data.id), 'utf8')
+    expect(text).not.toContain('description')
+  })
+
+  it('removes an empty description on a favorite', async () => {
+    const root = await makeVault()
+    const { data } = await createItem(note('Docker networking'))
+    const file = await filePath(root, data.id)
+    const text = await fs.readFile(file, 'utf8')
+    await fs.writeFile(
+      file,
+      text.replace('\ntype:', '\ndescription: ""\ntype:'),
+    )
+
+    await setItemFlag(data.id, 'favorite', true)
+
+    expect(await fs.readFile(file, 'utf8')).not.toContain('description')
+  })
+
+  it('removes the tags key when every tag is cleared', async () => {
+    const root = await makeVault()
+    const { data } = await createItem(note('Docker networking'))
+
+    const result = await updateItem(data.id, { tags: [] })
+
+    const text = await fs.readFile(await filePath(root, data.id), 'utf8')
+    expect(result.data.tags).toEqual([])
+    expect(text).not.toContain('tags')
+  })
+})
+
 describe('setItemFlag', () => {
   it('sets the value it was given rather than flipping what it read', async () => {
     // So a double click ends on the value the user asked for

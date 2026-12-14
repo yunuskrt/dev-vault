@@ -211,6 +211,51 @@ describe('writeItem', () => {
     expect(await vaultFileExists(root, 'notes/nested/deep/thing.md')).toBe(true)
   })
 
+  it('writes every key it knows over the value already in the file', async () => {
+    // A key missing from the known list would keep the old value forever
+    const full = (version: 1 | 2): Item[] => {
+      const shared = {
+        id: `item-${version}`,
+        title: `Title ${version}`,
+        description: `Description ${version}`,
+        collectionIds: [`collection-${version}`],
+        tags: [`tag-${version}`],
+        favorite: version === 1,
+        pinned: version === 1,
+        createdAt: `2026-0${version}-01T12:00:00Z`,
+        updatedAt: `2026-0${version}-02T12:00:00Z`,
+      }
+      return [
+        {
+          ...shared,
+          type: 'snippet',
+          language: `lang-${version}`,
+          content: 'x',
+        },
+        { ...shared, type: 'url', url: `https://example.com/${version}` },
+        { ...shared, type: 'image', fileName: `image-${version}.png` },
+        {
+          ...shared,
+          type: 'file',
+          fileName: `file-${version}.txt`,
+          language: `lang-${version}`,
+          content: 'x',
+        },
+      ] as Item[]
+    }
+    const root = await makeVault()
+    const [before, after] = [full(1), full(2)]
+
+    for (const [index, item] of after.entries()) {
+      const file = `items/${item.type}.md`
+      await writeItem(root, before[index], file)
+      await writeItem(root, item, file)
+
+      const raw = await fs.readFile(path.join(root, file), 'utf8')
+      expect(raw).toBe(serializeItem(item))
+    }
+  })
+
   it('serializes identically for an identical item', () => {
     // The comparison `updateItem` relies on to avoid a no-op write.
     expect(serializeItem(note())).toBe(serializeItem(note()))
