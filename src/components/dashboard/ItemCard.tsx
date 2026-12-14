@@ -1,15 +1,16 @@
 'use client'
 
-import React from 'react'
+import React, { useLayoutEffect, useRef } from 'react'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
+import { focusMain } from '@/lib/focus-main'
 import { ITEM_TYPE_META } from '@/lib/item-types'
 import type { DashboardItem } from '@/types/dashboard'
 import type { ItemView } from '@/types/items'
 import { itemHref, openItem } from '@/hooks/useItemParam'
 import CopyButton from '@/components/dashboard/CopyButton'
-import ItemMarkers from '@/components/dashboard/ItemMarkers'
+import FlagButton from '@/components/dashboard/FlagButton'
 import TypeIcon from '@/components/dashboard/TypeIcon'
 
 type Props = {
@@ -20,6 +21,16 @@ type Props = {
 const ItemCard = ({ item, view }: Props) => {
   const { color } = ITEM_TYPE_META[item.type]
   const isList = view === 'list'
+  const card = useRef<HTMLDivElement>(null)
+
+  // Removing a favorite or a pin can remove the card under the focus
+  useLayoutEffect(() => {
+    const element = card.current
+
+    return () => {
+      if (element?.contains(document.activeElement)) focusMain()
+    }
+  }, [])
 
   const accent = (
     <span
@@ -59,7 +70,14 @@ const ItemCard = ({ item, view }: Props) => {
     </div>
   )
 
-  // The link covers the card through ::after. The button sits above it
+  // The link covers the card through ::after. The buttons sit above it
+  const flagButtons = (
+    <div className="relative z-10 flex shrink-0 items-center gap-2.5">
+      <FlagButton item={item} flag="pinned" isCompact />
+      <FlagButton item={item} flag="favorite" isCompact />
+    </div>
+  )
+
   const copyButton = (
     <div className="relative z-10 flex shrink-0">
       <CopyButton text={item.copyText} label={item.title} />
@@ -69,7 +87,10 @@ const ItemCard = ({ item, view }: Props) => {
   if (isList) {
     // Fixed widths, so the columns line up from row to row
     return (
-      <Card className="relative flex-row items-center gap-3 py-3 pr-4 pl-5 transition-shadow hover:ring-ring/40">
+      <Card
+        ref={card}
+        className="relative flex-row items-center gap-3 py-3 pr-4 pl-5 transition-shadow hover:ring-ring/40"
+      >
         {accent}
         {typeIcon}
         <div className="min-w-0 flex-1">
@@ -77,14 +98,14 @@ const ItemCard = ({ item, view }: Props) => {
             <h3 className="min-w-0 shrink font-medium sm:w-56 sm:shrink-0">
               {title}
             </h3>
-            <ItemMarkers item={item} />
+            {flagButtons}
           </div>
           <p className="h-5 truncate text-xs leading-5 text-muted-foreground">
             {item.description}
           </p>
         </div>
         <div className="hidden w-44 shrink-0 lg:block">{tags}</div>
-        <span className="w-20 shrink-0 text-right text-xs text-muted-foreground">
+        <span className="hidden w-20 shrink-0 text-right text-xs text-muted-foreground sm:inline">
           {item.updatedLabel}
         </span>
         {copyButton}
@@ -93,16 +114,17 @@ const ItemCard = ({ item, view }: Props) => {
   }
 
   return (
-    <Card className="relative h-full gap-3 py-4 pr-4 pl-5 transition-shadow hover:ring-ring/40">
+    <Card
+      ref={card}
+      className="relative h-full gap-3 py-4 pr-4 pl-5 transition-shadow hover:ring-ring/40"
+    >
       {accent}
 
       <div className="flex items-start gap-3">
         {typeIcon}
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
           <h3 className="min-w-0 font-medium">{title}</h3>
-          <span className="ml-auto flex shrink-0 items-center gap-1.5">
-            <ItemMarkers item={item} />
-          </span>
+          <div className="ml-auto">{flagButtons}</div>
         </div>
       </div>
 

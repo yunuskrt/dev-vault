@@ -6,7 +6,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import type { DashboardItem } from '@/types/dashboard'
-import ItemMarkers from '@/components/dashboard/ItemMarkers'
 import TypeIcon from '@/components/dashboard/TypeIcon'
 
 type Props = {
@@ -19,12 +18,7 @@ const ItemHeader = ({ item }: Props) => {
       <div className="flex items-start gap-3">
         <TypeIcon type={item.type} chip />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <SheetTitle className="min-w-0 wrap-anywhere">
-              {item.title}
-            </SheetTitle>
-            <ItemMarkers item={item} />
-          </div>
+          <SheetTitle className="wrap-anywhere">{item.title}</SheetTitle>
           <SheetDescription className="text-xs wrap-anywhere">
             {item.typeLabel}
             {item.collections.map(({ id, name }, index) => (
