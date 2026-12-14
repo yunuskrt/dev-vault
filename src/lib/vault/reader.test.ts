@@ -328,6 +328,48 @@ describe('assetPaths', () => {
   })
 })
 
+describe('readVault over a Markdown file that was uploaded', () => {
+  let root: string
+
+  beforeAll(async () => {
+    root = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-md-asset-'))
+    await fs.mkdir(path.join(root, 'files'))
+  })
+
+  afterAll(async () => {
+    await fs.rm(root, { recursive: true, force: true })
+  })
+
+  const write = (file: string, data: Record<string, unknown>) =>
+    fs.writeFile(path.join(root, file), serializeFrontmatter(data, ''))
+
+  it('reads only its own `.md`, and still reports a `.md` without one', async () => {
+    // It looks like an item, but the file beside it says it is an asset
+    await write('files/readme.md', {
+      id: 'inner',
+      title: 'Inner',
+      type: 'file',
+      createdAt: '2026-12-15T09:00:00Z',
+      updatedAt: '2026-12-15T09:00:00Z',
+    })
+    await write('files/readme.md.md', {
+      id: 'outer',
+      title: 'Outer',
+      type: 'file',
+      fileName: 'readme.md',
+      createdAt: '2026-12-15T09:00:00Z',
+      updatedAt: '2026-12-15T09:00:00Z',
+    })
+    await fs.writeFile(path.join(root, 'files/stray.md'), '# No frontmatter')
+
+    const result = await readVault(root)
+
+    expect(result.items.map(({ id }) => id)).toEqual(['outer'])
+    expect(result.assetPaths.get('outer')).toBe('files/readme.md')
+    expect(result.errors.map(({ path }) => path)).toEqual(['files/stray.md'])
+  })
+})
+
 describe('readVault over a directory that is not a vault', () => {
   it('returns empty rather than throwing', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-empty-'))

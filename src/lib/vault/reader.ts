@@ -9,6 +9,7 @@ import {
   COLLECTIONS_DIR,
   TYPE_DIRECTORIES,
   assetPathFor,
+  isAssetDirectory,
   topLevelDirectory,
   typeForPath,
 } from '@/lib/vault/layout'
@@ -63,7 +64,13 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
   const assetPathsById = new Map<string, string>()
   const revisionsById = new Map<string, string>()
 
-  const itemFiles = files.filter((file) => typeForPath(file) !== undefined)
+  // An uploaded `readme.md` has its own `readme.md.md`, which is the item
+  const isAsset = (file: string): boolean =>
+    isAssetDirectory(topLevelDirectory(file)) && existing.has(`${file}.md`)
+
+  const itemFiles = files.filter(
+    (file) => typeForPath(file) !== undefined && !isAsset(file),
+  )
   const collectionFiles = files.filter(
     (file) => topLevelDirectory(file) === COLLECTIONS_DIR,
   )

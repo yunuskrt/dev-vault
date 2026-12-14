@@ -99,12 +99,14 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
 | --- | --- | --- |
 | `add`, `rm`, `commit` | fails | yes |
 | `status` | works | yes, when it refreshes the index. Never with `GIT_OPTIONAL_LOCKS=0` |
-| `log`, `show`, `rev-list`, `ls-files --unmerged`, `remote` | works | no |
+| `log`, `show`, `rev-list`, `ls-files --unmerged`, `check-ignore`, `remote` | works | no |
 
 `git status` is the surprising one. It never fails because of a lock, but by default it can make another command fail.
 
 - **What DevVault does:**
   - `queue.ts` runs every write to a vault one after another. A retry would only hide the problem
+  - The queue is kept on `globalThis` (`task-queue.ts`). A production build of Next.js loads route handlers and pages as two copies of the same module, so a plain variable would give an upload and a save a queue each. The timer for automatic commits is still one per copy: an upload and a save within five seconds may become one commit with the message of the first
+  - New items have a queue of their own, because two created at once would find the same id and file name free
   - Before a write it looks for a lock left by another program. Older than 30 seconds, it is probably from a crash, and the message says which file to delete
   - The conflict check before each save uses `ls-files --unmerged`, because it runs outside the queue. It never takes the lock, with or without `GIT_OPTIONAL_LOCKS=0`. `-z` keeps Git from changing names that hold quotes or line breaks
 - **Tests:** `queue.test.ts`, `conflict-guard.test.ts`, and "does not write the index, and so never takes the lock" in `conflicts.test.ts`
@@ -114,7 +116,7 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
 **A save doesn't fail because of Git.** Another program, such as an editor's Git panel, can still hold the lock. By the time DevVault stages a file it is already on disk, so a staging error is logged and the save counts as a success. Reporting it as an error made people save again, which created a second copy. Commit stages everything that changed, and reports its own errors.
 
 - A delete or a title change starts with `git rm` or `git mv`. If Git refuses, nothing has changed yet, so the error is shown. Deleting a collection removes its file before it changes the items, for the same reason
-- **Known problem:** a file hidden by the user's own ignore rules, such as `*.log`, is saved but can't be staged, and doesn't show as uncommitted. Only the server log says so. An upload of `server.log` reports success, Commit saves only `server.log.md`, and the other computer gets an item without its file. Phase 21 should refuse such an upload before it saves anything
+- **A file that Git ignores** is refused before it is uploaded, because it could never be staged. DevVault asks `git check-ignore` about the file and its `.md`, so both are safe to write. If the question itself fails, the upload goes on and the error is logged. An ignored file that is already in the vault is left alone, and so is a text item in an ignored folder: it is saved, and only the server log says that it isn't in Git
 - If the disk refuses a write halfway through deleting a collection, the collection is gone and some items still list it. Trying again says it no longer exists. Accepted: a held lock is far more likely than a full or read-only disk
 - **Tests:** "is never broken by a status read running beside it" in `write-methods.test.ts`, "while another program holds the Git lock" in `mutations.test.ts`, and the same case in the upload route's test
 

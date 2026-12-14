@@ -4,7 +4,12 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { VaultError } from '@/lib/errors'
-import { ITEM_LIMITS } from '@/lib/item-limits'
+import {
+  createItemSchema,
+  descriptionSchema,
+  firstIssue,
+  updateItemSchema,
+} from '@/lib/item-input'
 import { GitError, describeForLog } from '@/lib/git/errors'
 import { createGitService } from '@/lib/git/simple-git-service'
 import type {
@@ -12,7 +17,6 @@ import type {
   GitOperation,
   SyncOutcome,
 } from '@/lib/git/types'
-import { isWebUrl } from '@/lib/safe-url'
 import { resolveVaultPath } from '@/lib/vault/config'
 import { getItemGitState } from '@/lib/vault/git-state'
 import { openInDefaultApp } from '@/lib/vault/open-external'
@@ -38,73 +42,19 @@ export type ActionResult<T> =
   | { success: true; data: T; error?: never; code?: never }
   | { success: false; error: string; code?: ActionErrorCode; data?: never }
 
-const ITEM_TYPES = [
-  'snippet',
-  'prompt',
-  'note',
-  'command',
-  'file',
-  'image',
-  'url',
-] as const
-
-// Limits for readability, not security
-const title = z
-  .string()
-  .trim()
-  .min(1, 'A title is required.')
-  .max(ITEM_LIMITS.title)
-const description = z.string().trim().max(ITEM_LIMITS.description).optional()
-const content = z.string().max(ITEM_LIMITS.content).optional()
-
-// Only here: a link already in a vault must still load from its file
-const webUrl = z
-  .url('That is not a valid URL.')
-  .refine(isWebUrl, 'The address must start with http:// or https://.')
-
-const itemFields = {
-  description,
-  content,
-  language: z.string().trim().max(ITEM_LIMITS.language).optional(),
-  url: webUrl.optional(),
-  fileName: z.string().trim().max(255).optional(),
-  collectionIds: z.array(z.string().min(1)).max(100).optional(),
-  tags: z
-    .array(z.string().trim().min(1).max(ITEM_LIMITS.tag))
-    .max(ITEM_LIMITS.tags)
-    .optional(),
-  favorite: z.boolean().optional(),
-  pinned: z.boolean().optional(),
-}
-
-const createItemSchema = z.object({
-  type: z.enum(ITEM_TYPES),
-  title,
-  ...itemFields,
-})
-
-const updateItemSchema = z.object({
-  id: z.string().min(1),
-  // A hash from the page. Left out, the save replaces what is on disk
-  revision: z.string().min(1).max(100).optional(),
-  // No `type`: changing it would move the file and need other fields
-  title: title.optional(),
-  ...itemFields,
-})
-
 const idSchema = z.object({ id: z.string().min(1) })
 
 const flagSchema = z.object({ id: z.string().min(1), value: z.boolean() })
 
 const createCollectionSchema = z.object({
   name: z.string().trim().min(1, 'A name is required.').max(200),
-  description,
+  description: descriptionSchema,
 })
 
 const updateCollectionSchema = z.object({
   id: z.string().min(1),
   name: z.string().trim().min(1).max(200).optional(),
-  description,
+  description: descriptionSchema,
 })
 
 const commitSchema = z.object({
@@ -130,9 +80,6 @@ const resolveConflictSchema = z.object({
 })
 
 const pathSchema = z.object({ path: vaultPath })
-
-const firstIssue = (error: z.ZodError): string =>
-  error.issues[0]?.message ?? 'That input is not valid.'
 
 type Failure = { success: false; error: string; code?: ActionErrorCode }
 

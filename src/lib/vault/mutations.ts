@@ -9,8 +9,14 @@ import {
 import { describeForLog, GitError } from '@/lib/git/errors'
 import { createGitService, checkRepository } from '@/lib/git/simple-git-service'
 import type { GitService } from '@/lib/git/types'
+import { createTaskQueue } from '@/lib/task-queue'
+import { assetNames, safeAssetName, uniqueAssetName } from '@/lib/vault/assets'
 import { readVaultConfig, resolveVaultPath } from '@/lib/vault/config'
-import { assetPathFor, isVaultManagedPath } from '@/lib/vault/layout'
+import {
+  assetPathFor,
+  isVaultManagedPath,
+  TYPE_DIRECTORIES,
+} from '@/lib/vault/layout'
 import { readVault } from '@/lib/vault/reader'
 import {
   describeValidationError,
@@ -29,6 +35,7 @@ import {
   vaultFileExists,
   writeCollection,
   writeItem,
+  writeNewFile,
 } from '@/lib/vault/writer'
 import type { Collection, Item, ItemTypeId } from '@/types/vault'
 
@@ -54,12 +61,14 @@ const openVault = async (): Promise<{
   return { root, git: isRepo ? createGitService(root) : null }
 }
 
-// Reads the config first: if it is broken, nothing may be written
-const openVaultForWriting = async (): Promise<{
+type OpenVault = {
   root: string
   git: GitService | null
   autoCommit: boolean
-}> => {
+}
+
+// Reads the config first: if it is broken, nothing may be written
+const openVaultForWriting = async (): Promise<OpenVault> => {
   const vault = await openVault()
   const { autoCommit } = await readVaultConfig(vault.root)
 
@@ -152,13 +161,6 @@ const stage = async (
     // The files are already saved, and Commit stages them again
     console.error(`[devvault] staging failed: ${describeForLog(error)}`)
   }
-}
-
-// For the upload route, which writes the asset itself
-export const stageVaultPaths = async (paths: string[]): Promise<void> => {
-  if (paths.length === 0) return
-  const { git } = await openVault()
-  await stage(git, paths)
 }
 
 // Throws on every Git error except `UNTRACKED_PATH`
@@ -327,11 +329,14 @@ export type NewItemInput = {
 // `type` can't change: it would move the file and need other fields
 export type ItemPatch = Partial<Omit<NewItemInput, 'type'>>
 
+// One at a time: two at once would find the same id and name free
+const creating = createTaskQueue('create-item')
+
 // The id never changes again, even when the title does
-export const createItem = async (
+const addItem = async (
+  { root, git, autoCommit }: OpenVault,
   input: NewItemInput,
 ): Promise<MutationResult<Item>> => {
-  const { root, git, autoCommit } = await openVaultForWriting()
   const vault = await readVault(root)
 
   const ids = new Set(vault.items.map((item) => item.id))
@@ -380,6 +385,109 @@ export const createItem = async (
   if (autoCommit) scheduleAutoCommit(root, message)
 
   return { data: item, paths: [path], commit: null }
+}
+
+export const createItem = async (
+  input: NewItemInput,
+): Promise<MutationResult<Item>> => {
+  const vault = await openVaultForWriting()
+  return creating.enqueue(vault.root, () => addItem(vault, input))
+}
+
+const assertNotIgnored = async (
+  git: GitService | null,
+  paths: string[],
+): Promise<void> => {
+  if (!git) return
+
+  let ignored: string[]
+  try {
+    ignored = await git.ignoredPaths(paths)
+  } catch (error) {
+    // As with staging, a save doesn't fail because of Git
+    console.error(
+      `[devvault] could not check the ignore rules: ${describeForLog(error)}`,
+    )
+    return
+  }
+
+  if (ignored.length === 0) return
+
+  throw new VaultError(
+    'ASSET_IGNORED',
+    `Git ignores \`${ignored[0]}\`, so it would never be committed. Rename the file or change your ignore rules.`,
+  )
+}
+
+// The caller may still have to remove the file it gets the name of
+const writeAsset = async (
+  { root, git }: OpenVault,
+  directory: string,
+  name: string,
+  bytes: Uint8Array,
+): Promise<string> => {
+  const taken = await assetNames(root, directory)
+
+  for (;;) {
+    // The `.md` too: `a` would write its own over a file named `a.md`
+    const fileName = uniqueAssetName(
+      name,
+      (candidate) => taken.has(candidate) || taken.has(`${candidate}.md`),
+    )
+    const path = `${directory}/${fileName}`
+
+    await assertNotIgnored(git, [path, `${path}.md`])
+
+    if (await writeNewFile(root, path, bytes)) return fileName
+    // Another program was faster
+    taken.add(fileName)
+  }
+}
+
+export type NewAssetInput = Pick<
+  NewItemInput,
+  'title' | 'description' | 'collectionIds' | 'tags'
+> & {
+  type: 'image' | 'file'
+  // As uploaded. It is cleaned before it becomes a path
+  fileName: string
+  bytes: Uint8Array
+}
+
+// The file and the `.md` that describes it: both are saved, or neither
+export const createAssetItem = async ({
+  fileName: rawName,
+  bytes,
+  ...fields
+}: NewAssetInput): Promise<MutationResult<Item>> => {
+  const vault = await openVaultForWriting()
+
+  return creating.enqueue(vault.root, async () => {
+    const directory = TYPE_DIRECTORIES[fields.type]
+    const fileName = await writeAsset(
+      vault,
+      directory,
+      safeAssetName(rawName),
+      bytes,
+    )
+    const assetPath = `${directory}/${fileName}`
+
+    try {
+      const { data, paths, commit } = await addItem(vault, {
+        ...fields,
+        fileName,
+      })
+      await stage(vault.git, [assetPath])
+
+      return { data, paths: [assetPath, ...paths], commit }
+    } catch (error) {
+      // A failed cleanup must not hide the real error
+      await deleteFiles(vault.root, [assetPath, `${assetPath}.md`]).catch(
+        () => undefined,
+      )
+      throw error
+    }
+  })
 }
 
 // An unchanged item isn't written, so a save without edits gives no diff

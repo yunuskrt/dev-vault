@@ -10,6 +10,7 @@ import {
   COLLECTIONS_DIR,
   TYPE_DIRECTORIES,
   collectionFilePath,
+  isAssetDirectory,
   isVaultManagedPath,
   itemFilePath,
   vaultGitignore,
@@ -62,6 +63,15 @@ describe('typeForPath', () => {
     expect(typeForPath('collections/react-patterns.md')).toBeUndefined()
     expect(typeForPath('README.md')).toBeUndefined()
     expect(typeForPath('docs/notes.md')).toBeUndefined()
+  })
+})
+
+describe('isAssetDirectory', () => {
+  it('is true for the two folders that hold uploads', () => {
+    const folders = Object.values(TYPE_DIRECTORIES).filter(isAssetDirectory)
+
+    expect(folders.sort()).toEqual(['files', 'images'])
+    expect(isAssetDirectory('')).toBe(false)
   })
 })
 

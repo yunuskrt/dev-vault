@@ -56,3 +56,4 @@ Not Started
 - 20c Editors: CodeMirror for code, Write and Preview tabs for Markdown.
 - 37a Editor Settings: font size, tab size, wrapping; smart indentation.
 - 37b Editor Themes: six themes for code, the same in form and drawer.
+- 21a Upload Fixes: own uploads only, no ignored files, no lost files.

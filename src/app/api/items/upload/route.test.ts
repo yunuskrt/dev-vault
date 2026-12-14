@@ -37,6 +37,7 @@ type UploadFields = Record<string, string>
 const upload = (
   file: { name: string; body: string; type?: string } | null,
   fields: UploadFields = {},
+  headers: Record<string, string> = {},
 ): Promise<Response> => {
   const form = new FormData()
   if (file) {
@@ -51,6 +52,7 @@ const upload = (
     new Request('http://localhost/api/items/upload', {
       method: 'POST',
       body: form,
+      headers,
     }),
   )
 }
@@ -222,24 +224,25 @@ describe('POST /api/items/upload', () => {
     expect((await readVault(root)).items).toEqual([])
   })
 
-  it('removes the asset when the sidecar cannot be written', async () => {
-    // A folder in place of the `.md` file makes the second write fail
+  it('removes the asset and half a sidecar when the disk is full', async () => {
     const root = await makeVault()
-    await fs.mkdir(path.join(root, 'images/diagram.png.md'), {
-      recursive: true,
-    })
+    const writeFile = fs.writeFile
+    const spy = vi
+      .spyOn(fs, 'writeFile')
+      .mockImplementation(async (file, ...rest) => {
+        if (!String(file).endsWith('.md')) return writeFile(file, ...rest)
+        await writeFile(file, 'half')
+        throw new Error('disk full')
+      })
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const response = await upload({ name: 'diagram.png', body: 'PNG' })
-    const payload = await response.json()
+    spy.mockRestore()
+    log.mockRestore()
 
-    expect(payload.success).toBe(false)
     expect(response.status).toBe(500)
-
-    // Only the folder that was there before is left
-    expect(await fs.readdir(path.join(root, 'images'))).toEqual([
-      'diagram.png.md',
-    ])
-    expect((await readVault(root)).items).toEqual([])
+    expect((await response.json()).success).toBe(false)
+    expect(await fs.readdir(path.join(root, 'images'))).toEqual([])
   })
 
   it('keeps both files when another program holds the Git lock', async () => {
@@ -268,7 +271,7 @@ describe('POST /api/items/upload', () => {
 
     expect(response.status).toBe(400)
     expect((await response.json()).error).toContain('is not valid JSON')
-    expect(await fs.readdir(path.join(root, 'images'))).toEqual([])
+    expect(await fs.readdir(root)).not.toContain('images')
   })
 
   it('works in a vault that is not a Git repository', async () => {
@@ -290,5 +293,186 @@ describe('POST /api/items/upload', () => {
     expect(payload.success).toBe(false)
     expect(payload.error).not.toContain('/no/such/vault')
     expect(payload.error).not.toMatch(/\n\s*at /)
+  })
+
+  it('refuses a request from another website and writes nothing', async () => {
+    const root = await makeVault()
+
+    const response = await upload(
+      { name: 'a.png', body: 'PNG' },
+      {},
+      { host: 'localhost:3000', origin: 'https://evil.example' },
+    )
+
+    expect(response.status).toBe(403)
+    expect((await response.json()).error).toBe(
+      "This upload didn't come from DevVault.",
+    )
+    expect(await fs.readdir(root)).not.toContain('images')
+  })
+
+  it.each(['*.log', '*.log.md'])(
+    'refuses a file that the rule %s hides, before writing it',
+    async (rule) => {
+      const root = await makeVault()
+      await fs.writeFile(path.join(root, '.gitignore'), `${rule}\n`)
+
+      const response = await upload({
+        name: 'Server.log',
+        body: 'log',
+        type: 'text/plain',
+      })
+      const { error } = await response.json()
+
+      expect(response.status).toBe(400)
+      expect(error).toContain('Git ignores `files/server.log')
+      expect(error).toContain('never be committed')
+      expect((await readVault(root)).items).toEqual([])
+      expect(
+        await fs.readdir(path.join(root, 'files')).catch(() => []),
+      ).toEqual([])
+    },
+  )
+
+  it('goes on when Git cannot say what it ignores', async () => {
+    const root = await makeVault()
+    // Git refuses to look behind a link
+    await fs.mkdir(path.join(root, 'pictures'))
+    await fs.symlink('pictures', path.join(root, 'images'))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const response = await upload({ name: 'a.png', body: 'PNG' })
+    const logged = log.mock.calls.flat().join('\n')
+    log.mockRestore()
+
+    expect(response.status).toBe(200)
+    expect(logged).toContain('could not check the ignore rules')
+    expect(await fs.readdir(path.join(root, 'pictures'))).toContain('a.png')
+  })
+
+  it('keeps every one of six files uploaded at once under one name', async () => {
+    const root = await makeVault()
+    const bodies = ['0', '1', '2', '3', '4', '5']
+
+    const responses = await Promise.all(
+      bodies.map((body) =>
+        upload({ name: 'race.txt', body, type: 'text/plain' }),
+      ),
+    )
+    const paths = await Promise.all(
+      responses.map(async (response) => (await response.json()).data.path),
+    )
+
+    const saved = await Promise.all(
+      paths.map((file) => fs.readFile(path.join(root, file), 'utf8')),
+    )
+    expect(saved).toEqual(bodies)
+
+    // One id each too, or the reader would hide five of them
+    const { items, errors } = await readVault(root)
+    expect(errors).toEqual([])
+    expect(items).toHaveLength(6)
+  })
+
+  it('takes the next name when another program was faster', async () => {
+    const root = await makeVault()
+    await fs.mkdir(path.join(root, 'images'))
+    await fs.writeFile(path.join(root, 'images/a.png'), 'THEIRS')
+    // As if their file came right after DevVault looked at the folder
+    const spy = vi.spyOn(fs, 'readdir').mockResolvedValueOnce([])
+
+    const response = await upload({ name: 'a.png', body: 'OURS' })
+    spy.mockRestore()
+
+    expect((await response.json()).data.path).toBe('images/a-2.png')
+    expect(await fs.readFile(path.join(root, 'images/a.png'), 'utf8')).toBe(
+      'THEIRS',
+    )
+  })
+
+  it('never writes over a file that only looks like a `.md` of ours', async () => {
+    const root = await makeVault()
+
+    // Added by hand: an upload would be renamed to `a-txt.md`
+    await fs.mkdir(path.join(root, 'files'))
+    await fs.writeFile(path.join(root, 'files/a.txt.md'), 'NOTES')
+
+    const response = await upload({
+      name: 'a.txt',
+      body: 'A',
+      type: 'text/plain',
+    })
+
+    expect((await response.json()).data.path).toBe('files/a-2.txt')
+    expect(await fs.readFile(path.join(root, 'files/a.txt.md'), 'utf8')).toBe(
+      'NOTES',
+    )
+  })
+
+  it('counts a name as taken whatever its capitals are', async () => {
+    const root = await makeVault()
+    await fs.mkdir(path.join(root, 'files'))
+    await fs.writeFile(path.join(root, 'files/A.txt.md'), 'NOTES')
+
+    const response = await upload({
+      name: 'a.txt',
+      body: 'A',
+      type: 'text/plain',
+    })
+
+    expect((await response.json()).data.path).toBe('files/a-2.txt')
+    expect(await fs.readFile(path.join(root, 'files/A.txt.md'), 'utf8')).toBe(
+      'NOTES',
+    )
+  })
+
+  it('loads an uploaded Markdown file as a file, whatever is in it', async () => {
+    const root = await makeVault()
+    const body = '---\nid: other\ntitle: Other\ntype: file\n---\n# Hello'
+
+    await upload({ name: 'readme.md', body, type: 'text/markdown' })
+
+    const { items, errors, assetPaths } = await readVault(root)
+    expect(errors).toEqual([])
+    expect(items.map(({ title }) => title)).toEqual(['readme.md'])
+    expect(assetPaths.get(items[0].id)).toBe('files/readme.md')
+  })
+
+  it.each([
+    [{ title: 'x'.repeat(201) }, 'The title can be at most 200 characters.'],
+    [
+      { description: 'x'.repeat(2_001) },
+      'The description can be at most 2,000 characters.',
+    ],
+    [{ tags: 'x'.repeat(51) }, 'A tag can be at most 50 characters.'],
+    [
+      { tags: Array.from({ length: 51 }, (_, i) => `t${i}`).join(',') },
+      'Use at most 50 tags.',
+    ],
+  ])('refuses what the form refuses, case %#', async (fields, message) => {
+    const root = await makeVault()
+
+    const response = await upload({ name: 'a.png', body: 'PNG' }, fields)
+
+    expect(response.status).toBe(400)
+    expect((await response.json()).error).toBe(message)
+    expect(await fs.readdir(root)).not.toContain('images')
+  })
+
+  it('cleans the tags as the form does', async () => {
+    const root = await makeVault()
+
+    await upload({ name: 'a.png', body: 'PNG' }, { tags: '#React, react, , b' })
+
+    expect((await readVault(root)).items[0].tags).toEqual(['React', 'b'])
+  })
+
+  it('cuts a title that comes from a long file name', async () => {
+    const root = await makeVault()
+
+    // The emoji is two units long, and the limit falls in its middle
+    await upload({ name: `${'x'.repeat(199)}😀.png`, body: 'PNG' })
+
+    expect((await readVault(root)).items[0].title).toBe('x'.repeat(199))
   })
 })

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises'
 
 import { resolveInVault } from '@/lib/filesystem/paths'
 import {
+  ensureDir,
   readTextFile,
   removeFile,
   writeTextFile,
@@ -171,6 +172,25 @@ export const writeCollection = async (
 ): Promise<string> => {
   await writeTextFile(root, path, serializeCollection(collection))
   return path
+}
+
+// False when the name is already taken, and then nothing is written
+export const writeNewFile = async (
+  root: string,
+  path: string,
+  bytes: Uint8Array,
+): Promise<boolean> => {
+  await ensureDir(root, directoryOf(path))
+
+  try {
+    await fs.writeFile(resolveInVault(root, path), bytes, { flag: 'wx' })
+    return true
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false
+    // A full disk can leave half of it, and a failed cleanup hides nothing
+    await removeFile(root, path).catch(() => undefined)
+    throw error
+  }
 }
 
 export const vaultFileExists = async (

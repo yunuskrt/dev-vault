@@ -86,6 +86,19 @@ afterEach(async () => {
 })
 
 describe('createItem', () => {
+  it('gives items created at the same moment their own id and file', async () => {
+    const root = await makeVault()
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => createItem(note('Docker'))),
+    )
+
+    expect(new Set(results.map(({ data }) => data.id)).size).toBe(5)
+    const { items, errors } = await readVault(root)
+    expect(errors).toEqual([])
+    expect(items).toHaveLength(5)
+  })
+
   it('writes each of the seven types where readVault finds it again', async () => {
     const root = await makeVault()
 

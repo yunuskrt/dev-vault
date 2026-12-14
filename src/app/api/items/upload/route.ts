@@ -1,16 +1,10 @@
-import fs from 'node:fs/promises'
-
 import { VaultError } from '@/lib/errors'
-import { resolveInVault } from '@/lib/filesystem/paths'
-import { GitError } from '@/lib/git/errors'
-import { safeAssetName, uniqueAssetName } from '@/lib/vault/assets'
-import { resolveVaultPath } from '@/lib/vault/config'
-import { TYPE_DIRECTORIES } from '@/lib/vault/layout'
-import { createItem, stageVaultPaths } from '@/lib/vault/mutations'
-import { deleteFiles } from '@/lib/vault/writer'
-import type { ItemTypeId } from '@/types/vault'
-
-// The asset is removed again if its `.md` file can't be written
+import { describeForLog, GitError } from '@/lib/git/errors'
+import { parseTags } from '@/lib/item-form'
+import { firstIssue, uploadSchema } from '@/lib/item-input'
+import { ITEM_LIMITS } from '@/lib/item-limits'
+import { isSameOrigin } from '@/lib/same-origin'
+import { createAssetItem } from '@/lib/vault/mutations'
 
 const MAX_BYTES = 25 * 1024 * 1024
 
@@ -22,17 +16,24 @@ const field = (form: FormData, name: string): string | undefined => {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
 }
 
-const list = (form: FormData, name: string): string[] | undefined => {
-  const raw = field(form, name)
-  return raw
-    ? raw
-        .split(',')
-        .map((entry) => entry.trim())
-        .filter(Boolean)
-    : undefined
-}
+const list = (form: FormData, name: string): string[] | undefined =>
+  field(form, name)
+    ?.split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+
+// Cut, not refused: the user never typed it
+const titleFromName = (name: string): string =>
+  name
+    .slice(0, ITEM_LIMITS.title)
+    // The first half of an emoji that was cut in two
+    .replace(/[\uD800-\uDBFF]$/, '')
 
 export const POST = async (request: Request): Promise<Response> => {
+  if (!isSameOrigin(request)) {
+    return jsonError("This upload didn't come from DevVault.", 403)
+  }
+
   let form: FormData
   try {
     form = await request.formData()
@@ -49,66 +50,41 @@ export const POST = async (request: Request): Promise<Response> => {
     return jsonError('That file is larger than the 25MB limit.', 413)
   }
 
+  const fields = uploadSchema.safeParse({
+    title: field(form, 'title') ?? titleFromName(upload.name),
+    description: field(form, 'description'),
+    tags: parseTags(field(form, 'tags') ?? ''),
+    collectionIds: list(form, 'collectionIds'),
+  })
+  if (!fields.success) return jsonError(firstIssue(fields.error), 400)
+
   // A pasted or dropped image goes to `images/` without being told to
   const requested = field(form, 'type')
-  const type: ItemTypeId =
+  const type =
     requested === 'image' || requested === 'file'
       ? requested
       : upload.type.startsWith('image/')
         ? 'image'
         : 'file'
 
-  let unclaimedAsset: string | undefined
-
   try {
-    const root = await resolveVaultPath()
-    const directory = TYPE_DIRECTORIES[type]
-
-    const existing = await fs
-      .readdir(resolveInVault(root, directory))
-      .catch(() => [] as string[])
-    const taken = new Set(existing)
-
-    const fileName = uniqueAssetName(safeAssetName(upload.name), (candidate) =>
-      taken.has(candidate),
-    )
-
-    const assetPath = `${directory}/${fileName}`
-    unclaimedAsset = assetPath
-
-    const bytes = Buffer.from(await upload.arrayBuffer())
-    await fs.mkdir(resolveInVault(root, directory), { recursive: true })
-    await fs.writeFile(resolveInVault(root, assetPath), bytes)
-
-    const { data } = await createItem({
+    const { data, paths } = await createAssetItem({
+      ...fields.data,
       type,
-      title: field(form, 'title') ?? upload.name,
-      description: field(form, 'description'),
-      collectionIds: list(form, 'collectionIds'),
-      tags: list(form, 'tags'),
-      fileName,
+      fileName: upload.name,
+      bytes: new Uint8Array(await upload.arrayBuffer()),
     })
-    unclaimedAsset = undefined
-
-    // The sidecar was staged by `createItem`; the asset it describes was not.
-    await stageVaultPaths([assetPath])
 
     return Response.json({
       success: true,
-      data: { item: data, path: assetPath },
+      data: { item: data, path: paths[0] },
     })
   } catch (error) {
-    if (unclaimedAsset) {
-      const root = await resolveVaultPath().catch(() => null)
-      // A failed cleanup must not hide the real error
-      if (root) await deleteFiles(root, [unclaimedAsset]).catch(() => undefined)
-    }
-
     if (error instanceof VaultError || error instanceof GitError) {
       return jsonError(error.message, 400)
     }
 
-    console.error('[devvault] upload failed')
+    console.error(`[devvault] upload failed: ${describeForLog(error)}`)
     return jsonError('The upload could not be saved to your vault.', 500)
   }
 }

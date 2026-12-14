@@ -4,31 +4,16 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { GitError } from '@/lib/git/errors'
+import { createTaskQueue } from '@/lib/task-queue'
 
 // Git fails instead of waiting for its lock, so writes run one by one
 
-const tails = new Map<string, Promise<unknown>>()
+const queue = createTaskQueue('git')
 
-// Runs after every earlier task. A failure goes only to its own caller
-export const enqueueGitWrite = <T>(
-  root: string,
-  task: () => Promise<T>,
-): Promise<T> => {
-  const previous = tails.get(root) ?? Promise.resolve()
-  const next = previous.then(task, task)
-
-  tails.set(
-    root,
-    next.catch(() => undefined),
-  )
-
-  return next
-}
+export const enqueueGitWrite = queue.enqueue
 
 // For tests
-export const resetGitQueue = (): void => {
-  tails.clear()
-}
+export const resetGitQueue = queue.clear
 
 // A live Git command holds the lock for milliseconds
 const STALE_LOCK_MS = 30_000
