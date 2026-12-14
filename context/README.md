@@ -17,6 +17,8 @@ Read on demand:
 - `docs/` - Reference documents:
   - `workflow-guide.md` - How the spec-driven workflow works and what changed to set it up
   - `git-vault-architecture.md` - Design of the vault format and the Git layer
+  - `git-vault-notes.md` - Measured Git behaviour the code relies on
+  - `code-notes.md` - Other findings the code relies on: Next.js, Radix, paths, slugs
   - `feature-history.md` - Full history entries for phases 01-14
   - `*-manual-testing.md` - Guides written by `/feature manual`
 - `research/` - Prompt files for `/research`, which writes its results to `docs/`

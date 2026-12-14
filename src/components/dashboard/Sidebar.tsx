@@ -3,7 +3,7 @@
 import React from 'react'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
-import SidebarContent from './SidebarContent'
+import SidebarContent from '@/components/dashboard/SidebarContent'
 import type { GitPanelState, SidebarNav, VaultAlerts } from '@/types/dashboard'
 
 type Props = {

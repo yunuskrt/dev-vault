@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { seedVault } from '../../scripts/seed-vault'
+import { seedVault } from '@scripts/seed-vault'
 import {
   getAllCollections,
   getCollectionById,

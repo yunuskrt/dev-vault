@@ -2,8 +2,8 @@ import React from 'react'
 import { CARD_GRID_CLASS } from '@/lib/ui-classes'
 import type { DashboardItem } from '@/types/dashboard'
 import type { ItemView } from '@/types/items'
-import ItemCard from './ItemCard'
-import EmptyState from './EmptyState'
+import ItemCard from '@/components/dashboard/ItemCard'
+import EmptyState from '@/components/dashboard/EmptyState'
 
 type Props = {
   items: DashboardItem[]

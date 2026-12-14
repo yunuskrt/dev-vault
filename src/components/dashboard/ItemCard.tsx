@@ -5,8 +5,8 @@ import { Card } from '@/components/ui/card'
 import { ITEM_TYPE_META } from '@/lib/item-types'
 import type { DashboardItem } from '@/types/dashboard'
 import type { ItemView } from '@/types/items'
-import CopyButton from './CopyButton'
-import TypeIcon from './TypeIcon'
+import CopyButton from '@/components/dashboard/CopyButton'
+import TypeIcon from '@/components/dashboard/TypeIcon'
 
 type Props = {
   item: DashboardItem

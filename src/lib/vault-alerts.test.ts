@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { seedVault } from '../../scripts/seed-vault'
+import { seedVault } from '@scripts/seed-vault'
 import { resetGitCaches } from '@/lib/git/simple-git-service'
 import { loadVaultAlerts } from '@/lib/vault-alerts'
 

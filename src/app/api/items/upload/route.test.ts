@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { resetGitCaches } from '@/lib/git/simple-git-service'
 import { readVault } from '@/lib/vault/reader'
-import { POST } from './route'
+import { POST } from '@/app/api/items/upload/route'
 
 /*
  * The upload endpoint, end to end against a real vault.

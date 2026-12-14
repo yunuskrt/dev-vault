@@ -6,6 +6,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, 'src'),
+      '@scripts': path.resolve(import.meta.dirname, 'scripts'),
       /**
        * `server-only` resolves to a module that throws on import unless the
        * `react-server` condition is set — that is exactly how it stops a client

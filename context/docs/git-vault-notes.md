@@ -2,6 +2,10 @@
 
 Measured behaviour of Git and `simple-git` that the code relies on. Comments in the code point here instead of repeating it.
 
+The design of the vault and the Git layer is in `git-vault-architecture.md`. Where the two disagree, this file is right: it was measured later, against real repositories.
+
+Every section except Environment was first measured on Git 2.39.3 and checked again on Git 2.54.0 on 2026-12-14. All of it still holds. The two points marked **2.54.0** were first seen then.
+
 ## Environment
 
 Checked with `simple-git` 4.3.0 on 2026-12-14. Code: `src/lib/git/simple-git-service.ts`. Test: `src/lib/git/environment.test.ts`.
@@ -29,3 +33,114 @@ They are set on our own process, not passed through `.env()` or `-c core.editor`
 **Also dropped:** `GIT_CONFIG_COUNT` with its numbered `GIT_CONFIG_KEY_0` and `GIT_CONFIG_VALUE_0`. They can set any Git option, and `allowEnvironment` takes exact names only. A user who needs such a setting puts it in their Git config file.
 
 **Config settings.** `allowConfig` names `merge.autoStash`, the one setting passed with `-c`. Version 4 prints a warning for a setting that isn't listed, and the next major version blocks it.
+
+## Conflict sides
+
+A conflicted file has two versions in Git's index: stage 2 (`--ours`) and stage 3 (`--theirs`). Which one is the user's own work depends on what Git was doing:
+
+| State | Marker in `.git/` | Stage 2 | Stage 3 | Mine |
+| --- | --- | --- | --- | --- |
+| `git merge` | `MERGE_HEAD` | mine | incoming | 2 |
+| `git cherry-pick` | `CHERRY_PICK_HEAD` | mine | picked commit | 2 |
+| `git revert` | `REVERT_HEAD` | mine | the version before the reverted commit | 2 |
+| `git pull --rebase` | `rebase-merge/` | other computer | mine | 3 |
+| Autostash could not be restored | none | other computer | mine | 3 |
+
+**Stage 2 is always the HEAD side.** A merge, cherry-pick or revert applies something on top of our branch, so HEAD is ours. A rebase checks out the remote's commits and replays ours on top, so HEAD is theirs.
+
+The last row is the trap. Nothing is in progress and there is no marker, but the sides are swapped as in a rebase. A rule that only asks "is this a rebase?" would delete the user's uncommitted work when they press Keep mine.
+
+- **What DevVault does:** `conflict-sides.ts` turns "mine" and "theirs" into a stage, and treats "no operation" like a rebase. The rest of the code says "mine" or "theirs", never "ours"
+- **Corrects** `git-vault-architecture.md` § 5.7, which uses `--ours` for the local version
+- **Tests:** `conflict-sides.test.ts` holds the table. `conflicts.test.ts` repeats the rebase, merge and autostash rows on real repositories. Don't change either by reasoning: measure with `git show :2:<file>` and `git show :3:<file>`
+
+## Autostash
+
+`--autostash` puts uncommitted edits aside, pulls, then restores them. If the same file changed on both sides, the restore conflicts. Git then:
+
+- prints "Applying autostash resulted in conflicts" and **exits 0**
+- leaves the file in conflict, with no operation in progress
+- keeps the stash, the only clean copy of the user's edit
+- refuses the next pull: "Pulling is not possible because you have unmerged files"
+
+The same happens on a fast-forward and on a rebase. A fast-forward doesn't read `--autostash`: without `-c merge.autoStash=true` Git refuses with "Your local changes to the following files would be overwritten by merge".
+
+- **What DevVault does:** Sync reads the status after every pull, even a successful one, and reports a conflict instead of success. It doesn't push in that case. Abort isn't offered, because the only thing to undo would be the user's own edit
+- **Tests:** `sync.test.ts`, "reports a conflict when the rebase succeeds but the autostash cannot reapply" and the fast-forward one after it. `conflicts.test.ts`, "reports nothing-to-continue after an autostash restore"
+
+## Operation in progress
+
+A paused rebase leaves a folder: `rebase-merge/`, or `rebase-apply/` with the older backend and `git am`. A merge, cherry-pick or revert leaves `MERGE_HEAD`, `CHERRY_PICK_HEAD` or `REVERT_HEAD`.
+
+`REBASE_HEAD` is not a marker. It names the commit being replayed. **2.54.0:** it stays behind after a conflicted rebase is finished, so reading it would show "Rebase paused" forever. Abort removes it.
+
+In a worktree or submodule `.git` is a file that says `gitdir: <path>`, and the markers are in that folder.
+
+- **What DevVault does:** `repo-state.ts` looks for the folders and the three `_HEAD` files, and follows `gitdir:`. It reads files instead of starting Git, because it runs on every page
+- **Corrects** `git-vault-architecture.md` § 9, point 7, which suggests `REBASE_HEAD`
+- **Tests:** `repo-state.test.ts`
+
+## Index lock
+
+Git holds `.git/index.lock` while it changes the index. A second command that needs it fails at once with "Unable to create '.git/index.lock': File exists". It doesn't wait.
+
+| Command | With a lock held by someone else | Takes the lock itself |
+| --- | --- | --- |
+| `add`, `rm`, `commit` | fails | yes |
+| `status` | works | yes, when it refreshes the index |
+| `log`, `show`, `rev-list`, `ls-files --unmerged`, `remote` | works | no |
+
+`git status` is the surprising one. It never fails because of a lock, but it can make another command fail.
+
+- **What DevVault does:**
+  - `queue.ts` runs every write to a vault one after another. A retry would only hide the problem
+  - Before a write it looks for a lock left by another program. Older than 30 seconds, it is probably from a crash, and the message says which file to delete
+  - The conflict check before each save uses `ls-files --unmerged`, because it runs outside the queue
+- **Tests:** `queue.test.ts`, `conflict-guard.test.ts`, and "does not write the index, and so never takes the lock" in `conflicts.test.ts`
+
+**Known problem, found on 2026-12-14:** the status read for the sidebar also runs outside the queue. When a page loads at the same moment as a save, the save can report "Another Git operation is in progress". By then the file is already written and only staging failed, so saving a new item again makes a second copy. With 3 reads beside every 3 writes, 98 of 450 writes failed. With no reads, or with `GIT_OPTIONAL_LOCKS=0`, none did. That variable stops `status` from taking the lock, and would have to be set and added to `ALLOWED_ENVIRONMENT`. Not fixed yet: `context/fixes/status-read-lock.md`.
+
+## Staging and renames
+
+- **`git add -A` is never used.** The vault is the user's repository and may hold other files. DevVault stages only the paths it manages
+- **A path that `git rm` removed can't be added.** It is in neither the folder nor the index, so `git add` fails with "pathspec did not match any files" and stages nothing. The same goes for the old path after `git mv`. A file deleted by hand is different: there `git add` records the deletion
+- **`git rm` is all or nothing.** One untracked path makes it refuse the whole list. An image and its `.md` file can be such a pair, so DevVault removes one path at a time
+- **`git rm` and `git mv` fail on an untracked file,** each with its own message. That is normal for an item that was never committed. The code is `UNTRACKED_PATH`, and the file is deleted or renamed without Git
+- **A rename is in its own list.** `simple-git` reports it in `renamed`, and in none of `staged`, `created` or `deleted`. Changing a title renames the file, so this is common
+- **`simple-git` doesn't throw on an empty commit.** The result says that nothing was committed, so the code has to look
+- **Tests:** `write-methods.test.ts`, and in `mutations.test.ts` "commits a rename" and "stages the tracked half of a mixed batch"
+
+## Sync counts
+
+The number of commits to push is normally "ours minus `origin/<branch>`". On the first push of a branch `origin/<branch>` doesn't exist, and Git fails with "bad revision".
+
+- **What DevVault does:** it then counts the commits that are in none of the remote's branches (`--not --remotes=origin`). Counting the whole branch once reported "Pushed 12 commits" for one new note. For an empty remote the whole history is the right answer
+- **Test:** `sync.test.ts`, "counts only what the remote lacks when pushing a new branch"
+
+## Reading errors
+
+`simple-git` passes on Git's text and no error code, so `errors.ts` matches the text. Anything it doesn't know gets a general message, never Git's own text.
+
+The order of the patterns matters:
+
+- **Login before network.** Over HTTPS a rejected login can print "unable to access" as well, which is also what a dead network prints. Matched the other way round, the user would check their network when the problem is their token
+- **"Could not read from remote repository" is in no pattern.** Over SSH, Git prints it for a rejected key and for a dead host
+- **"Not a git repository" before "untracked file".** If a message holds both, the missing repository is the real problem
+
+Git can print a login from the remote's address. **2.54.0:** it now removes it from most messages, but not from all. With a token used as the username it still prints `could not read Password for 'http://<token>@host'`.
+
+- **What DevVault does:** `redactCredentials` removes everything before the `@` in an address with `://`, even a harmless `ssh://git@`, because a token can't be told apart from a name. The short form `git@host:path` holds no secret and stays as it is
+- **Tests:** `errors.test.ts`, and "never lets a credential in the remote URL reach the message" in `sync.test.ts`
+
+## Vault `.gitignore`
+
+The vault's `.gitignore` ignores everything, then allows what DevVault owns. Git never looks inside an ignored folder, so a file in it can't be allowed on its own:
+
+| Rules | `.devvault/config.json` |
+| --- | --- |
+| `/*` and `!/.devvault/config.json` | ignored |
+| `/*` and `!/.devvault/` | tracked |
+
+- **What DevVault does:** `layout.ts` allows the folder, then ignores `.devvault/cache/` again. The file is generated from the same list that decides what Commit stages, so a new item type can't be saved and then never committed
+- It has no effect on files Git already tracks
+- **Tests:** `layout.test.ts`, which asks `git check-ignore`
