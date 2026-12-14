@@ -14,7 +14,6 @@ type Props = {
   mobileOpen: boolean
   onToggle: () => void
   onMobileOpenChange: (open: boolean) => void
-  /** Both dialogs live in the shell, which renders once — see `DashboardShell`. */
   onOpenConflicts: () => void
   onOpenIssues: () => void
 }

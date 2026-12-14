@@ -6,7 +6,7 @@ import { pluralize } from '@/lib/format'
 
 type Props = {}
 
-/** Reads the vault, so it can never be a build-time snapshot. */
+// The vault can change at any time, so never render at build time
 export const dynamic = 'force-dynamic'
 
 const CollectionsPage = async ({}: Props) => {

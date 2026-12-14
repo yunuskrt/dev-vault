@@ -8,7 +8,6 @@ import EmptyState from '@/components/dashboard/EmptyState'
 type Props = {
   items: DashboardItem[]
   view: ItemView
-  /** Shown in place of the cards when there is nothing to list. */
   emptyMessage?: string
 }
 

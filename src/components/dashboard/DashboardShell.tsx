@@ -11,25 +11,13 @@ import VaultIssuesDialog from '@/components/vault/VaultIssuesDialog'
 import type { GitPanelState, SidebarNav, VaultAlerts } from '@/types/dashboard'
 
 type Props = {
-  /** Derived on the server by the root layout and threaded down to the nav. */
   nav: SidebarNav
-  /** Likewise, for the sidebar's Git sync panel. */
   git: GitPanelState
-  /** Conflicted files and files that would not load. */
   alerts: VaultAlerts
   children: React.ReactNode
 }
 
-/**
- * The shell owns both alert dialogs, not the sidebar.
- *
- * `SidebarContent` renders **twice** — once in the desktop `aside` and once in
- * the mobile `Sheet` — and the desktop copy stays in the DOM at mobile widths
- * because it is hidden with `md:block` rather than unmounted. A dialog placed
- * inside it would therefore exist twice, and opening "the" conflict dialog
- * would mount two. Here it is mounted once and both sidebars call the same
- * opener.
- */
+// The sidebar is on the page twice, so its dialogs live here, once
 const DashboardShell = ({ nav, git, alerts, children }: Props) => {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -48,8 +36,7 @@ const DashboardShell = ({ nav, git, alerts, children }: Props) => {
           onToggle={() => setCollapsed((value) => !value)}
           onMobileOpenChange={setMobileOpen}
           onOpenConflicts={() => {
-            // Closing the mobile drawer first: it is a dialog too, and leaving
-            // it open would stack two focus traps.
+            // The drawer is a dialog too, and two at once would fight for the focus
             setMobileOpen(false)
             setConflictsOpen(true)
           }}

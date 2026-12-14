@@ -10,18 +10,8 @@ import { createItem, stageVaultPaths } from '@/lib/vault/mutations'
 import { deleteFiles } from '@/lib/vault/writer'
 import type { ItemTypeId } from '@/types/vault'
 
-/**
- * Creates an `image` or `file` item from a multipart upload.
- *
- * A Route Handler rather than a Server Action because the payload is a file
- * (§6.2). It writes two things — the asset, and the sidecar `.md` that
- * describes it (§3.5) — and the interesting part is the order: the asset lands
- * first, and if creating the sidecar then fails the asset is removed again,
- * because an asset with no sidecar is invisible to the reader and would sit in
- * the vault forever with nothing referencing it.
- */
+// The asset is removed again if its `.md` file can't be written
 
-/** Large enough for a screenshot or a PDF, small enough not to bloat a repo. */
 const MAX_BYTES = 25 * 1024 * 1024
 
 const jsonError = (message: string, status: number): Response =>
@@ -59,8 +49,7 @@ export const POST = async (request: Request): Promise<Response> => {
     return jsonError('That file is larger than the 25MB limit.', 413)
   }
 
-  // `image` unless told otherwise, decided from the browser's own content type
-  // so a dropped screenshot lands in `images/` without the caller saying so.
+  // A pasted or dropped image goes to `images/` without being told to
   const requested = field(form, 'type')
   const type: ItemTypeId =
     requested === 'image' || requested === 'file'
@@ -93,8 +82,6 @@ export const POST = async (request: Request): Promise<Response> => {
 
     const { data } = await createItem({
       type,
-      // The upload's own name is the obvious default title, and the only one
-      // available when the caller sends nothing but a file.
       title: field(form, 'title') ?? upload.name,
       description: field(form, 'description'),
       collectionIds: list(form, 'collectionIds'),
@@ -113,8 +100,7 @@ export const POST = async (request: Request): Promise<Response> => {
   } catch (error) {
     if (unclaimedAsset) {
       const root = await resolveVaultPath().catch(() => null)
-      // Best effort: the upload has already failed, and a cleanup failure must
-      // not replace the real error with its own.
+      // A failed cleanup must not hide the real error
       if (root) await deleteFiles(root, [unclaimedAsset]).catch(() => undefined)
     }
 

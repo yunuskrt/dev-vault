@@ -9,7 +9,7 @@ type Props = {
   params: Promise<{ collectionId: string }>
 }
 
-/** Reads the vault, so it can never be a build-time snapshot. */
+// The vault can change at any time, so never render at build time
 export const dynamic = 'force-dynamic'
 
 const CollectionPage = async ({ params }: Props) => {

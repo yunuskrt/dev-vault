@@ -2,20 +2,11 @@ import React from 'react'
 import { FolderGit2 } from 'lucide-react'
 
 type Props = {
-  /**
-   * A `VaultError` message. These are written for a human and are safe to
-   * render — never a stack trace, a repository path or a raw stderr line.
-   */
+  // Written for users, without paths or stack traces
   message: string
 }
 
-/**
- * What the app renders instead of the dashboard when there is no vault to read.
- *
- * This replaces the whole shell rather than sitting inside it: a sidebar of
- * zeroes next to an empty grid reads as "your vault is empty", which is a very
- * different thing from "DevVault does not know where your vault is".
- */
+// Replaces the whole app: an empty sidebar looks like an empty vault
 const VaultSetup = ({ message }: Props) => {
   return (
     <main className="flex min-h-dvh items-center justify-center p-6">

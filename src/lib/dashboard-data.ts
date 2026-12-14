@@ -18,10 +18,7 @@ import type { Collection, Item, ItemTypeId } from '@/types/vault'
 const RECENT_ITEM_LIMIT = 10
 const RECENT_COLLECTION_LIMIT = 4
 
-/**
- * The two bulk mappers. They take the index once for the whole list rather than
- * per record, which is what keeps `dashboard-mappers.ts` synchronous.
- */
+// Loads the index once for the whole list, not once for each item
 const toDashboardItems = async (
   source: readonly Item[],
   now: number,
@@ -71,10 +68,7 @@ export const getRecentCollections = async (
     now,
   )
 
-/**
- * Every collection, pre-sorted with the browser's own default so the server
- * render and the client's initial state agree.
- */
+// Sorted like the browser's default, or the list jumps when the page loads
 export const getAllCollections = async (
   now: number = Date.now(),
 ): Promise<DashboardCollection[]> => {
@@ -108,10 +102,7 @@ export const getRecentItems = async (
   )
 }
 
-/**
- * A slice of the vault for `ItemBrowser`, pre-sorted with the browser's own
- * default so the server render and the client's initial state agree.
- */
+// Sorted like the browser's default, or the list jumps when the page loads
 const getBrowserItems = (
   source: readonly Item[],
   now: number,

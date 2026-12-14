@@ -10,29 +10,15 @@ import { cn } from '@/lib/utils'
 import type { GitPanelIcon } from '@/types/dashboard'
 
 type Props = {
-  /** The panel's `summary` — `4 uncommitted`. Stays the button's label. */
   label: string
-  /** The panel's full sentence, so the accessible name is not just a count. */
+  // For the accessible name
   description: string
   icon: GitPanelIcon
-  /** Tone class from the panel, so the control looks like what it replaced. */
   toneClass: string
-  /** Icon-only on the collapsed rail. */
   collapsed?: boolean
 }
 
-/**
- * Commits every pending vault change (§7.2).
- *
- * No message field, by design: the drawer screenshot sells a single **Commit
- * changes** control, and `commit-message.ts` builds the wording. That is what
- * makes this a button rather than a dialog.
- *
- * `useTransition` rather than local state because the work is a Server Action
- * whose result arrives as a re-render — `isPending` stays true until the
- * layout-scoped revalidation has actually landed, so the count cannot flicker
- * back to its old value between the toast and the refresh.
- */
+// A transition stays pending until the new count is on screen
 const CommitButton = ({
   label,
   description,
@@ -62,9 +48,7 @@ const CommitButton = ({
       type="button"
       onClick={handleCommit}
       disabled={isPending}
-      // The count alone would read as "4 uncommitted" with no hint that it does
-      // anything; the panel's sentence plus the verb makes the control's
-      // purpose audible as well as visible.
+      // The count alone doesn't say that this is a button to commit
       aria-label={`Commit changes. ${description}`}
       className={cn(
         '-mx-1 flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 transition-colors',

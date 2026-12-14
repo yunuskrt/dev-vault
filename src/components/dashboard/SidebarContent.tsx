@@ -16,23 +16,14 @@ import VaultAlertRow from '@/components/dashboard/VaultAlertRow'
 import type { GitPanelState, SidebarNav, VaultAlerts } from '@/types/dashboard'
 
 type Props = {
-  /**
-   * Derived on the server. This component must not import the nav lists
-   * itself — that would pull the vault, and eventually filesystem access,
-   * into the browser bundle.
-   */
+  // From the server. An import here would put vault code in the browser
   nav: SidebarNav
-  /** Also derived on the server, for the same reason — Git shells out. */
   git: GitPanelState
-  /** Likewise. Drives the alert rows above the Git panel. */
   alerts: VaultAlerts
   collapsed: boolean
   onToggle?: () => void
   onNavigate?: () => void
-  /**
-   * The dialogs themselves live in `DashboardShell`, which renders once — this
-   * component renders twice (desktop aside and mobile sheet).
-   */
+  // The dialogs are in `DashboardShell`, as this is on the page twice
   onOpenConflicts: () => void
   onOpenIssues: () => void
 }
@@ -96,7 +87,7 @@ const SidebarContent = ({
       <div className={cn('shrink-0 space-y-2 px-3 pb-3', collapsed && 'px-2')}>
         <Button className={cn('w-full', collapsed && 'px-0')}>
           <Plus className="size-4" />
-          {/* The label stays in the DOM when collapsed so the button keeps its name. */}
+          {/* Hidden, not removed, so the button keeps its name */}
           <span className={collapsed ? 'sr-only' : undefined}>New Item</span>
         </Button>
         <Button

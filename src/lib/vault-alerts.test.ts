@@ -9,15 +9,7 @@ import { seedVault } from '@scripts/seed-vault'
 import { resetGitCaches } from '@/lib/git/simple-git-service'
 import { loadVaultAlerts } from '@/lib/vault-alerts'
 
-/*
- * The loader that turns Git state plus vault errors into what the sidebar
- * renders.
- *
- * Against a real seeded vault in a real repository, because the interesting
- * questions are "does a conflicted file still yield its item's title" and "does
- * an unparseable one degrade instead of throwing" — both of which depend on
- * what Git and the frontmatter parser actually do with a mangled file.
- */
+// Real conflicts, because what Git leaves in the file is the question
 
 const temporaryDirs: string[] = []
 const originalPath = process.env.DEVVAULT_PATH
@@ -29,7 +21,6 @@ const git = (cwd: string, ...args: string[]): string =>
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 
-/** A seeded vault, committed, pointed at by the environment. */
 const makeVault = async (): Promise<string> => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-alerts-'))
   temporaryDirs.push(root)
@@ -45,14 +36,7 @@ const makeVault = async (): Promise<string> => {
   return root
 }
 
-/**
- * Conflicts `file` for real, by editing it on two branches and merging.
- *
- * `edit` decides what each side's version looks like, which is how the
- * "markers land in the frontmatter" and "markers land in the body" cases are
- * told apart — they behave very differently, because only the first one stops
- * the file parsing.
- */
+// `edit` decides where the markers land: in the body or the frontmatter
 const conflict = async (
   root: string,
   file: string,
@@ -76,11 +60,11 @@ const conflict = async (
   }
 }
 
-/** Appends to the body, leaving the frontmatter intact and parseable. */
+// Leaves the frontmatter readable
 const inBody = (original: string, side: 'theirs' | 'mine'): string =>
   `${original}\n\nA line from the ${side === 'mine' ? 'local' : 'remote'} side.\n`
 
-/** Rewrites the title, so the conflict markers land inside the YAML. */
+// Puts the markers into the frontmatter, so the file can't be read
 const inFrontmatter = (original: string, side: 'theirs' | 'mine'): string =>
   original.replace(/^title: .*$/m, `title: Title from ${side}`)
 
@@ -109,8 +93,7 @@ describe('loadVaultAlerts — conflicts', () => {
   })
 
   it('names the item by title when the file still parses (verification 1)', async () => {
-    // Markers in the body: the frontmatter survives, so the vault loads the
-    // item normally and the title comes straight from it.
+    // The file can still be read, so the title comes from it
     const root = await makeVault()
     await conflict(root, 'notes/docker-networking-notes.md', inBody)
 
@@ -127,12 +110,7 @@ describe('loadVaultAlerts — conflicts', () => {
   })
 
   it('recovers the title from the index when the file no longer parses', async () => {
-    /*
-     * Markers in the *frontmatter* — the usual case, and the one that makes
-     * naming items hard: the working-tree file is not valid YAML, so the vault
-     * cannot load it. The title is read back out of this computer's staged
-     * side, which is always a clean file.
-     */
+    // The file can't be read, so the title comes from Git's copy of our side
     const root = await makeVault()
     await conflict(root, 'notes/docker-networking-notes.md', inFrontmatter)
 
@@ -145,8 +123,7 @@ describe('loadVaultAlerts — conflicts', () => {
   })
 
   it('falls back to the path rather than crashing on an unreadable file', async () => {
-    // The spec is explicit that a conflicted file may not parse and must not
-    // take the view down. Here neither side is a valid item at all.
+    // Here neither side can be read
     const root = await makeVault()
     const file = 'notes/junk.md'
 
@@ -161,8 +138,7 @@ describe('loadVaultAlerts — conflicts', () => {
   })
 
   it('still resolves the type from the directory when the title is lost', async () => {
-    // The type comes from the path (§3.1), which conflict markers cannot
-    // corrupt — so the row keeps its icon even when nothing else survives.
+    // The type comes from the folder, so the row keeps its icon
     const root = await makeVault()
     const file = 'snippets/junk.md'
 
@@ -177,13 +153,7 @@ describe('loadVaultAlerts — conflicts', () => {
   })
 
   it('still reports the operation once the last file is resolved', async () => {
-    /*
-     * Resolving the last conflict does not end a rebase — the rebase is still
-     * suspended and still has to be finished or aborted. The dialog draws its
-     * Abort button from `operation`, so reporting `null` here made Abort
-     * disappear at precisely the moment it was needed, leaving a paused rebase
-     * escapable only from a terminal. Found in the browser during verification.
-     */
+    // The rebase is still paused, and Abort is drawn from this field
     const root = await makeVault()
     await conflict(root, 'notes/docker-networking-notes.md', inBody)
 
@@ -231,13 +201,7 @@ describe('loadVaultAlerts — conflicts', () => {
   })
 
   it('reports no conflicts when the vault is not a repository', async () => {
-    /*
-     * `loadGitStatus` returns `ok: false` here, and the early return for that
-     * has to keep the issues. A vault with no Git is a supported state (spec 3
-     * shipped with one), and a broken file in it is still broken — dropping the
-     * list would make the sidebar affordance silently disappear for exactly the
-     * users least likely to have another way of noticing.
-     */
+    // A vault without Git can have broken files too
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-alerts-'))
     temporaryDirs.push(root)
     await seedVault(root)
@@ -282,7 +246,7 @@ describe('loadVaultAlerts — vault issues (verification 7 and 8)', () => {
       'notes/mongodb-index-strategy.md',
     ])
 
-    // The reader's wording, not a Zod dump — the spec calls this out by name.
+    // A sentence for the user, not Zod's own list
     const structural = issues.find((issue) => issue.path.includes('docker'))
     expect(structural?.message).toMatch(/type/)
     expect(structural?.message).not.toMatch(/ZodError|invalid_type/)
@@ -317,8 +281,6 @@ describe('loadVaultAlerts — vault issues (verification 7 and 8)', () => {
   })
 
   it('keeps loading every other item (verification 7)', async () => {
-    // The whole point of partitioning errors rather than throwing: one bad
-    // file must not take the vault down.
     const root = await makeVault()
     await fs.writeFile(
       path.join(root, 'notes/mongodb-index-strategy.md'),

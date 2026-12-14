@@ -7,7 +7,7 @@ const SIZES = {
 } as const
 
 type Props = {
-  /** Omitted when a collection has no dominant type; falls back to muted. */
+  // Without a colour the dot is muted
   color?: string
   size?: keyof typeof SIZES
 }

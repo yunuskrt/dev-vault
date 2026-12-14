@@ -9,16 +9,6 @@ import { resetGitCaches } from '@/lib/git/simple-git-service'
 import { readVault } from '@/lib/vault/reader'
 import { POST } from '@/app/api/items/upload/route'
 
-/*
- * The upload endpoint, end to end against a real vault.
- *
- * It is the only place in the app where a *filename* arrives from outside, and
- * the only mutation that writes two files that must agree — an asset and the
- * sidecar describing it (§3.5). Both are worth pinning here rather than only in
- * `assets.test.ts`, because the handler owns the part those units cannot: what
- * happens to the asset when creating the sidecar fails.
- */
-
 const temporaryDirs: string[] = []
 
 const git = (cwd: string, ...args: string[]): string =>
@@ -94,7 +84,7 @@ describe('POST /api/items/upload', () => {
     expect(payload.success).toBe(true)
     expect(payload.data.path).toBe('images/diagram.png')
 
-    // Asset and sidecar both on disk, beside each other (§3.5).
+    // Both files are there, side by side
     expect(
       await fs.readFile(path.join(root, 'images/diagram.png'), 'utf8'),
     ).toBe('PNG-BYTES')
@@ -112,9 +102,7 @@ describe('POST /api/items/upload', () => {
   })
 
   it('stages both files, not just the sidecar', async () => {
-    // `createItem` stages what it wrote; the asset it describes is the
-    // handler's own responsibility, and an untracked asset beside a staged
-    // sidecar would commit an item whose file is missing.
+    // Or the item would be committed without its file
     const root = await makeVault()
 
     await upload({ name: 'diagram.png', body: 'PNG' })
@@ -235,18 +223,7 @@ describe('POST /api/items/upload', () => {
   })
 
   it('removes the asset when the sidecar cannot be written', async () => {
-    /*
-     * The handler's own invariant, and the reason the asset is written first
-     * and removed again on failure: an asset with no sidecar is invisible to
-     * the reader, so it would sit in the vault forever with nothing
-     * referencing it and no way to find it from the UI.
-     *
-     * The failure is forced without mocking — a *directory* already occupying
-     * the sidecar's path makes `fs.writeFile` fail with EISDIR after the asset
-     * has landed, which is exactly the mid-flight shape being tested. It also
-     * leaves the asset name free, so the upload does not simply dodge the
-     * collision by renaming itself.
-     */
+    // A folder in place of the `.md` file makes the second write fail
     const root = await makeVault()
     await fs.mkdir(path.join(root, 'images/diagram.png.md'), {
       recursive: true,
@@ -258,7 +235,7 @@ describe('POST /api/items/upload', () => {
     expect(payload.success).toBe(false)
     expect(response.status).toBe(500)
 
-    // The asset it wrote is gone again; only the pre-existing directory remains.
+    // Only the folder that was there before is left
     expect(await fs.readdir(path.join(root, 'images'))).toEqual([
       'diagram.png.md',
     ])

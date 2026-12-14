@@ -18,13 +18,7 @@ import { readVault } from '@/lib/vault/reader'
 import type { SidebarNav } from '@/types/dashboard'
 import type { Collection, Item } from '@/types/vault'
 
-/*
- * The nav getters read `$DEVVAULT_PATH` off disk, so the suite seeds a throwaway
- * vault and points the environment at it. Expectations are computed from a
- * direct `readVault` of the same directory rather than from `scripts/seed-data`:
- * a collection's `updatedAt` is derived on read, so the seed arrays are not
- * authoritative about the order the sidebar lists collections in.
- */
+// Compares with the vault, as the seed data doesn't have the final dates
 
 let root: string
 let vault: { items: Item[]; collections: Collection[] }
@@ -101,23 +95,14 @@ describe('getTypeNav', () => {
     }
   })
 
-  /*
-   * The icon and colour used to travel on the entry. They now come from
-   * ITEM_TYPE_META in the client, so every id has to be a key of it — that
-   * lookup is what keeps the rendered row identical.
-   */
+  // The client looks up icon and colour by this id
   it('yields ids that ITEM_TYPE_META can resolve', async () => {
     for (const entry of await getTypeNav()) {
       expect(ITEM_TYPE_META[entry.id]).toBeDefined()
     }
   })
 
-  /*
-   * The type list is the app's own vocabulary, not vault data: an empty vault
-   * still has seven types, all reading zero. Regressing this to "the types the
-   * vault happens to contain" would make the sidebar shrink as items are
-   * deleted.
-   */
+  // Or the sidebar would shrink when the last item of a type is deleted
   it('lists all seven types even for a vault with no items', async () => {
     const empty = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-none-'))
     process.env.DEVVAULT_PATH = empty
@@ -181,10 +166,7 @@ describe('getCollectionNav', () => {
 })
 
 describe('the nav as a whole', () => {
-  /*
-   * The reason these became functions. Next.js rejects a non-serializable
-   * prop at build time; this catches it in a unit run, and says which field.
-   */
+  // Next.js reports this only when a page is opened, not in the build
   it('is serializable, so it can cross into the client as a prop', async () => {
     const value = await nav()
 
@@ -204,10 +186,7 @@ describe('the nav as a whole', () => {
     }
   })
 
-  /*
-   * They used to be shared module-scope constants. Now that every call builds
-   * a fresh list, a caller sorting or splicing one must not affect the next.
-   */
+  // One caller's sorting must not affect the next
   it('hands out a fresh list on every call', async () => {
     const first = await getTypeNav()
     const before = first.length

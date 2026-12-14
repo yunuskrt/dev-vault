@@ -1,14 +1,4 @@
-/**
- * Writes the contents of `scripts/seed-data.ts` into `$DEVVAULT_PATH` as real
- * Markdown files.
- *
- * This is the only writer in this spec, and it deliberately lives outside
- * `src/` — the app reads the vault, it does not seed it. It `git init`s nothing
- * and commits nothing; Git arrives in spec 4.
- *
- *   npm run seed            # refuses if the vault already has content
- *   npm run seed -- --force # overwrites
- */
+// Writes files only. It never runs `git init` and never commits
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -32,7 +22,7 @@ import { resolveVaultPath } from '@/lib/vault/config'
 
 type SeedOptions = { force?: boolean }
 
-/** Hidden entries do not count: seeding into a fresh `git init` is normal. */
+// Hidden files don't count, so a fresh `git init` can be seeded
 const hasContent = async (root: string): Promise<boolean> => {
   const entries = await fs.readdir(root)
   return entries.some((entry) => !entry.startsWith('.'))
@@ -66,12 +56,7 @@ export const seedVault = async (
       ),
     )
 
-    // A collection's `updatedAt` is derived on read (§3.4): from its newest
-    // member, or — for a collection with no members — from the file's own
-    // mtime. Seeding writes every file "now", which would leave an empty
-    // collection reading as the most recently updated thing in the vault.
-    // Stamping the mtime is what makes the seeded vault reproduce the dates
-    // the seed data describes, without storing `updatedAt` on disk.
+    // An empty collection takes its date from the file, so set the file's time
     const stamp = new Date(collection.updatedAt)
     await fs.utimes(resolveInVault(root, file), stamp, stamp)
   }
@@ -98,8 +83,6 @@ export const seedVault = async (
     )}\n`,
   )
 
-  // An allow-list: only DevVault's own content is trackable, so a `.DS_Store`
-  // or a stray download never shows up as an uncommitted change.
   await write('.gitignore', vaultGitignore())
 
   return written
@@ -113,7 +96,7 @@ const main = async () => {
   console.log(`Seeded ${written.length} files into the vault.`)
 }
 
-// Runs only when invoked as a script; the tests import `seedVault` directly.
+// Not when the tests import this file
 if (process.argv[1]?.endsWith('seed-vault.ts')) {
   main().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : String(error))

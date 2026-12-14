@@ -13,10 +13,7 @@ type Props = {
   collectionName: string
 }
 
-/**
- * Edit and Delete are display-only for now: there is no collection detail
- * route and no mutation layer, so the items open and render but do nothing.
- */
+// Edit and Delete do nothing yet
 const CollectionCardMenu = ({ collectionName }: Props) => {
   return (
     <DropdownMenu>

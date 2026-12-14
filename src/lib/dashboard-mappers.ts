@@ -1,12 +1,4 @@
-/**
- * Vault types in, presentation types out. Nothing here reads the vault or
- * decides which records to show — that is `dashboard-data.ts`, which imports
- * this module and must never be imported back.
- *
- * Every lookup a mapper needs is handed to it, which is why this module stayed
- * synchronous when the vault moved to disk: it holds no reference to where the
- * data came from.
- */
+// Gets everything as arguments and never reads the vault itself
 
 import { formatRelativeTime } from '@/lib/format'
 import { ITEM_TYPE_META, getDominantTypes } from '@/lib/item-types'
@@ -21,11 +13,7 @@ const resolveCollectionNames = (
     .map((id) => collectionsById.get(id)?.name)
     .filter((name) => name !== undefined)
 
-/**
- * Each type stores its payload in a different field, so the union is matched
- * exhaustively rather than probed with a fallback chain. A new item type will
- * fail to compile here until it says what its copy button writes.
- */
+// No fallback, so a new item type can't compile without its copy text
 const copyTextFor = (item: Item): string => {
   switch (item.type) {
     case 'snippet':

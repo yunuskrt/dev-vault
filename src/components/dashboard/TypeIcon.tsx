@@ -4,10 +4,7 @@ import type { ItemTypeId } from '@/types/vault'
 
 type Props = {
   type: ItemTypeId
-  /**
-   * Wraps the icon in a square tinted with the type's own colour. Decorative:
-   * a chip takes no label, since the card it sits on already names the item.
-   */
+  // Decorative, so it has no label
   chip?: boolean
 }
 
@@ -25,11 +22,7 @@ const TypeIcon = ({ type, chip = false }: Props) => {
     )
   }
 
-  /*
-   * role="img" is load-bearing: lucide only drops its default aria-hidden when
-   * a label is present, and a bare aria-label on an svg is not reliably
-   * exposed. Without it the icon is silent.
-   */
+  // Without role="img" a screen reader may skip the label of an svg
   return (
     <Icon
       className="size-4 shrink-0"

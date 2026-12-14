@@ -23,7 +23,7 @@ import { loadVault } from '@/lib/vault'
 let root: string
 const originalPath = process.env.DEVVAULT_PATH
 
-/** One fixed clock, so every relative label is deterministic. */
+// A fixed time, so labels like "2d ago" never change
 const NOW = Date.parse('2026-08-07T12:00:00Z')
 
 beforeAll(async () => {
@@ -92,16 +92,6 @@ describe('getPinnedItems and getFavoriteItems', () => {
   })
 })
 
-/*
- * Not tested here: that these accessors leave the vault's own array unsorted.
- * `getPinnedItems` sorts what `filter` returned and `getRecentItems` sorts a
- * spread copy, so both are safe by construction rather than by assertion. The
- * one accessor that could alias the vault's array is `topCollectionsByRecency`,
- * and `vault/index.test.ts` covers it with the reader mocked — outside React,
- * `cache()` does not memoize, so an aliasing test written against a seeded
- * vault passes whatever the source does.
- */
-
 describe('getItemsByType', () => {
   it('returns exactly that type', async () => {
     const snippets = await getItemsByType('snippet', NOW)
@@ -148,12 +138,7 @@ describe('getItemsByCollection', () => {
   })
 })
 
-/*
- * The invariant the whole browser depends on. Each list page renders the server's
- * order first, then hydrates a client component whose `useState` initialises to
- * DEFAULT_ITEM_SORT. If the server pre-sorted with anything else, the list would
- * visibly reshuffle at hydration.
- */
+// A different order on the server would make the list jump on load
 describe('the server pre-sort matches the client’s initial sort', () => {
   it('holds for every item accessor', async () => {
     const { items } = await loadVault()
@@ -226,11 +211,7 @@ describe('getCollectionById', () => {
   })
 })
 
-/*
- * Every accessor takes an optional `now` so a page can thread one clock through
- * every timestamp it renders. Two accessors given the same `now` must agree, or
- * the same item would show a different age in two places on one page.
- */
+// Two times on one page would give one item two different ages
 describe('the threaded clock', () => {
   it('produces the same label for the same item across accessors', async () => {
     const recent = await getRecentItems(NOW)

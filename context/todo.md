@@ -29,7 +29,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 - [x] **Phase 15 — Lint & Format**: ESLint and Prettier, both added to `npm run check`.
 - [x] **Phase 16 — Dependency Updates**: Next.js, `simple-git` 4 and Zod; clear `npm audit` for production.
-- [ ] **Phase 17 — Convention Cleanup**: Short comments, `@/` imports; Git findings saved to a doc first.
+- [x] **Phase 17 — Convention Cleanup**: Short comments, `@/` imports; Git findings saved to a doc first.
 
 ## Part 3 — Items
 
@@ -76,7 +76,6 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 17 | Gap | No lint rule yet for `@/` imports (32 relative imports) or comment length (527 lines) |
 | 18 | Decide | shadcn `Sheet` or custom; drawer state in the URL (`?item=`) or local only |
 | 19 | Decide | Should a favorite or pin change `updatedAt`? It does now, which reorders "Recently updated" |
 | 20 | Gap | New Item and New {Type} buttons do nothing on click |
