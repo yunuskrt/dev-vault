@@ -6,6 +6,7 @@ import { itemHref, useItemParam } from '@/hooks/useItemParam'
 import { useKeepScroll } from '@/hooks/useKeepScroll'
 import { focusMain } from '@/lib/focus-main'
 import type { DashboardItem } from '@/types/dashboard'
+import CommitFooter from '@/components/dashboard/item-drawer/CommitFooter'
 import ItemActions from '@/components/dashboard/item-drawer/ItemActions'
 import ItemContent from '@/components/dashboard/item-drawer/ItemContent'
 import ItemDetails from '@/components/dashboard/item-drawer/ItemDetails'
@@ -32,9 +33,14 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
   const [shownId, setShownId] = useState(itemId)
   if (itemId && itemId !== shownId) setShownId(itemId)
 
-  const item = [...items, ...(linkedItem ? [linkedItem] : [])].find(
-    (entry) => entry.id === (itemId ?? shownId),
-  )
+  // A deleted item stays in the drawer until it has slid out
+  const [deletedItem, setDeletedItem] = useState<DashboardItem | null>(null)
+
+  const item = [
+    ...items,
+    ...(linkedItem ? [linkedItem] : []),
+    ...(deletedItem ? [deletedItem] : []),
+  ].find((entry) => entry.id === (itemId ?? shownId))
 
   const rememberOpener = () => {
     // Safari doesn't focus a clicked link, so this can be another element
@@ -77,13 +83,19 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
           // Radix returns the focus only to a `SheetTrigger`
           event.preventDefault()
           returnFocus()
+          setDeletedItem(null)
         }}
       >
         {item ? (
           <>
             <ItemHeader item={item} />
             {/* Keyed, so a save in progress never shows on another item */}
-            <ItemActions key={item.id} item={item} />
+            <ItemActions
+              key={item.id}
+              item={item}
+              onDelete={() => setDeletedItem(item)}
+              onDeleted={() => closeItem(item.id)}
+            />
             <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
               {/* Not in the header, where a long one would hide the rest */}
               {item.description && (
@@ -95,6 +107,7 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
               <ItemTags tags={item.tags} />
               <ItemDetails item={item} />
             </div>
+            <CommitFooter />
           </>
         ) : (
           <MissingItem />

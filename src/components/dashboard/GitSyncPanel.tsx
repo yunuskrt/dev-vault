@@ -9,6 +9,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { useGitPanel } from '@/hooks/useGitPanel'
 import { GIT_PANEL_ICONS } from '@/lib/nav-icons'
 import { cn } from '@/lib/utils'
 import type { GitPanelState, GitPanelTone } from '@/types/dashboard'
@@ -30,8 +31,7 @@ const TONE_CLASS: Record<GitPanelTone, string> = {
 const GitSyncPanel = ({ git, collapsed, onOpenConflicts }: Props) => {
   const StateIcon = GIT_PANEL_ICONS[git.icon]
 
-  // In other states there is nothing to commit, or something comes first
-  const canCommit = git.icon === 'uncommitted'
+  const { canCommit } = useGitPanel()
 
   const canResolve = git.icon === 'conflict' || git.icon === 'paused'
 

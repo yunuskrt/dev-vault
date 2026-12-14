@@ -55,6 +55,8 @@ export interface GitService {
   // Cheap enough for every save. See git-vault-notes.md § Index lock
   conflictedPaths(): Promise<string[]>
   log(opts?: { path?: string; limit?: number }): Promise<GitCommit[]>
+  isInLastCommit(path: string): Promise<boolean>
+  hasChanges(path: string): Promise<boolean>
   stage(paths: string[]): Promise<void>
   commit(message: string): Promise<{ hash: string }>
   // Tells "no remote" apart from "never pushed", which `status()` can't

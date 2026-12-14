@@ -12,6 +12,7 @@ import type {
   SyncOutcome,
 } from '@/lib/git/types'
 import { resolveVaultPath } from '@/lib/vault/config'
+import { getItemGitState } from '@/lib/vault/git-state'
 import { openInDefaultApp } from '@/lib/vault/open-external'
 import {
   commitAll,
@@ -23,6 +24,7 @@ import {
   updateCollection as updateCollectionMutation,
   updateItem as updateItemMutation,
 } from '@/lib/vault/mutations'
+import type { ItemGitState } from '@/types/items'
 import type { Collection, Item } from '@/types/vault'
 
 // Input is checked here, and no path or Git text reaches the browser
@@ -128,7 +130,7 @@ const revalidateVault = (): void => {
   revalidatePath('/', 'layout')
 }
 
-const action = async <Input, Output>(
+const readAction = async <Input, Output>(
   context: string,
   schema: z.ZodType<Input>,
   input: unknown,
@@ -141,12 +143,22 @@ const action = async <Input, Output>(
   }
 
   try {
-    const data = await run(parsed.data)
-    revalidateVault()
-    return { success: true, data }
+    return { success: true, data: await run(parsed.data) }
   } catch (error) {
     return { success: false, error: toUserMessage(error, context) }
   }
+}
+
+const action = async <Input, Output>(
+  context: string,
+  schema: z.ZodType<Input>,
+  input: unknown,
+  run: (parsed: Input) => Promise<Output>,
+): Promise<ActionResult<Output>> => {
+  const result = await readAction(context, schema, input, run)
+  if (result.success) revalidateVault()
+
+  return result
 }
 
 // --- Items ---
@@ -170,6 +182,14 @@ export const deleteItem = async (
     const { data } = await deleteItemMutation(id)
     return data
   })
+
+// Only reads, so the page stays as it is
+export const checkItemGitState = async (
+  input: unknown,
+): Promise<ActionResult<{ state: ItemGitState }>> =>
+  readAction('checkItemGitState', idSchema, input, async ({ id }) => ({
+    state: await getItemGitState(id),
+  }))
 
 export const toggleFavorite = async (
   input: unknown,

@@ -11,6 +11,7 @@ vi.mock('next/cache', () => ({ revalidatePath }))
 
 const {
   abortMerge,
+  checkItemGitState,
   commitChanges,
   completeMerge,
   createCollection,
@@ -98,6 +99,19 @@ describe('the action contract', () => {
 
     await createItem({ type: 'nonsense', title: 'x' })
 
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  // A refresh would redraw the page behind the open dialog
+  it('answers what a delete would lose without revalidating', async () => {
+    await makeVault()
+    const { data } = await createItem({ type: 'note', title: 'Docker' })
+    revalidatePath.mockClear()
+
+    expect(await checkItemGitState({ id: data?.id })).toEqual({
+      success: true,
+      data: { state: 'new' },
+    })
     expect(revalidatePath).not.toHaveBeenCalled()
   })
 })

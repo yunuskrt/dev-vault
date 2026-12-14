@@ -1,10 +1,8 @@
 'use client'
 
-import React, { useTransition } from 'react'
+import React from 'react'
 import { Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
-
-import { commitChanges } from '@/actions/vault'
+import { useGitPanel } from '@/hooks/useGitPanel'
 import { GIT_PANEL_ICONS } from '@/lib/nav-icons'
 import { cn } from '@/lib/utils'
 import type { GitPanelIcon } from '@/types/dashboard'
@@ -18,7 +16,6 @@ type Props = {
   collapsed?: boolean
 }
 
-// A transition stays pending until the new count is on screen
 const CommitButton = ({
   label,
   description,
@@ -26,28 +23,14 @@ const CommitButton = ({
   toneClass,
   collapsed = false,
 }: Props) => {
-  const [isPending, startTransition] = useTransition()
-  const Icon = isPending ? Loader2 : GIT_PANEL_ICONS[icon]
-
-  const handleCommit = () => {
-    startTransition(async () => {
-      const result = await commitChanges({})
-
-      if (result.success) {
-        toast.success(
-          `Committed ${result.data.files} ${result.data.files === 1 ? 'file' : 'files'}`,
-        )
-      } else {
-        toast.error(result.error)
-      }
-    })
-  }
+  const { isCommitting, commit } = useGitPanel()
+  const Icon = isCommitting ? Loader2 : GIT_PANEL_ICONS[icon]
 
   return (
     <button
       type="button"
-      onClick={handleCommit}
-      disabled={isPending}
+      onClick={commit}
+      disabled={isCommitting}
       // The count alone doesn't say that this is a button to commit
       aria-label={`Commit changes. ${description}`}
       className={cn(
@@ -61,10 +44,10 @@ const CommitButton = ({
         aria-hidden="true"
         className={cn(
           collapsed ? 'size-4' : 'size-3.5',
-          isPending && 'animate-spin',
+          isCommitting && 'animate-spin',
         )}
       />
-      {!collapsed && (isPending ? 'Committing…' : label)}
+      {!collapsed && (isCommitting ? 'Committing…' : label)}
       {collapsed && (
         <span className="sr-only">Commit changes. {description}</span>
       )}

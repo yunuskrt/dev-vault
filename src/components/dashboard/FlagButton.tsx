@@ -5,6 +5,7 @@ import { Pin, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { toggleFavorite, togglePinned } from '@/actions/vault'
 import { Button } from '@/components/ui/button'
+import { UNREACHABLE_MESSAGE } from '@/lib/messages'
 import { cn } from '@/lib/utils'
 import type { DashboardItem } from '@/types/dashboard'
 
@@ -42,7 +43,7 @@ const FlagButton = ({ item, flag, isCompact = false }: Props) => {
         const result = await save({ id: item.id, value: !isOn })
         if (!result.success) toast.error(result.error)
       } catch {
-        toast.error('Could not reach DevVault. Check that it is still running.')
+        toast.error(UNREACHABLE_MESSAGE)
       }
     })
   }

@@ -326,6 +326,31 @@ export const createGitService = (root: string): GitService => {
       }
     },
 
+    async isInLastCommit(path: string): Promise<boolean> {
+      try {
+        return (await git.raw(['ls-tree', 'HEAD', '--', path])) !== ''
+      } catch (error) {
+        // Normal before the first commit
+        if (/not a valid object name/i.test(String(error))) return false
+        throw toGitError(error)
+      }
+    },
+
+    async hasChanges(path: string): Promise<boolean> {
+      try {
+        const raw = await git.raw([
+          'status',
+          '--porcelain',
+          '--',
+          // Or a `*` in a file name would match other files
+          `:(literal)${path}`,
+        ])
+        return raw !== ''
+      } catch (error) {
+        throw toGitError(error)
+      }
+    },
+
     // Never `git add -A`: the repository may hold files that aren't ours
     stage(paths: string[]): Promise<void> {
       return write(async () => {
