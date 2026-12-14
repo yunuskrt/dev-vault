@@ -4,6 +4,7 @@ import { toDashboardCollection, toDashboardItem } from '@/lib/dashboard-mappers'
 import type { Collection, Item } from '@/types/vault'
 
 const NOW = Date.parse('2026-08-07T12:00:00Z')
+const PATH = 'notes/x.md'
 
 const base = {
   collectionIds: [],
@@ -26,7 +27,7 @@ const collectionsById = new Map<string, Collection>([
 ])
 
 describe('toDashboardItem', () => {
-  it('resolves each collection id to its name, in the order the item lists them', () => {
+  it('resolves each collection id to its id and name, in the order the item lists them', () => {
     const item: Item = {
       ...base,
       id: 'x',
@@ -36,9 +37,12 @@ describe('toDashboardItem', () => {
       collectionIds: ['ai-prompts', 'react-patterns'],
     }
 
-    expect(toDashboardItem(item, NOW, collectionsById).collectionNames).toEqual(
-      ['AI Prompts', 'React Patterns'],
-    )
+    expect(
+      toDashboardItem(item, NOW, collectionsById, PATH).collections,
+    ).toEqual([
+      { id: 'ai-prompts', name: 'AI Prompts' },
+      { id: 'react-patterns', name: 'React Patterns' },
+    ])
   })
 
   // Deleting a collection by hand leaves its id in the items
@@ -52,9 +56,9 @@ describe('toDashboardItem', () => {
       collectionIds: ['react-patterns', 'deleted-collection'],
     }
 
-    expect(toDashboardItem(item, NOW, collectionsById).collectionNames).toEqual(
-      ['React Patterns'],
-    )
+    expect(
+      toDashboardItem(item, NOW, collectionsById, PATH).collections,
+    ).toEqual([{ id: 'react-patterns', name: 'React Patterns' }])
   })
 
   it('formats updatedAt against the clock it is handed', () => {
@@ -66,9 +70,25 @@ describe('toDashboardItem', () => {
       content: 'b',
     }
 
-    expect(toDashboardItem(item, NOW, collectionsById).updatedLabel).toBe(
+    expect(toDashboardItem(item, NOW, collectionsById, PATH).updatedLabel).toBe(
       '2d ago',
     )
+  })
+
+  it('adds the path and both dates for the drawer', () => {
+    const item: Item = {
+      ...base,
+      id: 'x',
+      title: 'X',
+      type: 'note',
+      content: 'b',
+    }
+
+    expect(toDashboardItem(item, NOW, collectionsById, PATH)).toMatchObject({
+      path: 'notes/x.md',
+      createdLabel: 'Aug 1, 2026',
+      updatedDateLabel: 'Aug 5, 2026',
+    })
   })
 
   // A mistake here is silent: the button copies the wrong text
@@ -114,7 +134,7 @@ describe('toDashboardItem', () => {
         'c.json',
       ],
     ])('resolves a %s to its own payload', (_label, value, expected) => {
-      expect(toDashboardItem(value, NOW, collectionsById).copyText).toBe(
+      expect(toDashboardItem(value, NOW, collectionsById, PATH).copyText).toBe(
         expected,
       )
     })
@@ -122,7 +142,9 @@ describe('toDashboardItem', () => {
     it('never falls back to the title', () => {
       // Falling back to the title would hide the missing content
       const value = item({ type: 'note', content: '' })
-      expect(toDashboardItem(value, NOW, collectionsById).copyText).toBe('')
+      expect(toDashboardItem(value, NOW, collectionsById, PATH).copyText).toBe(
+        '',
+      )
     })
   })
 })

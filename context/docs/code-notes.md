@@ -72,6 +72,16 @@ An unknown file type is sent as `application/octet-stream`, so the browser downl
 
 ## UI libraries
 
-- **An icon with a label needs `role="img"`.** lucide hides an icon from screen readers unless it has a label, and a label on an `<svg>` alone isn't read reliably. Code: `TypeIcon.tsx`, `ItemCard.tsx`
+- **An icon with a label needs `role="img"`.** lucide hides an icon from screen readers unless it has a label, and a label on an `<svg>` alone isn't read reliably. Code: `TypeIcon.tsx`, `ItemMarkers.tsx`
 - **Radix `SelectValue` is empty in server HTML.** It learns the label only when the list opens, so the button is blank until the page loads its JavaScript. Passing the label as a child fixes it. Code: `SortSelect.tsx`. Checked again with `radix-ui` 1.8.4 on 2026-12-14
 - **`tailwind-merge` replaces a class only under the same prefix.** `max-w-3xl` doesn't replace the base `sm:max-w-sm`: both stay, the base one wins on a wide screen, and nothing warns. Write `sm:max-w-3xl`. Code: `ConflictDialog.tsx`. Checked again with 3.7.3 on 2026-12-14
+
+## Address and scroll
+
+Code: `openItem` in `src/hooks/useItemParam.ts`.
+
+**The first refresh after `pushState` adds a parameter scrolls the page to the top.** Next.js counts the search parameters as part of the page's identity, but `pushState` changes only the address. The next refresh brings back a page with `?item=…`, which Next.js takes for a new one and scrolls to. It does this for a Server Action that revalidates and for `router.refresh()`. The page's own state, such as the sort order, stays.
+
+Measured on Next.js 16.5.1 on 2026-12-14, on the dashboard scrolled to 600: 0 after a refresh with the drawer opened from a card. It stayed at 600 with the drawer closed, and when the page was loaded with `?item=` already there.
+
+**A refresh also removes our own data from `history.state`.** Closing then replaces the address instead of going back, so one extra Back step is left.

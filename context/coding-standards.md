@@ -152,6 +152,7 @@ src/
 - Components: `src/components/[feature]/ComponentName.tsx`
 - Pages: `src/app/[route]/page.tsx`
 - Server Actions: `src/actions/[feature].ts`
+- Shared hooks: `src/hooks/useName.ts`
 - Shared libraries: `src/lib/[feature]/`
 - Git operations: `src/lib/git/`
 - Filesystem operations: `src/lib/filesystem/`

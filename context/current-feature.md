@@ -47,3 +47,4 @@ Not Started
 - Fix Git Lock: page loads or a busy Git no longer make a save fail.
 - 17b Vault and Git Comments: one-line comments, enforced by lint.
 - 17c App Comments: one-line comments and the lint rule everywhere.
+- 18a Item Drawer: cards open a side drawer, kept in the URL (?item=).

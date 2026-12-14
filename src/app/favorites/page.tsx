@@ -1,15 +1,18 @@
 import React from 'react'
 import MainHeader from '@/components/dashboard/MainHeader'
 import ItemBrowser from '@/components/dashboard/ItemBrowser'
-import { getFavoriteItems } from '@/lib/dashboard-data'
+import { getFavoriteItems, getLinkedItem } from '@/lib/dashboard-data'
 import { pluralize } from '@/lib/format'
+import type { ItemSearchParams } from '@/types/dashboard'
 
-type Props = {}
+type Props = {
+  searchParams: Promise<ItemSearchParams>
+}
 
 // The vault can change at any time, so never render at build time
 export const dynamic = 'force-dynamic'
 
-const FavoritesPage = async ({}: Props) => {
+const FavoritesPage = async ({ searchParams }: Props) => {
   const favoriteItems = await getFavoriteItems()
 
   return (
@@ -21,6 +24,7 @@ const FavoritesPage = async ({}: Props) => {
       <div className="p-6">
         <ItemBrowser
           items={favoriteItems}
+          linkedItem={await getLinkedItem(await searchParams)}
           emptyMessage="No favorite items yet."
         />
       </div>

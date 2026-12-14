@@ -3,15 +3,22 @@
 import React, { useState } from 'react'
 import type { DashboardItem } from '@/types/dashboard'
 import type { ItemView } from '@/types/items'
+import ItemDrawer from '@/components/dashboard/ItemDrawer'
 import ItemGrid from '@/components/dashboard/ItemGrid'
 import ViewToggle from '@/components/dashboard/ViewToggle'
 
 type Props = {
   pinnedItems: DashboardItem[]
   recentItems: DashboardItem[]
+  // The item in the address, which may be in neither list
+  linkedItem?: DashboardItem
 }
 
-const DashboardItemSections = ({ pinnedItems, recentItems }: Props) => {
+const DashboardItemSections = ({
+  pinnedItems,
+  recentItems,
+  linkedItem,
+}: Props) => {
   const [view, setView] = useState<ItemView>('grid')
 
   return (
@@ -28,6 +35,11 @@ const DashboardItemSections = ({ pinnedItems, recentItems }: Props) => {
         <h2 className="mb-3 text-sm font-semibold">Recent Items</h2>
         <ItemGrid items={recentItems} view={view} />
       </section>
+
+      <ItemDrawer
+        items={[...pinnedItems, ...recentItems]}
+        linkedItem={linkedItem}
+      />
     </>
   )
 }
