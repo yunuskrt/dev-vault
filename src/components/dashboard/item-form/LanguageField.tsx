@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import {
   Select,
   SelectContent,
@@ -20,9 +20,15 @@ type Props = {
 }
 
 const LanguageField = ({ id, value, error, onChange }: Props) => {
+  // A hand-written file may name another, which stays on offer
+  const [ownValue] = useState(value)
+  const options = LANGUAGES.some((language) => language.value === ownValue)
+    ? LANGUAGES
+    : [...LANGUAGES, { value: ownValue, label: ownValue }]
+
   // SelectValue is empty in server HTML: code-notes.md § UI libraries
   const label =
-    LANGUAGES.find((language) => language.value === value)?.label ?? value
+    options.find((language) => language.value === value)?.label ?? value
 
   return (
     <FormField id={id} label="Language" error={error}>
@@ -35,7 +41,7 @@ const LanguageField = ({ id, value, error, onChange }: Props) => {
           <SelectValue>{label}</SelectValue>
         </SelectTrigger>
         <SelectContent className="max-h-72">
-          {LANGUAGES.map((language) => (
+          {options.map((language) => (
             <SelectItem key={language.value} value={language.value}>
               {language.label}
             </SelectItem>

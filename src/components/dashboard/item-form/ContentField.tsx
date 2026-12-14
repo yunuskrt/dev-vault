@@ -1,31 +1,54 @@
+'use client'
+
 import React from 'react'
-import { Textarea } from '@/components/ui/textarea'
+import { useCodeEditor } from '@/hooks/useCodeEditor'
 import { fieldAria } from '@/lib/field-aria'
-import { cn } from '@/lib/utils'
+import CodeTextarea from '@/components/dashboard/item-form/CodeTextarea'
 import FormField from '@/components/dashboard/item-form/FormField'
+import MarkdownEditor from '@/components/dashboard/item-form/MarkdownEditor'
 
 type Props = {
   id: string
   value: string
   error?: string
-  // Code keeps its own line breaks, so long lines scroll
+  // Code gets the code editor, the rest the Markdown one
   isCode: boolean
+  language: string
+  isDisabled: boolean
   onChange: (value: string) => void
 }
 
-const ContentField = ({ id, value, error, isCode, onChange }: Props) => {
+const TAB_HINT = 'Tab indents. To move on, press Esc, then Tab.'
+
+const ContentField = ({
+  id,
+  value,
+  error,
+  isCode,
+  language,
+  isDisabled,
+  onChange,
+}: Props) => {
+  const { Editor, hasFailed } = useCodeEditor(isCode)
+  const hint = isCode && !hasFailed ? TAB_HINT : undefined
+  const props = {
+    id,
+    value,
+    language,
+    aria: fieldAria(id, error, hint),
+    onChange,
+  }
+
   return (
-    <FormField id={id} label="Content" error={error}>
-      <Textarea
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        rows={8}
-        spellCheck={!isCode}
-        wrap={isCode ? 'off' : undefined}
-        className={cn('max-h-[50dvh] min-h-40', isCode && 'font-mono')}
-        {...fieldAria(id, error)}
-      />
+    <FormField id={id} label="Content" error={error} hint={hint}>
+      {!isCode ? (
+        <MarkdownEditor {...props} isReadOnly={isDisabled} />
+      ) : Editor ? (
+        <Editor {...props} isReadOnly={isDisabled} />
+      ) : (
+        // Typing here would lose the cursor once the editor takes over
+        <CodeTextarea {...props} isReadOnly={isDisabled || !hasFailed} />
+      )}
     </FormField>
   )
 }

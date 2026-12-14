@@ -116,6 +116,20 @@ Code: `src/hooks/useBackGuard.ts`, used by `ItemDrawer.tsx` while the edit form 
 
 Back that leaves the app for another site fires no `popstate`. There `beforeunload` asks, through `useLeaveWarning`.
 
+## Escape in the code editor
+
+Code: the Escape effect in `src/components/dashboard/item-form/CodeEditor.tsx`.
+
+**Radix hears Escape before CodeMirror.** The dialog and the drawer listen for `keydown` on `document` in the capture phase, so they close before the editor sees the key. Calling `preventDefault` in `onEscapeKeyDown` keeps them open, but CodeMirror then ignores the key too: it skips an event whose default was prevented (`eventBelongsToEditor` in `@codemirror/view` 6.44).
+
+**So the editor listens on `window`, in the capture phase,** which comes before `document`. For an Escape inside the editor it does CodeMirror's work itself and stops the event:
+
+1. An open list of suggestions closes (`closeCompletion`)
+2. Otherwise Tab is freed (`setTabFocusMode(true)`), and the next Tab leaves the editor
+3. The Escape after that goes through, and the dialog or drawer closes, or asks first
+
+Any other key, apart from Tab and the modifiers, gives Tab back to indenting, and so does leaving the editor. Without the second, coming back with Shift+Tab finds Tab still moving on and the first Escape closing the form. Checked on 2026-12-14 with `@codemirror/view` 6.44.3 and `radix-ui` 1.8.4.
+
 ## Dependencies
 
 **`package.json` overrides `postcss-selector-parser` for `@tailwindcss/typography`.** The plugin pins 6.0.10, which has a moderate advisory (GHSA-rj75-hqrm-r3gf, fixed in 6.1.5). It only reads our own CSS at build time, so nothing was at risk, but `npm audit` should stay clean. Checked with 0.5.20 on 2026-12-14. Remove the override once the plugin ships a newer version.
