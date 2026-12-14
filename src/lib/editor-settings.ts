@@ -1,6 +1,10 @@
 // The small build: this is loaded in the browser with every page
 import * as z from 'zod/mini'
 
+import {
+  DEFAULT_EDITOR_THEME,
+  EDITOR_THEME_IDS,
+} from '@/lib/code-editor/themes'
 import type { EditorSettings, TabSize } from '@/types/editor-settings'
 
 export const MIN_FONT_SIZE = 12
@@ -12,6 +16,7 @@ export const DEFAULT_EDITOR_SETTINGS: Readonly<EditorSettings> = {
   fontSize: 14,
   tabSize: 2,
   wrapsLines: false,
+  theme: DEFAULT_EDITOR_THEME,
 }
 
 // Each field falls back alone, so one wrong value keeps the others
@@ -22,6 +27,7 @@ const settingsSchema: z.ZodMiniType<EditorSettings> = z.object({
   ),
   tabSize: z.catch(z.literal(TAB_SIZES), DEFAULT_EDITOR_SETTINGS.tabSize),
   wrapsLines: z.catch(z.boolean(), DEFAULT_EDITOR_SETTINGS.wrapsLines),
+  theme: z.catch(z.enum(EDITOR_THEME_IDS), DEFAULT_EDITOR_SETTINGS.theme),
 })
 
 // Takes what the browser has stored, which anyone can edit by hand

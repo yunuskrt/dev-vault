@@ -1,9 +1,10 @@
 import { EditorView } from '@codemirror/view'
+import { codeColor } from '@/lib/code-editor/theme-colors'
 
-// Colours come from the app's variables, the text size from the settings
+// Only the text takes the theme's colours. The rest is the app's
 export const editorTheme = EditorView.theme({
   '&': {
-    color: 'var(--code-fg)',
+    color: codeColor('text'),
     backgroundColor: 'transparent',
     maxHeight: '400px',
   },
@@ -14,8 +15,8 @@ export const editorTheme = EditorView.theme({
     overflow: 'auto',
   },
   '.cm-content, .cm-gutter': { minHeight: '10rem' },
-  '.cm-content': { caretColor: 'var(--code-fg)', paddingBlock: '0.5rem' },
-  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--code-fg)' },
+  '.cm-content': { caretColor: codeColor('text'), paddingBlock: '0.5rem' },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: codeColor('text') },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection':
     { backgroundColor: 'var(--code-selection)' },
   '.cm-gutters': {
@@ -26,7 +27,7 @@ export const editorTheme = EditorView.theme({
   '.cm-activeLine': { backgroundColor: 'var(--code-active-line)' },
   '.cm-activeLineGutter': {
     backgroundColor: 'var(--code-active-line)',
-    color: 'var(--code-fg)',
+    color: codeColor('text'),
   },
   '&.cm-focused .cm-matchingBracket': {
     backgroundColor: 'var(--code-selection)',

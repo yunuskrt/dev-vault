@@ -36,7 +36,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 - [x] **Phase 18 — Item Drawer**: Click a card to read the full item: code, prose, link, image or file.
 - [x] **Phase 19 — Item Actions**: Copy, favorite, pin, delete and commit from the drawer.
 - [x] **Phase 20 — Create & Edit Items**: New Item and edit forms with Markdown and code editors, tags.
-- [ ] **Phase 37 — Editor Settings**: Font size, tab size, word wrap and theme for the code editor.
+- [x] **Phase 37 — Editor Settings**: Font size, tab size, word wrap and theme for the code editor.
 - [ ] **Phase 38 — Paste Box**: Paste text on the dashboard, check the guessed type, save.
 - [ ] **Phase 21 — Files & Images**: Upload form, image previews, download, import from files.
 - [ ] **Phase 22 — Collection Management**: Create, edit and delete collections; assign items to them.
@@ -95,8 +95,6 @@ This file is for developer-side use and is edited only through `/todo` or on req
 | 31 | Gap | In a vault inside a bigger repository Commit finds nothing to commit; support it, or refuse it at setup |
 | 34 | Decide | ESLint 9 gets no more updates; move to 10 once the plugins in `eslint-config-next` support it |
 | 34 | Decide | npm package name (check it is free) and license |
-| 37 | Decide | Save editor settings in the vault or only on this computer |
-| 37 | Gap | The code editor indents by 2 spaces in every language, Python included |
 | 39 | Decide | Sorting moves from the browser to the server; keep the chosen sort in the URL or a cookie |
 | 40 | Decide | Which actions AI tools get; may they delete, commit and sync |
 

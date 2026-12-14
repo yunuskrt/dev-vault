@@ -16,6 +16,7 @@ import {
 } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { useEditorSettings } from '@/hooks/useEditorSettings'
+import { useThemeColors } from '@/hooks/useThemeColors'
 import { codeHighlighting } from '@/lib/code-editor/highlight-style'
 import { indentExtension } from '@/lib/code-editor/indent'
 import { findEditorLanguage } from '@/lib/code-editor/languages'
@@ -67,6 +68,7 @@ const CodeEditor = ({
 }: Props) => {
   const { settings } = useEditorSettings()
   const { tabSize } = settings
+  const colors = useThemeColors(settings.theme)
   const describedBy = aria['aria-describedby']
   const isInvalid = aria['aria-invalid'] === true
   const host = useRef<HTMLDivElement>(null)
@@ -254,6 +256,7 @@ const CodeEditor = ({
     <div
       ref={host}
       data-invalid={isInvalid || undefined}
+      style={colors}
       className={cn(
         styles.editor,
         'min-w-0 overflow-hidden rounded-lg border border-input bg-transparent transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-invalid:border-destructive data-invalid:ring-3 data-invalid:ring-destructive/20 dark:bg-input/30 dark:data-invalid:border-destructive/50 dark:data-invalid:ring-destructive/40',

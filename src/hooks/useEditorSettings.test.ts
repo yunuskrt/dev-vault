@@ -41,6 +41,7 @@ describe('changeEditorSettings', () => {
       fontSize: 18,
       tabSize: 2,
       wrapsLines: false,
+      theme: 'github',
     })
   })
 
@@ -56,6 +57,7 @@ describe('changeEditorSettings', () => {
       fontSize: 12,
       tabSize: 4,
       wrapsLines: true,
+      theme: 'github',
     })
   })
 
@@ -68,6 +70,7 @@ describe('changeEditorSettings', () => {
       fontSize: 14,
       tabSize: 8,
       wrapsLines: true,
+      theme: 'github',
     })
   })
 
@@ -86,6 +89,7 @@ describe('changeEditorSettings', () => {
       fontSize: 18,
       tabSize: 4,
       wrapsLines: false,
+      theme: 'github',
     })
   })
 
@@ -153,6 +157,7 @@ describe('resetEditorSettings', () => {
       fontSize: 14,
       tabSize: 2,
       wrapsLines: false,
+      theme: 'github',
     })
   })
 })

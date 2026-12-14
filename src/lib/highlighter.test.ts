@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MAX_HIGHLIGHT_LENGTH, highlightCode } from '@/lib/highlighter'
+import type { EditorThemeId } from '@/types/editor-settings'
 
 const CODE = 'const a = 1\n\nconst b = "<b>"'
 
@@ -36,6 +37,26 @@ describe('highlightCode', () => {
     const code = 'a'.repeat(MAX_HIGHLIGHT_LENGTH + 1)
 
     await expect(highlightCode(code, 'typescript')).resolves.toBeNull()
+  })
+})
+
+describe('themes', () => {
+  it('gives the code the colours of the chosen theme', async () => {
+    const styleOf = async (theme: EditorThemeId) =>
+      (await highlightCode('const a = 1', 'typescript', theme))?.[0][0].style
+
+    expect(await styleOf('github')).toEqual({
+      '--shiki-light': '#D73A49',
+      '--shiki-dark': '#F97583',
+    })
+    expect(await styleOf('gruvbox')).toEqual({
+      '--shiki-light': '#AF3A03',
+      '--shiki-dark': '#FE8019',
+    })
+    // The first one is still there
+    expect(await styleOf('github')).toMatchObject({
+      '--shiki-dark': '#F97583',
+    })
   })
 })
 
