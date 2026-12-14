@@ -19,25 +19,27 @@ type Highlighted = {
 }
 
 const CodeBlock = ({ code, language = 'text' }: Props) => {
-  const { fontSize, tabSize, wrapsLines } = useEditorSettings().settings
+  const { fontSize, tabSize, wrapsLines, theme } = useEditorSettings().settings
   const [highlighted, setHighlighted] = useState<Highlighted | null>(null)
 
   useEffect(() => {
     let isCurrent = true
 
-    highlightCode(code, language)
-      .then((lines) => {
-        if (isCurrent) setHighlighted({ code, language, lines })
-      })
+    const apply = (lines: CodeLine[] | null) => {
+      if (isCurrent) setHighlighted({ code, language, lines })
+    }
+
+    highlightCode(code, language, theme)
+      .then(apply)
       // Without colours the code is still readable
-      .catch(() => undefined)
+      .catch(() => apply(null))
 
     return () => {
       isCurrent = false
     }
-  }, [code, language])
+  }, [code, language, theme])
 
-  // The colours of the last item must not show on this one
+  // Never the last item's, but the last theme's until the next one is in
   const lines =
     highlighted?.code === code && highlighted.language === language
       ? highlighted.lines

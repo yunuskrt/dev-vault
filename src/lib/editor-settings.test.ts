@@ -5,7 +5,7 @@ import {
   parseEditorSettings,
 } from '@/lib/editor-settings'
 
-const CHOSEN = { fontSize: 18, tabSize: 4, wrapsLines: true }
+const CHOSEN = { fontSize: 18, tabSize: 4, wrapsLines: true, theme: 'one' }
 
 const parse = (value: unknown) => parseEditorSettings(JSON.stringify(value))
 
@@ -34,6 +34,9 @@ describe('parseEditorSettings', () => {
     ['tabSize', '4'],
     ['wrapsLines', 'yes'],
     ['wrapsLines', null],
+    ['theme', 'removed-later'],
+    ['theme', 'constructor'],
+    ['theme', 1],
   ] as const)('replaces only %s when it is %j', (field, value) => {
     expect(parse({ ...CHOSEN, [field]: value })).toEqual({
       ...CHOSEN,
@@ -42,7 +45,7 @@ describe('parseEditorSettings', () => {
   })
 
   it('fills in a missing field and drops an unknown one', () => {
-    expect(parse({ fontSize: 12, theme: 'one' })).toEqual({
+    expect(parse({ fontSize: 12, colour: 'red' })).toEqual({
       ...DEFAULT_EDITOR_SETTINGS,
       fontSize: 12,
     })

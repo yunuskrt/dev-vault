@@ -13,6 +13,7 @@ import EditorPreview from '@/components/settings/editor-settings-section/EditorP
 import FontSizeSelect from '@/components/settings/editor-settings-section/FontSizeSelect'
 import SettingRow from '@/components/settings/editor-settings-section/SettingRow'
 import TabSizeToggle from '@/components/settings/editor-settings-section/TabSizeToggle'
+import ThemeSelect from '@/components/settings/editor-settings-section/ThemeSelect'
 
 type Props = {}
 
@@ -45,6 +46,13 @@ const EditorSettingsSection = ({}: Props) => {
       </div>
 
       <div className="divide-y divide-border rounded-lg border border-border">
+        <SettingRow id="theme" label="Theme">
+          <ThemeSelect
+            id="theme"
+            value={settings.theme}
+            onChange={(theme) => changeEditorSettings({ theme })}
+          />
+        </SettingRow>
         <SettingRow id="font-size" label="Font size">
           <FontSizeSelect
             id="font-size"

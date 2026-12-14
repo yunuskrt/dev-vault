@@ -27,7 +27,7 @@ const FontSizeSelect = ({ id, value, onChange }: Props) => {
       value={String(value)}
       onValueChange={(next) => onChange(Number(next))}
     >
-      <SelectTrigger id={id} className="w-full sm:w-28">
+      <SelectTrigger id={id} className="w-full sm:w-36">
         {/* SelectValue is empty in server HTML: code-notes.md § UI libraries */}
         <SelectValue>{value} px</SelectValue>
       </SelectTrigger>
