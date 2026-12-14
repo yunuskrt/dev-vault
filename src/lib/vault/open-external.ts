@@ -6,52 +6,18 @@ import fs from 'node:fs/promises'
 import { VaultError } from '@/lib/errors'
 import { resolveInVault } from '@/lib/filesystem/paths'
 
-/**
- * Opens a vault file in whatever the OS considers its default application.
- *
- * This exists because a browser cannot follow a `file://` link from an `http://`
- * page — every browser blocks it — so the spec's **Open in editor** action has
- * to be performed by the server. DevVault is a local application whose server
- * and user are the same person on the same machine, which is what makes that
- * reasonable here and nowhere else.
- *
- * Three properties make it safe to hand a client-supplied path to:
- *
- * 1. **`resolveInVault` is the boundary.** A path that escapes the vault root
- *    throws before anything is spawned, so this cannot be used to open
- *    arbitrary files on the machine.
- * 2. **No shell, ever.** Arguments go to `spawn` as an array, so a filename
- *    containing `;`, `&&` or a quote is an argument and never a command. This
- *    is why Windows goes through `cmd /c start` with array args rather than
- *    `shell: true`.
- * 3. **The absolute path stays here.** The caller passes and receives only the
- *    vault-relative path; the resolved one is never returned to the browser.
- */
+// Security: no shell, path checked. See code-notes.md § Opening a file
 
-/**
- * Detached, with all three streams ignored: the editor outlives this request by
- * design, and an unread pipe would eventually block the child.
- */
+// The editor outlives the request, and unread output would block it
 const SPAWN_OPTIONS = { detached: true, stdio: 'ignore' } as const
 
-/**
- * Spawns the platform's opener, or returns `null` on a platform with none.
- *
- * **The command is a literal in every branch, deliberately.** A table lookup
- * (`OPENERS[process.platform].command`) reads better and was the first
- * implementation, but Turbopack's file tracer cannot see through a dynamic
- * `spawn` target — it concludes the runtime might need anything and traces the
- * entire project, which surfaced as a build warning that the baseline did not
- * have. Bisected: replacing the dynamic command with a literal cleared it while
- * the surrounding `fs` calls were left untouched.
- */
+// Each command is written out: context/docs/code-notes.md § Opening a file
 const spawnOpener = (target: string) => {
   switch (process.platform) {
     case 'darwin':
       return spawn('open', [target], SPAWN_OPTIONS)
     case 'win32':
-      // The empty string is `start`'s title argument. Without it, a quoted path
-      // is taken *as* the title and nothing opens.
+      // The first argument is a window title, so it has to be there
       return spawn('cmd', ['/c', 'start', '', target], SPAWN_OPTIONS)
     case 'linux':
       return spawn('xdg-open', [target], SPAWN_OPTIONS)
@@ -97,8 +63,7 @@ export const openInDefaultApp = async (
       )
     })
 
-    // `unref` so a long-lived GUI process does not keep the Node event loop
-    // referenced after the request has returned.
+    // Lets the server exit while the editor is still open
     child.once('spawn', () => {
       child.unref()
       resolve()

@@ -3,6 +3,8 @@ import nextVitals from 'eslint-config-next/core-web-vitals'
 import nextTs from 'eslint-config-next/typescript'
 import prettier from 'eslint-config-prettier/flat'
 
+import devvault from './eslint-rules/short-comments.mjs'
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -36,6 +38,14 @@ const eslintConfig = defineConfig([
         },
       ],
     },
+  },
+  {
+    files: [
+      'src/actions/**/*.ts',
+      'src/lib/{filesystem,git,markdown,vault}/**/*.ts',
+    ],
+    plugins: { devvault },
+    rules: { 'devvault/short-comments': 'error' },
   },
   {
     files: ['src/components/ui/**'],

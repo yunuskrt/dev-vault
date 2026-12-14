@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -49,3 +49,11 @@ Not Started
   - `npm run check` passes with the same number of tests
   - Put a block comment, an 80-character comment and two stacked lines in a cleaned file: lint reports all three. Remove them
   - Read every `Why:` pointer once: the section exists and explains that line
+- **Deviations recorded during implementation**:
+  - Findings that 17a missed, now in the docs: conflicted files that can't be read (`git-vault-notes.md` § Unreadable files), why saving must give the same bytes (`code-notes.md` § Frontmatter), the extra check for a paused rebase after a failed pull (§ Operation in progress), and `-z` in the conflict check (§ Index lock)
+  - A pointer is written as `git-vault-notes.md § <Section>` when the full path doesn't fit in 75 characters, and says what it explains instead of `Why:` where there is room
+  - The dividers in long files stay, in a short form: `// --- Items ---`
+  - The old comment on `MutationResult.commit` was wrong: it is always null, because `autoCommit` commits later
+  - Added at test: `eslint-rules/short-comments.test.ts`, 8 tests for the rule, and `eslint-rules/` in `vitest.config.mts`. So the total is 556 tests, not 548
+  - Found at review: the old comments on `UNTRACKED_PATH` blamed items that were never committed. It is about files Git doesn't track, because every save is staged
+  - Found at review: the rule lets two `{/* ... */}` lines in a row pass. Moved to 17c, which covers the components

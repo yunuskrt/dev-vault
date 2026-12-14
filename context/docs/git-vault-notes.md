@@ -78,8 +78,18 @@ A paused rebase leaves a folder: `rebase-merge/`, or `rebase-apply/` with the ol
 In a worktree or submodule `.git` is a file that says `gitdir: <path>`, and the markers are in that folder.
 
 - **What DevVault does:** `repo-state.ts` looks for the folders and the three `_HEAD` files, and follows `gitdir:`. It reads files instead of starting Git, because it runs on every page
+- `sync` also looks for a paused rebase when a pull fails. No known case pauses one without leaving a conflict, and a commit that the remote already has is skipped without a pause, so no test covers it
 - **Corrects** `git-vault-architecture.md` § 9, point 7, which suggests `REBASE_HEAD`
 - **Tests:** `repo-state.test.ts`
+
+## Unreadable files
+
+Git writes its conflict markers into the file itself. They often land in the frontmatter, which is then no longer valid YAML. The item doesn't load, so it is missing from the list of items although its file is there.
+
+- **What DevVault does:**
+  - Before it says "no longer exists", `describeMissing` looks for a conflicted file named after the id, and names it instead. If other files are in conflict, the message says so, because an image or file is named after its asset and can't be matched
+  - `createItem` picks a free name from the items that loaded. A conflicted file isn't among them, so it checks for a conflict on the chosen path as well
+- **Tests:** 'says "conflict", not "no longer exists", when the file will not parse' in `mutations.test.ts`
 
 ## Index lock
 
@@ -96,7 +106,7 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
 - **What DevVault does:**
   - `queue.ts` runs every write to a vault one after another. A retry would only hide the problem
   - Before a write it looks for a lock left by another program. Older than 30 seconds, it is probably from a crash, and the message says which file to delete
-  - The conflict check before each save uses `ls-files --unmerged`, because it runs outside the queue
+  - The conflict check before each save uses `ls-files --unmerged`, because it runs outside the queue. It never takes the lock, with or without `GIT_OPTIONAL_LOCKS=0`. `-z` keeps Git from changing names that hold quotes or line breaks
 - **Tests:** `queue.test.ts`, `conflict-guard.test.ts`, and "does not write the index, and so never takes the lock" in `conflicts.test.ts`
 
 **Why `GIT_OPTIONAL_LOCKS=0` is set.** The sidebar reads the status outside the queue, on every page. Without the setting, 98 of 450 writes failed when 3 status reads ran beside every 3 writes. With it, none did. The price is that `status` can't save its refresh: in a vault of 2,000 files that were all touched without a change, a read took about 50 ms instead of 17.
@@ -113,7 +123,7 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
 - **`git add -A` is never used.** The vault is the user's repository and may hold other files. DevVault stages only the paths it manages
 - **A path that `git rm` removed can't be added.** It is in neither the folder nor the index, so `git add` fails with "pathspec did not match any files" and stages nothing. The same goes for the old path after `git mv`. A file deleted by hand is different: there `git add` records the deletion
 - **`git rm` is all or nothing.** One untracked path makes it refuse the whole list. An image and its `.md` file can be such a pair, so DevVault removes one path at a time
-- **`git rm` and `git mv` fail on an untracked file,** each with its own message. That is normal for an item that was never committed. The code is `UNTRACKED_PATH`, and the file is deleted or renamed without Git
+- **`git rm` and `git mv` fail on an untracked file,** each with its own message. That is normal for a file the user added by hand. A file that is staged but not committed is tracked, so both work on it. The code is `UNTRACKED_PATH`, and the file is deleted or renamed without Git
 - **A rename is in its own list.** `simple-git` reports it in `renamed`, and in none of `staged`, `created` or `deleted`. Changing a title renames the file, so this is common
 - **`simple-git` doesn't throw on an empty commit.** The result says that nothing was committed, so the code has to look
 - **Tests:** `write-methods.test.ts`, and in `mutations.test.ts` "commits a rename" and "stages the tracked half of a mixed batch"

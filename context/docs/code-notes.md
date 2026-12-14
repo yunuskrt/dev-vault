@@ -34,6 +34,19 @@ An image or file item is the trap. Its file is named after the asset, not the sl
 
 A title with no Latin letters or digits gives an empty slug. The file would be named `.md`, which the reader skips as hidden, so `item` is used instead.
 
+## Frontmatter
+
+Code: `src/lib/markdown/frontmatter.ts`, `toItemFrontmatter` in `src/lib/vault/schema.ts`. Tests: `frontmatter.test.ts`, `reader.test.ts`.
+
+Reading a file and writing it back unchanged must give the same bytes. Otherwise every save shows up in Git as a change nobody made.
+
+- The keys have a fixed order. Empty lists, missing fields and flags that are `false` are left out
+- `lineWidth: 0` stops long text from being wrapped, so a change in a description is one changed line
+- Short lists stay on one line: `tags: [react, hooks]`
+- Line endings are always LF. CRLF is changed when a file is read. Otherwise the opening `---` isn't recognised, the whole file counts as body, and the item doesn't load
+
+The library is `yaml`, not `gray-matter`. The last release of `gray-matter` is from April 2021, and it adds little to the code in this file.
+
 ## Serving assets
 
 Code: `resolveAssetPath` in `src/lib/vault/assets.ts`. Tests: `assets.test.ts`.

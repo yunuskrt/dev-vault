@@ -5,19 +5,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-/**
- * The **Open in editor** action's server half.
- *
- * `spawn` is mocked, and that is not a shortcut: the real one launches a GUI
- * application on whoever is running the suite. It did exactly that during
- * verification. Mocking it is also what makes the interesting property
- * observable at all — the argument vector handed to the OS is the injection
- * defence, and a passing "the file opened" test would say nothing about it.
- *
- * The failure paths that never reach `spawn` (traversal, missing file, a path
- * read as a flag) are covered through the action in `actions/vault.test.ts`;
- * this file covers what happens once the boundary has been cleared.
- */
+// Mocked, because the real call opens an app on the tester's machine
 
 type FakeChild = EventEmitter & { unrefCalls: number; unref: () => void }
 
@@ -31,7 +19,7 @@ const spawned = vi.hoisted(
     }[],
 )
 
-/** Whether the next spawn should report a failure instead of starting. */
+// Makes the next call fail
 const nextChild = vi.hoisted(() => ({ fail: false }))
 
 vi.mock('node:child_process', async (importOriginal) => {
@@ -50,8 +38,7 @@ vi.mock('node:child_process', async (importOriginal) => {
 
       spawned.push({ command, args, options, child })
 
-      // Both events are asynchronous in the real thing, and the code under test
-      // attaches its listeners after this call has returned.
+      // The real events come later too, after the listeners are added
       queueMicrotask(() => {
         if (nextChild.fail) child.emit('error', new Error('ENOENT'))
         else child.emit('spawn')
@@ -67,7 +54,6 @@ const { openInDefaultApp } = await import('@/lib/vault/open-external')
 const temporaryDirs: string[] = []
 const realPlatform = process.platform
 
-/** Overrides `process.platform`, which `spawnOpener` reads on every call. */
 const pretendPlatform = (platform: NodeJS.Platform): void => {
   Object.defineProperty(process, 'platform', {
     value: platform,
@@ -75,7 +61,6 @@ const pretendPlatform = (platform: NodeJS.Platform): void => {
   })
 }
 
-/** A vault holding one real file, since the opener checks it exists first. */
 const makeVault = async (file = 'notes/docker.md'): Promise<string> => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-open-'))
   temporaryDirs.push(root)
@@ -115,20 +100,12 @@ describe('openInDefaultApp', () => {
     expect(spawned[0].args).toEqual([path.join(root, 'notes/docker.md')])
     expect(spawned[0].options).toEqual({ detached: true, stdio: 'ignore' })
 
-    // Without `unref` the editor keeps Node's event loop referenced long after
-    // the request has returned.
+    // Or the open editor would keep the server from exiting
     expect(spawned[0].child.unrefCalls).toBe(1)
   })
 
   it('never hands the filename to a shell', async () => {
-    /*
-     * The property the module's own safety note rests on. A filename holding
-     * shell metacharacters has to arrive as one argument in an array, with no
-     * `shell: true` anywhere near it — otherwise a crafted name in a synced
-     * vault becomes a command on the machine that opens it. `echo` rather than
-     * anything destructive, so a regression that *does* reach a shell fails
-     * this test instead of doing damage.
-     */
+    // One argument and no shell, or a crafted file name runs as a command
     pretendPlatform('darwin')
     const file = 'notes/a; echo pwned.md'
     const root = await makeVault(file)
@@ -140,8 +117,7 @@ describe('openInDefaultApp', () => {
   })
 
   it('passes the empty title argument on Windows', async () => {
-    // `start` reads a lone quoted path as the window title and opens nothing,
-    // so the empty string ahead of it is load-bearing rather than decorative.
+    // Without the empty title, Windows opens nothing
     pretendPlatform('win32')
     const root = await makeVault()
 
@@ -177,8 +153,7 @@ describe('openInDefaultApp', () => {
   })
 
   it('reports a failed spawn instead of hanging', async () => {
-    // No `error` handler and the promise would never settle, leaving the
-    // dialog's button spinning forever.
+    // Without an error handler the button would wait forever
     pretendPlatform('darwin')
     nextChild.fail = true
     const root = await makeVault()
@@ -203,12 +178,7 @@ describe('openInDefaultApp', () => {
   })
 
   it('refuses a traversal before anything is spawned', async () => {
-    /*
-     * `actions/vault.test.ts` asserts the refusal; what matters here is that it
-     * happens *first*. The absolute path is built before the existence check,
-     * so a boundary that ran later would already have handed an outside file to
-     * the OS by the time it complained.
-     */
+    // A later check would already have passed the outside file to the system
     pretendPlatform('darwin')
     const root = await makeVault()
     const outside = path.join(path.dirname(root), 'devvault-open-outside.txt')

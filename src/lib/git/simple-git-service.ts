@@ -21,7 +21,7 @@ import type {
   SyncOutcome,
 } from '@/lib/git/types'
 
-/** §5.9: a credential prompt on a remote must never hang a request forever. */
+// A login prompt on a remote must never hang a request forever
 const BLOCK_TIMEOUT_MS = 20_000
 
 // Why on our own process: context/docs/git-vault-notes.md § Environment
@@ -52,13 +52,6 @@ const ALLOWED_ENVIRONMENT = [
   'GIT_COMMITTER_EMAIL',
 ]
 
-/**
- * One instance per vault root, reused for the life of the process.
- *
- * `simpleGit()` only builds a command runner — it touches nothing on disk — so
- * caching it is about not re-reading the environment on every call rather than
- * about correctness.
- */
 const instances = new Map<string, SimpleGit>()
 
 const gitFor = (root: string): SimpleGit => {
@@ -77,14 +70,7 @@ const gitFor = (root: string): SimpleGit => {
   return git
 }
 
-/**
- * Whether `git` exists at all.
- *
- * Cached for the process, and it is the *only* thing here that is: the binary
- * cannot appear or vanish while the server runs, whereas "is this a
- * repository" and "is an identity configured" both change under a user who is
- * mid-setup. Those are checked per request by the caller.
- */
+// Only this is cached: a repository or identity can appear while we run
 let gitInstalled: Promise<boolean> | undefined
 
 export const isGitInstalled = (root: string): Promise<boolean> => {
@@ -96,28 +82,17 @@ export const isGitInstalled = (root: string): Promise<boolean> => {
   return gitInstalled
 }
 
-/** Test seam — the process cache above would otherwise leak between cases. */
+// For tests
 export const resetGitCaches = (): void => {
   gitInstalled = undefined
   instances.clear()
-  // The queue is keyed by root and temp-directory roots are never reused, so
-  // this is belt and braces — but a test that forgot it would leave a resolved
-  // tail behind and the next case would chain onto a stranger's promise.
   resetGitQueue()
 }
 
 export const createGitService = (root: string): GitService => {
   const git = gitFor(root)
 
-  /**
-   * The one path every index-touching command takes: queued behind any other
-   * write to this vault, checked for a foreign `index.lock` first, and with
-   * whatever the engine threw converted to a `GitError` (§5.9).
-   *
-   * Wrapping it here rather than at each call site is what makes "every
-   * mutating call is serialized" a property of the module instead of a rule
-   * six methods have to remember.
-   */
+  // Every command that changes the index goes through here, or they collide
   const write = <T>(task: () => Promise<T>): Promise<T> =>
     enqueueGitWrite(root, async () => {
       await assertIndexUnlocked(root)
@@ -129,14 +104,8 @@ export const createGitService = (root: string): GitService => {
       }
     })
 
-  /**
-   * Hoisted out of the object literal because `sync` calls it several times and
-   * `this` inside a returned literal is not something to rely on.
-   */
   const readStatus = async (): Promise<GitStatus> => {
     try {
-      // One `git status --porcelain -b -u` under the hood: branch, upstream,
-      // ahead/behind and every changed path in a single subprocess.
       const raw = await git.status()
 
       return {
@@ -150,8 +119,7 @@ export const createGitService = (root: string): GitService => {
         deleted: raw.deleted,
         conflicted: raw.conflicted,
         untracked: raw.not_added,
-        // The engine's own shape, narrowed: it types these loosely enough
-        // that `from`/`to` are optional, but a rename always has both.
+        // The engine types both as optional, but a rename always has them
         renamed: raw.renamed.map((rename) => ({
           from: rename.from,
           to: rename.to,
@@ -163,21 +131,7 @@ export const createGitService = (root: string): GitService => {
     }
   }
 
-  /**
-   * The unmerged paths, read straight out of the index.
-   *
-   * **Deliberately not `status()`.** `git status` opportunistically refreshes
-   * the index and writes it back, which takes `.git/index.lock` — so calling it
-   * from outside the write queue makes a concurrent queued command fail its
-   * `assertIndexUnlocked` precheck. That is not theoretical: adding a
-   * `status()` call to the mutation layer's conflict guard broke spec 5's
-   * concurrency test, where ten simultaneous creates started colliding on the
-   * lock again.
-   *
-   * `ls-files --unmerged` is a plain index read that takes no lock. `-z` so a
-   * path containing a quote or a newline is not mangled by Git's default
-   * quoting. Each unmerged path appears once per stage, hence the `Set`.
-   */
+  // Runs outside the queue: context/docs/git-vault-notes.md § Index lock
   const conflictedPaths = async (): Promise<string[]> => {
     try {
       const raw = await git.raw(['ls-files', '--unmerged', '-z'])
@@ -203,20 +157,7 @@ export const createGitService = (root: string): GitService => {
     }
   }
 
-  /**
-   * How many commits `branch` has that the remote does not.
-   *
-   * The fallback is for the first push, where there is no `origin/<branch>` to
-   * subtract because the push is what creates it. It measures against *every*
-   * ref the remote has rather than against nothing: a new branch cut from an
-   * already-pushed `main` is one commit ahead of the remote, not the length of
-   * its whole history, and reporting "Pushed 12 commits" for a single note was
-   * how this surfaced.
-   *
-   * A remote with no refs at all — a bare repository that has never been pushed
-   * to — matches nothing, so the count is the whole history, which is correct
-   * there.
-   */
+  // Why the fallback: context/docs/git-vault-notes.md § Sync counts
   const countAhead = async (
     branch: string,
     remote: string,
@@ -237,27 +178,13 @@ export const createGitService = (root: string): GitService => {
           `--remotes=${remote}`,
         ])
       } catch {
-        // No commits on the branch at all — a repository that has been
-        // `git init`ed and never committed to.
+        // No commits on the branch yet
         return 0
       }
     }
   }
 
-  /**
-   * Conflicts a step left behind **despite exiting zero**.
-   *
-   * `--autostash` and `merge.autoStash` stash the user's uncommitted edits,
-   * complete the pull, and then try to restore them. When that restore
-   * conflicts — the edit and the incoming commits touched the same file — Git
-   * prints "Applying autostash resulted in conflicts", leaves `UU` entries in
-   * the working tree, **and exits 0**. Verified against Git 2.39.3 on both the
-   * `merge --ff-only` and the `pull --rebase` path.
-   *
-   * So the `catch` blocks alone are not enough: without this, a sync that left
-   * conflict markers sitting in a vault file would be reported as a success,
-   * which is the §7.5 lie the whole feature is supposed to avoid.
-   */
+  // Git can exit 0 here: context/docs/git-vault-notes.md § Autostash
   const conflictsInWorkingTree = async (): Promise<SyncOutcome | null> => {
     const after = await readStatus()
 
@@ -266,22 +193,10 @@ export const createGitService = (root: string): GitService => {
       : null
   }
 
-  /**
-   * Fetch, inspect, then decide (§5.6).
-   *
-   * The whole sequence is one queued unit rather than a queued command per
-   * step: between the fetch and the merge, a concurrent commit would change
-   * `ahead` out from under the decision that was just made on it, and the
-   * branch taken would no longer match the repository it is applied to.
-   */
+  // One queued unit: a commit in between would make the decision wrong
   const sync = (): Promise<SyncOutcome> =>
     write(async () => {
-      /*
-       * Refused up front rather than left to Git. A vault suspended mid-rebase
-       * fails every one of the commands below with a different message, none of
-       * which says "you are mid-rebase, here is how to get out" — which is the
-       * only thing the user needs to know (§9.7).
-       */
+      // Git would refuse too, but without saying how to get out
       const suspended = await readGitOperation(root)
       if (suspended) {
         throw new GitError(
@@ -293,20 +208,14 @@ export const createGitService = (root: string): GitService => {
       const remotes = await listRemotes()
       if (remotes.length === 0) return { kind: 'no-remote' }
 
-      // `origin` by convention, but a vault cloned with `-o upstream` is
-      // perfectly valid and there is no reason to refuse it.
+      // A vault cloned with `-o upstream` has no `origin`
       const remote = remotes.includes('origin') ? 'origin' : remotes[0]
 
       await git.fetch(remote)
 
       const status = await readStatus()
 
-      /*
-       * A remote exists but this branch has never been pushed. §5.5: detect it
-       * and send `-u`, rather than letting a plain push fail with Git's
-       * "set-upstream" suggestion string, which is advice the user cannot act
-       * on from inside DevVault.
-       */
+      // Never pushed yet, so the push has to set the upstream branch
       if (!status.tracking) {
         if (!status.branch) {
           throw new GitError(
@@ -330,17 +239,7 @@ export const createGitService = (root: string): GitService => {
 
       if (ahead === 0 && behind === 0) return { kind: 'up-to-date' }
 
-      /*
-       * The case worth isolating: a fast-forward **cannot** conflict, and on a
-       * single-user vault it is the overwhelmingly common sync. Routing it
-       * through a path with no failure mode is most of the reliability this
-       * feature will ever have.
-       *
-       * `merge.autoStash` covers the one way the merge can still be refused —
-       * uncommitted edits to a file the incoming commits also touch, which Git
-       * declines to overwrite. Verification item 6 is exactly this, and the
-       * `--autostash` on the diverged path below does not reach here.
-       */
+      // A fast-forward ignores `--autostash`: git-vault-notes.md § Autostash
       if (behind > 0 && ahead === 0) {
         await git.raw([
           '-c',
@@ -362,11 +261,7 @@ export const createGitService = (root: string): GitService => {
         return { kind: 'pushed', commits: ahead }
       }
 
-      /*
-       * Diverged. Rebase rather than merge: a vault is one person's notes on
-       * two machines, so replaying the local commits on top gives linear,
-       * readable history instead of merge commits littering a knowledge repo.
-       */
+      // Rebase, not merge: one person's notes read best as a straight history
       try {
         await git.raw(['pull', '--rebase', '--autostash'])
       } catch (error) {
@@ -375,20 +270,7 @@ export const createGitService = (root: string): GitService => {
           readStatus(),
         ])
 
-        /*
-         * Detect and stop cleanly — resolution is spec 7.
-         *
-         * The `conflicted` half is the one that carries a real case: a working
-         * tree already holding `UU` entries from an earlier failed autostash
-         * makes `git pull` refuse outright, with no rebase started. The
-         * `operation` half is defensive and has no test that fails without it —
-         * every way `git pull --rebase` is known to stop leaves conflicts too,
-         * and a rebase that skips an identical commit does not stop at all
-         * (checked, not assumed). It is kept because the alternative is a
-         * *toast* on a vault left mid-rebase, which §7.3 rules out; the panel
-         * would still show the paused state either way, since `loadGitStatus`
-         * reads the marker itself rather than trusting this outcome.
-         */
+        // A leftover conflict makes the pull refuse without starting a rebase
         if (operation === 'rebase' || after.conflicted.length > 0) {
           return { kind: 'conflict', paths: after.conflicted }
         }
@@ -396,18 +278,11 @@ export const createGitService = (root: string): GitService => {
         throw toGitError(error)
       }
 
-      /*
-       * The rebase itself succeeded, which does not mean the working tree is
-       * clean — see `conflictsInWorkingTree`. Nothing is pushed in that case:
-       * the commits are sound, but reporting a completed sync over a file full
-       * of conflict markers would be the lie, and the next Sync pushes them
-       * once the user has dealt with it.
-       */
+      // A rebase that worked can still leave conflicts, so don't push yet
       const stalled = await conflictsInWorkingTree()
       if (stalled) return stalled
 
-      // The rebase replayed our commits on top of theirs, so they are still
-      // unpushed. Both counts are what the user gets told (§7.3).
+      // Our commits now sit on top of theirs and still need a push
       await git.push()
       return { kind: 'synced', pulled: behind, pushed: ahead }
     })
@@ -424,14 +299,10 @@ export const createGitService = (root: string): GitService => {
     > {
       try {
         const result = await git.log({
-          // `%cI` is committer date in ISO 8601. The engine's default format
-          // is neither ISO nor committer date, and `formatRelativeTime` needs
-          // something `new Date()` can parse.
+          // `%cI` is ISO 8601, which Git's default format is not
           format: { hash: '%H', message: '%s', author: '%an', date: '%cI' },
           ...(limit === undefined ? {} : { maxCount: limit }),
-          // simple-git adds `--follow` itself whenever `file` is set, which is
-          // what §3.2 needs: an item's path changes when its title does, and
-          // its history has to survive the rename.
+          // simple-git adds `--follow` for a file, so history survives a rename
           ...(path === undefined ? {} : { file: path }),
         })
 
@@ -442,8 +313,7 @@ export const createGitService = (root: string): GitService => {
           date: commit.date,
         }))
       } catch (error) {
-        // A repository with no commits yet is a normal state, not a failure —
-        // `git log` exits non-zero on it. Everything else is a real error.
+        // A repository without commits is normal, but `git log` fails on it
         if (
           /does not have any commits|bad default revision/i.test(
             error instanceof Error ? error.message : '',
@@ -456,11 +326,7 @@ export const createGitService = (root: string): GitService => {
       }
     },
 
-    /**
-     * §5.4: explicit paths, never `git add -A`. The vault repository is the
-     * user's own and may hold files DevVault did not put there; sweeping them
-     * into a commit labelled `Add note: …` would be a lie about what happened.
-     */
+    // Never `git add -A`: the repository may hold files that aren't ours
     stage(paths: string[]): Promise<void> {
       return write(async () => {
         if (paths.length === 0) return
@@ -472,8 +338,7 @@ export const createGitService = (root: string): GitService => {
       return write(async () => {
         const result = await git.commit(message)
 
-        // simple-git resolves rather than throws when there was nothing
-        // staged, so the empty case has to be recognised from the summary.
+        // simple-git doesn't throw when there was nothing to commit
         if (!result.commit) {
           throw new GitError(
             'NOTHING_TO_COMMIT',
@@ -485,7 +350,7 @@ export const createGitService = (root: string): GitService => {
       })
     },
 
-    /** `git checkout -- <paths>`: throws away uncommitted edits. */
+    // Throws away uncommitted edits
     discard(paths: string[]): Promise<void> {
       return write(async () => {
         if (paths.length === 0) return
@@ -508,8 +373,7 @@ export const createGitService = (root: string): GitService => {
 
     async fileAtRevision(path: string, hash: string): Promise<string> {
       try {
-        // Reads an object out of the store; takes no index lock, so it is not
-        // queued.
+        // Takes no lock, so it isn't queued
         return await git.show([`${hash}:${path}`])
       } catch (error) {
         throw toGitError(error)
@@ -518,15 +382,7 @@ export const createGitService = (root: string): GitService => {
 
     sync,
 
-    /**
-     * Resolve one file to one side, and stage it (§5.7).
-     *
-     * The operation is read *inside* the queued unit rather than passed in, so
-     * the flag is chosen from the repository's state at the moment the checkout
-     * runs. Deciding it earlier would leave a window in which a concurrent
-     * resolve finished the rebase and inverted the answer — and the cost of
-     * being wrong here is the user's work, silently.
-     */
+    // Reads the state inside the queue: a stale one could pick the wrong side
     resolve(path: string, side: ConflictSide): Promise<void> {
       return write(async () => {
         const operation = await readGitOperation(root)
@@ -541,14 +397,7 @@ export const createGitService = (root: string): GitService => {
       })
     },
 
-    /**
-     * Both sides, by meaning.
-     *
-     * Reads objects out of the store, so it takes no index lock and is not
-     * queued. A stage can legitimately be absent — a file added on one side and
-     * modified on the other has no common base — so a missing one reads as
-     * empty rather than failing the whole call.
-     */
+    // A side can be missing, for example when one computer deleted the file
     async readConflictSides(path: string): Promise<ConflictSides> {
       try {
         const operation = await readGitOperation(root)
@@ -572,12 +421,7 @@ export const createGitService = (root: string): GitService => {
       return write(async () => {
         const operation = await readGitOperation(root)
 
-        /*
-         * Checked here rather than left to Git: `rebase --continue` on an
-         * unresolved tree fails with "You must edit all merge conflicts",
-         * which is advice for someone at a terminal, not for someone looking
-         * at a dialog listing the files.
-         */
+        // Git's own message here is written for someone in a terminal
         const { conflicted } = await readStatus()
         if (conflicted.length > 0) {
           throw new GitError(
@@ -587,15 +431,12 @@ export const createGitService = (root: string): GitService => {
         }
 
         if (operation === null) {
-          // An autostash restore that conflicted leaves nothing in progress —
-          // the resolved files are simply staged, ready for an ordinary commit.
+          // Normal after a failed autostash restore: the files are just staged
           return { kind: 'nothing-to-continue' }
         }
 
         if (operation === 'merge') {
-          // A merge has no `--continue` worth using: the conclusion of a merge
-          // is the merge commit itself, and `--no-edit` keeps Git's generated
-          // message rather than opening an editor nobody can see.
+          // A merge ends with a commit. `--no-edit` keeps Git's message
           await git.raw(['commit', '--no-edit'])
         } else {
           // Opens no editor, because GIT_EDITOR is set at the top of the file
@@ -618,13 +459,6 @@ export const createGitService = (root: string): GitService => {
   }
 }
 
-/**
- * Is `root` inside a Git work tree, and is an identity configured?
- *
- * Both are read fresh every time — the caller decides the caching, and it
- * scopes them to the request so that `git init`-ing the vault or fixing
- * `user.email` shows up on the next reload rather than the next restart.
- */
 export const checkRepository = async (
   root: string,
 ): Promise<{ isRepo: boolean; hasIdentity: boolean }> => {

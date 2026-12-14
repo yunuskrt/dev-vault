@@ -77,12 +77,6 @@ describe('serializeFrontmatter', () => {
 })
 
 describe('round trip', () => {
-  /**
-   * The property the whole module exists for: an unchanged item must
-   * re-serialize byte for byte, or every save produces a phantom diff and the
-   * readable-history value of a Git-backed vault evaporates. The reader test
-   * asserts the same thing over every seeded file.
-   */
   const cases: Record<string, string> = {
     'full item': `---
 id: use-debounce-hook

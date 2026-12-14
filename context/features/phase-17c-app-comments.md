@@ -11,6 +11,7 @@ Not Started
   2. `src/components/dashboard/` and `src/components/vault/`
   3. `src/app/`
   4. `scripts/`, `vitest.config.mts` and the other config files
+- Make `devvault/short-comments` report a second `{/* ... */}` line straight after another, as it does for `//`, with a test. There are no such cases today
 - Turn on `devvault/short-comments` for the whole project. `src/components/ui/` stays exempt
 - Update `context/coding-standards.md`: remove the line that says old files are trimmed in phase 17, and say that lint enforces both rules
 - Remove the checks from `.claude/agents/convention-auditor.md` that lint now does: import paths and comment length. Keep what lint can't judge: narration, and findings that belong in a doc

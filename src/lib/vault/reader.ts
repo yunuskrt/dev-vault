@@ -20,17 +20,10 @@ import {
 } from '@/lib/vault/schema'
 import type { Collection, Item } from '@/types/vault'
 
-/**
- * Reads a vault directory into the domain types.
- *
- * **Nothing here throws on bad content.** Hand-editing is expected in a
- * Git-native app, and a merge can land a half-written file; one bad file must
- * not take the whole vault down. Malformed files are partitioned into `errors`
- * with a message someone can act on, and every other file still loads.
- */
+// One bad file must not hide the vault, so it goes into `errors`
 
 export type VaultLoadError = {
-  /** Vault-relative and POSIX-separated, so it is safe to show in the UI. */
+  // A path inside the vault, so it is safe to show
   path: string
   message: string
 }
@@ -39,28 +32,12 @@ export type VaultLoadResult = {
   items: Item[]
   collections: Collection[]
   errors: VaultLoadError[]
-  /**
-   * `id` → the vault-relative path the record was read from (§3.2).
-   *
-   * The path is *not* derivable from the id: it is derived from the title on
-   * create, and a title edit renames the file while the id stays put. A writer
-   * that recomputed the path from the id would write a second file claiming an
-   * id that already exists, which the loop below reports as a duplicate. So
-   * the only reliable way to find an existing record's file is to remember
-   * where it was read from.
-   *
-   * Only ids that loaded cleanly appear here — a file rejected above has no
-   * trustworthy id to key on.
-   */
+  // The path can't be worked out from the id: a new title renames the file
   itemPaths: ReadonlyMap<string, string>
   collectionPaths: ReadonlyMap<string, string>
 }
 
-/**
- * Filesystem and YAML errors carry absolute paths in their messages, which must
- * never reach the browser. Only the parser's own diagnostic is passed through,
- * and only its first line.
- */
+// These messages hold absolute paths, which must not reach the browser
 const readErrorMessage = (error: unknown): string =>
   error instanceof YAMLParseError
     ? `frontmatter is not valid YAML: ${error.message.split('\n')[0]}`
@@ -94,9 +71,7 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
         continue
       }
 
-      // The directory is derived from the type on write, so a mismatch means one
-      // of the two was hand-edited. Trusting either one silently would move the
-      // item without the user asking.
+      // One of the two was edited by hand, and choosing would move the item
       const expected = TYPE_DIRECTORIES[parsed.data.type]
       if (topLevelDirectory(file) !== expected) {
         errors.push({
@@ -109,8 +84,7 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
       const item = toItem(parsed.data, body)
       const claimed = itemPathsById.get(item.id)
 
-      // Possible after a bad merge. Reported rather than resolved: picking one
-      // silently would drop a file the user still has on disk.
+      // Reported, because choosing one would hide a file the user still has
       if (claimed) {
         errors.push({
           path: file,
@@ -126,9 +100,7 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
     }
   }
 
-  // §3.4: a collection's `updatedAt` is derived, never stored. Storing it would
-  // mean every item save rewrote its collections' files, and give two
-  // representations that can disagree.
+  // Not stored, or every item save would rewrite its collections too
   const newestMemberByCollection = new Map<string, string>()
   for (const item of items) {
     for (const collectionId of item.collectionIds) {
@@ -161,8 +133,7 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
         continue
       }
 
-      // An empty collection has no member to derive from, so it falls back to
-      // its own file's mtime.
+      // An empty collection uses the time of its own file
       const updatedAt =
         newestMemberByCollection.get(parsed.data.id) ??
         (await fileModifiedAt(root, file))
@@ -178,8 +149,6 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
     items,
     collections,
     errors,
-    // Already built above for duplicate detection; returning them costs
-    // nothing and is what lets the writer find an existing record's file.
     itemPaths: itemPathsById,
     collectionPaths: collectionPathsById,
   }

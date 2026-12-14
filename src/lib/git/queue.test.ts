@@ -11,13 +11,6 @@ import {
   resetGitQueue,
 } from '@/lib/git/queue'
 
-/*
- * §5.9's queue is the piece most likely to be skipped and most likely to
- * matter: without it, two mutations arriving together collide on
- * `.git/index.lock` and one fails intermittently, in a way that does not
- * reproduce under a debugger.
- */
-
 const temporaryDirs: string[] = []
 
 const makeDir = async (): Promise<string> => {
@@ -46,8 +39,7 @@ const deferred = () => {
 
 describe('enqueueGitWrite', () => {
   it('runs tasks one at a time rather than concurrently', async () => {
-    // The property the whole module exists for. Without the queue both tasks
-    // would be in flight at once and `concurrent` would reach 2.
+    // Without the queue both tasks would run at once
     let active = 0
     let peak = 0
 
@@ -96,8 +88,7 @@ describe('enqueueGitWrite', () => {
   })
 
   it('does not leave a rejected promise in the chain', async () => {
-    // The stored tail is a swallowed copy. If it were not, the rejection would
-    // resurface as an unhandled rejection when the next task chained onto it.
+    // Without the stored copy this would be an unhandled rejection
     const unhandled: unknown[] = []
     const listener = (reason: unknown) => unhandled.push(reason)
     process.on('unhandledRejection', listener)
@@ -113,8 +104,7 @@ describe('enqueueGitWrite', () => {
   })
 
   it('keeps separate vaults independent', async () => {
-    // Two vaults have two index locks; serializing across them would make one
-    // slow commit block the other for no reason.
+    // Each vault has its own lock, so one must not wait for the other
     const gate = deferred()
     let secondRan = false
 
@@ -155,8 +145,7 @@ describe('assertIndexUnlocked', () => {
   })
 
   it('names the file when the lock is old enough to be stale', async () => {
-    // "Try again in a moment" is useless advice for a lock left by a crashed
-    // process, which never clears on its own.
+    // A lock left by a crash never goes away, so "try again" doesn't help
     const root = await makeDir()
     await fs.mkdir(path.join(root, '.git'), { recursive: true })
 

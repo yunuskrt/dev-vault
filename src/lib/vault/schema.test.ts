@@ -13,7 +13,6 @@ import {
 } from '@/lib/vault/schema'
 import type { Item } from '@/types/vault'
 
-/** The keys every item carries, so each case below states only its own. */
 const BASE = {
   id: 'use-debounce-hook',
   title: 'useDebounce hook',
@@ -34,8 +33,7 @@ describe('itemFrontmatterSchema', () => {
   it('defaults the keys a legible file is allowed to omit', () => {
     const result = parse({ ...BASE, type: 'note' })
 
-    // Empty lists and false flags are not written to disk, so read has to put
-    // them back or every item would need `tags: []` spelled out.
+    // They aren't written to the file, so reading has to add them
     expect(result.success && result.data).toMatchObject({
       collections: [],
       tags: [],
@@ -87,8 +85,7 @@ describe('describeValidationError', () => {
   })
 
   it('names the discriminator when it is absent or unknown', () => {
-    // Both cases have to point a reader at `type:` — a discriminated union
-    // rejects the whole object and says nothing about the other fields.
+    // Zod rejects the whole object here and doesn't name the cause
     expect(message({ ...BASE })).toContain('`type`')
     expect(message({ ...BASE, type: 'thought' })).toContain('`type`')
   })
@@ -122,7 +119,7 @@ describe('collectionFrontmatterSchema', () => {
   })
 
   it('does not accept a stored updatedAt', () => {
-    // §3.4 derives it from the members; a stored copy could disagree.
+    // Worked out from the items. A stored copy could differ
     const parsed = collectionFrontmatterSchema.parse({
       id: 'a',
       name: 'A',
@@ -222,8 +219,7 @@ describe('toItemFrontmatter', () => {
   }
 
   it('writes the canonical key order', () => {
-    // Stable order is what keeps a one-field edit from rewriting the block, so
-    // it is asserted as the bytes that reach disk rather than as object keys.
+    // Compares the text, because the key order is what Git shows
     expect(serializeFrontmatter(toItemFrontmatter(item), '')).toBe(
       `---
 id: use-debounce-hook

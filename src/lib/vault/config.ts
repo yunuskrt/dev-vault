@@ -18,13 +18,7 @@ export type VaultConfig = {
 
 const ENV_VAR = 'DEVVAULT_PATH'
 
-/**
- * Resolves the vault root from `DEVVAULT_PATH`.
- *
- * Unset is a setup error, never a fallback to `process.cwd()` — the vault is a
- * *different* repository from this app, and silently writing items into the
- * app's own source tree would be worse than failing.
- */
+// Never falls back to the app's own folder, or items would land in it
 export const resolveVaultPath = async (): Promise<string> => {
   const raw = process.env[ENV_VAR]?.trim()
 
@@ -35,8 +29,7 @@ export const resolveVaultPath = async (): Promise<string> => {
     )
   }
 
-  // `~` never expands on its own outside a shell, and a home-relative path is
-  // what makes one .env.local usable on more than one machine.
+  // Only a shell expands `~`
   const expanded = raw.startsWith('~/')
     ? path.join(os.homedir(), raw.slice(2))
     : raw
@@ -61,7 +54,6 @@ export const resolveVaultPath = async (): Promise<string> => {
   return root
 }
 
-/** What a vault without a config file behaves like. */
 const defaults = (root: string): VaultConfig => ({
   schemaVersion: 1,
   name: path.basename(root),
@@ -69,12 +61,7 @@ const defaults = (root: string): VaultConfig => ({
   defaultBranch: 'main',
 })
 
-/**
- * A missing `.devvault/config.json` is not fatal — a user can point DevVault at
- * an ordinary directory of Markdown and have it work. A *malformed* one is
- * fatal, because guessing at what the user meant is how settings get silently
- * reverted.
- */
+// A missing config is fine. A broken one throws, so no setting is guessed
 export const readVaultConfig = async (root: string): Promise<VaultConfig> => {
   let raw: string
 

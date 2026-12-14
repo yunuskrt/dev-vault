@@ -19,8 +19,7 @@ import {
 
 describe('TYPE_DIRECTORIES', () => {
   it('names a directory for every declared item type', () => {
-    // Drift guard: a new item type must be given a home here, or its files land
-    // in a directory the reader does not recognise as an item directory at all.
+    // A new item type without a folder here would never be read
     for (const type of ITEM_TYPE_IDS) {
       expect(TYPE_DIRECTORIES[type], `${type} has no directory`).toBeTruthy()
     }
@@ -93,9 +92,7 @@ describe('itemFilePath', () => {
   })
 
   it('round-trips through typeForPath for every type', () => {
-    // The invariant the reader enforces: a file's directory is derived from its
-    // type, so reading the directory back must return the type it was written
-    // from. A disagreement is a vault error, never a silent move.
+    // The reader works the type out from the folder, so both must agree
     for (const type of ITEM_TYPE_IDS) {
       expect(typeForPath(itemFilePath(type, 'some-id', 'asset.bin'))).toBe(type)
     }
@@ -112,13 +109,6 @@ describe('collectionFilePath', () => {
 })
 
 describe('isVaultManagedPath', () => {
-  /*
-   * This predicate is what stands in for `git add -A` (§5.4). The vault
-   * repository belongs to the *user* and may hold anything else they keep in
-   * it; sweeping those into a commit DevVault labelled would misrepresent what
-   * happened, so the sidebar's Commit button stages only what this claims.
-   */
-
   it('claims every item type directory', () => {
     for (const type of ITEM_TYPE_IDS) {
       expect(isVaultManagedPath(itemFilePath(type, 'thing', 'asset.bin'))).toBe(
@@ -153,21 +143,14 @@ describe('isVaultManagedPath', () => {
   })
 
   it('does not claim a directory merely because its name resembles one', () => {
-    // `topLevelDirectory` compares whole segments, so a near-miss is not a hit.
+    // Compares the whole folder name, not its beginning
     expect(isVaultManagedPath('notes-backup/a.md')).toBe(false)
     expect(isVaultManagedPath('my-snippets/a.md')).toBe(false)
   })
 })
 
 describe('vaultGitignore', () => {
-  /*
-   * Asserted against `git check-ignore` rather than by reading the text,
-   * because Git's allow-list semantics are the thing being relied on and they
-   * are easy to get subtly wrong. The trap this caught during development:
-   * `/*` excludes `.devvault` as a *directory*, and Git cannot re-include a
-   * file whose parent is excluded — so `!/.devvault/config.json` silently does
-   * nothing and the config file would have stopped being tracked.
-   */
+  // Asks Git, because its rules are easy to read wrongly
 
   const dirs: string[] = []
 
@@ -231,9 +214,7 @@ describe('vaultGitignore', () => {
   })
 
   it('ignores OS and editor noise inside the tracked directories too', () => {
-    // The root allow-list cannot reach these: `notes/` is re-included
-    // wholesale, so without the unanchored patterns a `notes/.DS_Store` would
-    // be tracked — which is the bug that started this, one level down.
+    // Allowing `notes/` allows everything in it, so this needs its own rule
     const result = ignoredIn([
       'notes/.DS_Store',
       'images/.DS_Store',
@@ -245,11 +226,7 @@ describe('vaultGitignore', () => {
   })
 
   it('allows every directory isVaultManagedPath claims', () => {
-    /*
-     * The invariant that makes generating this file worthwhile. A new entry in
-     * `TYPE_DIRECTORIES` that the allow-list did not know about would produce
-     * items that save correctly, appear in the app, and silently never commit.
-     */
+    // A type that is missing here would be saved but never committed
     const managed = [
       '.gitignore',
       '.devvault/config.json',

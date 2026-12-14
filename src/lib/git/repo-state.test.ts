@@ -7,16 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { readGitOperation } from '@/lib/git/repo-state'
 
-/*
- * The markers are read straight off disk, so these drive real repositories into
- * each state rather than writing the files by hand. Which marker Git leaves is
- * the entire question — a hand-written fixture would only assert that this file
- * checks the paths this file checks.
- *
- * The failure this guards against is a *false positive*: a marker that survives
- * a clean rebase would strand the panel in "Rebase paused" with no Sync to
- * clear it, and no way out that DevVault can describe.
- */
+// Real repositories, because which marker Git leaves is the question
 
 const temporaryDirs: string[] = []
 
@@ -27,12 +18,12 @@ const git = (cwd: string, ...args: string[]): string =>
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 
-/** Never throws — the conflicted cases below exit non-zero by design. */
+// Some commands below are meant to stop on a conflict
 const tryGit = (cwd: string, ...args: string[]): void => {
   try {
     git(cwd, ...args)
   } catch {
-    /* expected for the commands that stop on a conflict */
+    // Expected: the command stops on the conflict
   }
 }
 
@@ -50,10 +41,7 @@ const write = async (
   await fs.writeFile(path.join(root, file), body, 'utf8')
 }
 
-/**
- * A repository whose `main` and `side` branches both changed `f.txt`, so any
- * attempt to combine them stops.
- */
+// Both branches change the same file, so combining them stops
 const makeDivergent = async (): Promise<string> => {
   const root = await temp('repo-state')
 
@@ -92,8 +80,6 @@ describe('readGitOperation', () => {
   })
 
   it('reports nothing for a directory that is not a repository', async () => {
-    // A seeded vault before `git init` — a supported state, and not one that is
-    // suspended in anything.
     const root = await temp('not-a-repo')
 
     await expect(readGitOperation(root)).resolves.toBeNull()
@@ -108,13 +94,7 @@ describe('readGitOperation', () => {
   })
 
   it('detects a rebase stopped under the apply backend', async () => {
-    /*
-     * `rebase-apply/` rather than `rebase-merge/`. Git's default backend has
-     * been `merge` since 2.26, so nothing else in this suite produces this
-     * directory — but `git am`, `git rebase --apply` and a user with
-     * `rebase.backend=apply` all still do, and checking only one of the two
-     * would report a suspended vault as clean.
-     */
+    // Only the older backend and `git am` leave `rebase-apply/`
     const root = await makeDivergent()
 
     tryGit(root, 'rebase', '--apply', 'side')
@@ -131,8 +111,7 @@ describe('readGitOperation', () => {
   })
 
   it('detects a cherry-pick stopped on a conflict', async () => {
-    // Not a state DevVault creates, but a user can from a terminal, and it is
-    // just as unsafe to run a sync over.
+    // DevVault never does this, but the user can in a terminal
     const root = await makeDivergent()
 
     tryGit(root, 'cherry-pick', 'side')
@@ -161,11 +140,7 @@ describe('readGitOperation', () => {
   })
 
   it('reports nothing after a rebase that never stopped', async () => {
-    /*
-     * The false positive that matters most. `.git/REBASE_HEAD` — the marker
-     * §9.7 names — is a ref rather than a statement of progress, so this is the
-     * case that decides whether keying on it would have been safe.
-     */
+    // A marker left by a finished rebase would show "Rebase paused" forever
     const root = await temp('clean-rebase')
     git(root, 'init', '-b', 'main')
     git(root, 'config', 'user.name', 'Vault Tester')
@@ -192,11 +167,7 @@ describe('readGitOperation', () => {
   })
 
   it('follows a .git pointer file to the real git directory', async () => {
-    /*
-     * In a linked worktree `.git` is a file holding `gitdir: <path>`, and the
-     * markers live at the target. Without following it this returns "no
-     * operation" for every worktree, forever.
-     */
+    // In a worktree `.git` is a file that points to the real folder
     const root = await makeDivergent()
     const worktree = path.join(path.dirname(root), `${path.basename(root)}-wt`)
     temporaryDirs.push(worktree)

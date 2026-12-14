@@ -5,16 +5,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-/*
- * The action layer: validation, the `{ success, data, error }` contract, and
- * the promise that nothing internal reaches the browser.
- *
- * `next/cache` is mocked because `revalidatePath` throws outside a request —
- * but the mock is also the *assertion*: the spy is what proves the scope is
- * `'layout'` rather than the default. §6.2 is explicit that a page-scoped
- * revalidation leaves `GitSyncPanel`'s dirty count stale, and nothing else in
- * the suite would catch it.
- */
+// Mocked because it throws outside a request, and to check its scope
 const revalidatePath = vi.hoisted(() => vi.fn())
 vi.mock('next/cache', () => ({ revalidatePath }))
 
@@ -88,8 +79,7 @@ describe('the action contract', () => {
     expect(result.data?.id).toBe('docker-networking')
     expect((await readVault(root)).items).toHaveLength(1)
 
-    // §6.2: the panel renders from `layout.tsx`, so page scope would leave the
-    // dirty count stale.
+    // Page scope would leave the sidebar with an old count
     expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
   })
 
@@ -134,8 +124,7 @@ describe('validation at the boundary', () => {
   })
 
   it('rejects input that is not an object at all', async () => {
-    // Server Action arguments arrive over the wire; the type annotation is not
-    // a guarantee.
+    // The type is no guarantee: arguments come over the network
     await makeVault()
 
     for (const hostile of [null, undefined, 'string', 42, []]) {
@@ -156,11 +145,7 @@ describe('validation at the boundary', () => {
   })
 
   it('sets the flag each toggle action names, and only that one', async () => {
-    /*
-     * The two actions differ by a single string argument to `setItemFlag`, so
-     * the failure mode is one of them writing the other's field — which no
-     * type catches, since both are booleans on the same record.
-     */
+    // They differ in one argument, and no type would catch a mix-up
     const root = await makeVault()
     await createItem({ type: 'note', title: 'A note', content: 'x' })
 
@@ -213,19 +198,14 @@ describe('error mapping', () => {
     const result = await deleteItem({ id: 'whatever' })
 
     expect(result.success).toBe(false)
-    // A `VaultError`, so the sentence is deliberate and tells the user the fix.
+    // Our own error, so the message is written for the user
     expect(result.error).toContain('npm run seed')
     expect(result.error).not.toContain(root)
     expect(result.error).not.toContain(os.tmpdir())
   })
 
   it('replaces an unexpected error rather than passing it through', async () => {
-    /*
-     * The standing constraint for the whole series, tested against a failure
-     * nobody wrote a message for. An unreadable vault directory throws a raw
-     * `EACCES` whose message carries the absolute path — exactly the shape
-     * that must not reach a browser.
-     */
+    // Node's message for this holds the full path, which must not get out
     const root = await makeVault()
     await fs.chmod(root, 0o000)
 
@@ -281,15 +261,7 @@ describe('commitChanges', () => {
 })
 
 describe('syncVault', () => {
-  /*
-   * The §5.6 decision table itself is covered against real repositories in
-   * `lib/git/sync.test.ts`. What is left here is what the *action* layer owns:
-   * the `{ success, data, error }` contract, the revalidation scope, and the
-   * rule that a `SyncOutcome` is data rather than an error — including the two
-   * outcomes that look like failures and are not.
-   */
-
-  /** A vault wired to a bare remote, with one commit already pushed. */
+  // A vault with a bare remote and one pushed commit
   const makeSyncedVault = async (): Promise<{
     root: string
     remote: string
@@ -315,8 +287,7 @@ describe('syncVault', () => {
 
     expect(result.success).toBe(true)
     expect(result.data).toEqual({ kind: 'up-to-date' })
-    // A pull rewrites the item files themselves, so the whole app has to
-    // re-read — page scope would leave every list stale (§6.2).
+    // A pull changes the item files, so every page has to read again
     expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
   })
 
@@ -351,13 +322,7 @@ describe('syncVault', () => {
   })
 
   it('treats a conflict as data, not as an error', async () => {
-    /*
-     * The one that would break the UI most quietly. §7.3 routes a conflict to
-     * the panel's paused state and explicitly gives it **no toast** — but
-     * `SyncButton` only reaches that branch through `result.success`. Map a
-     * conflict to `success: false` and the user gets an error toast and no
-     * route, which is the opposite of what the spec asks for.
-     */
+    // As an error, it would show a toast and never the paused state
     const { root, remote } = await makeSyncedVault()
     const other = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-other-'))
     temporaryDirs.push(other)
@@ -380,8 +345,7 @@ describe('syncVault', () => {
   })
 
   it('treats a missing remote as data, not as an error', async () => {
-    // Same reasoning: `no-remote` is a state to report, and §7.3 gives it its
-    // own toast rather than the error one.
+    // A state to report, not an error
     await makeVault()
     await fs.writeFile(
       path.join(process.env.DEVVAULT_PATH as string, 'a.md'),
@@ -398,13 +362,7 @@ describe('syncVault', () => {
   })
 
   it('reports a vault that is not a repository as an ordinary failure', async () => {
-    /*
-     * Spec 3 shipped with exactly this state, so it is a prompt rather than a
-     * crash — and the message has to name the fix. There is no explicit guard
-     * producing this: `sync`'s first Git call fails and `toGitError` classifies
-     * it, which is why the sentence has to be asserted here rather than assumed
-     * from a `throw` somewhere in the action.
-     */
+    // No check in the action makes this message, so test it here
     await makeVault({ repo: false })
 
     const result = await syncVault({})
@@ -414,12 +372,7 @@ describe('syncVault', () => {
   })
 
   it('never lets a credential in the remote URL reach the caller', async () => {
-    /*
-     * The action layer passes `GitError` messages through untouched, which is
-     * the whole point of that class — so this pins that the class is actually
-     * being relied on rather than the raw engine message escaping around it.
-     * Git echoes remote URLs into its error output freely.
-     */
+    // Git prints the remote's address, which can hold a token
     const root = await makeVault()
     await fs.writeFile(path.join(root, 'a.md'), 'x\n', 'utf8')
     git(root, 'add', '-A')
@@ -444,7 +397,7 @@ describe('syncVault', () => {
 })
 
 describe('conflict actions', () => {
-  /** Conflicts an item's file for real, and returns its vault-relative path. */
+  // Makes a real conflict and returns the file's path in the vault
   const conflictAnItem = async (root: string): Promise<string> => {
     const created = await createItem({
       type: 'note',
@@ -491,12 +444,7 @@ describe('conflict actions', () => {
   })
 
   it('counts down as each file is resolved (verification 4)', async () => {
-    /*
-     * Two conflicted files, resolved one at a time. This is what gates the
-     * dialog's **Complete merge** button, so a `remaining` that is always 0
-     * would enable it while the vault is still half-conflicted — and a
-     * single-conflict test cannot tell the two apart.
-     */
+    // Two files, because with one a `remaining` of always 0 would pass
     const root = await makeVault()
 
     for (const title of ['First note', 'Second note']) {
@@ -578,8 +526,7 @@ describe('conflict actions', () => {
     const root = await makeVault()
     const file = await conflictAnItem(root)
 
-    // `'ours'` is Git's word and must not be accepted here — the mapping from
-    // meaning to flag belongs to the service, not to a caller.
+    // 'ours' is Git's word. Only the Git layer may turn a side into a flag
     const result = await resolveConflict({ path: file, side: 'ours' })
 
     expect(result.success).toBe(false)
@@ -640,16 +587,7 @@ describe('conflict actions', () => {
 
 describe('openInEditor', () => {
   it('refuses a path that escapes the vault, even when the target exists', async () => {
-    /*
-     * "Even when the target exists" is the whole test. Asserting only that a
-     * traversal fails is worthless here: `../../etc/passwd` resolved naively
-     * lands somewhere that happens not to exist, so the call fails on the
-     * existence check and the assertion passes with `resolveInVault` removed
-     * entirely — verified by mutation.
-     *
-     * Pointing the traversal at a file that genuinely exists outside the vault
-     * makes the boundary the only thing that can refuse it.
-     */
+    // The target must exist, or a missing file would hide a broken check
     const root = await makeVault()
     const outside = path.join(path.dirname(root), 'outside-the-vault.txt')
     await fs.writeFile(outside, 'secret\n', 'utf8')

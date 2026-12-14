@@ -18,19 +18,7 @@ const failure = (code: GitErrorCode): GitStatusResult => ({
   message: messageFor(code),
 })
 
-/**
- * The vault's Git state, read once per request.
- *
- * React `cache()` for the same reason `loadVault` uses it: the root layout is
- * the only caller today, but nothing should have to know that, and a second
- * caller must not mean a second `git status`. Deliberately no cross-request
- * cache and **no polling** (§5.2) — status recomputes on navigation, which is
- * every render given `force-dynamic`.
- *
- * Never throws for a Git reason. Every failure below is a state the panel has
- * to render; only a `VaultError` (no vault at all) propagates, and the layout
- * already turns that into the setup screen.
- */
+// Never throws for a Git error: each one is a state the sidebar shows
 export const loadGitStatus = cache(async (): Promise<GitStatusResult> => {
   const root = await resolveVaultPath()
 
@@ -38,9 +26,7 @@ export const loadGitStatus = cache(async (): Promise<GitStatusResult> => {
     return failure('GIT_NOT_INSTALLED')
   }
 
-  // Checked per request rather than once per process: a user who runs
-  // `git init` or sets `user.email` while DevVault is open should see the
-  // panel change on reload, not on restart.
+  // Per request, so `git init` or a new identity shows up on reload
   const { isRepo, hasIdentity } = await checkRepository(root)
 
   if (!isRepo) return failure('NOT_A_REPOSITORY')
@@ -49,8 +35,6 @@ export const loadGitStatus = cache(async (): Promise<GitStatusResult> => {
   const git = createGitService(root)
 
   try {
-    // All four reads are independent, and `log` is the slowest. `operation` is
-    // filesystem-only, so it adds no subprocess (§9.7).
     const [status, commits, remotes, operation] = await Promise.all([
       git.status(),
       git.log({ limit: 1 }),

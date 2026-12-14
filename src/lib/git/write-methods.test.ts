@@ -8,17 +8,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { GitError } from '@/lib/git/errors'
 import { createGitService, resetGitCaches } from '@/lib/git/simple-git-service'
 
-/*
- * The writing half of the service, against real repositories.
- *
- * These are separate from `simple-git-service.test.ts` for one reason: that
- * file's repositories are read-only, and its opening comment says so. These
- * mutate, so keeping them apart preserves that guarantee where it was made.
- *
- * As there, `git` is driven directly for setup and assertion so the code under
- * test is never also the thing arranging the fixture.
- */
-
 const temporaryDirs: string[] = []
 
 const git = (cwd: string, ...args: string[]): string =>
@@ -69,9 +58,7 @@ afterEach(async () => {
 
 describe('stage', () => {
   it('stages exactly the paths it was given (§5.4)', async () => {
-    // The whole point: the vault repository is the user's own and may hold
-    // files DevVault did not put there. `git add -A` would sweep them into a
-    // commit labelled `Add note: …`.
+    // The repository may hold files that aren't DevVault's
     const root = await makeRepo()
     await write(root, 'notes/a.md', 'a')
     await write(root, 'scratch.txt', 'not ours')
@@ -94,8 +81,7 @@ describe('stage', () => {
   })
 
   it('does nothing when handed no paths', async () => {
-    // An empty array must not become a bare `git add`, which would stage the
-    // whole working tree.
+    // A bare `git add` could stage the whole folder
     const root = await makeRepo()
     await write(root, 'scratch.txt', 'not ours')
 
@@ -120,9 +106,7 @@ describe('commit', () => {
   })
 
   it('reports an empty commit rather than resolving silently', async () => {
-    // simple-git *resolves* when nothing was staged, so this has to be caught
-    // from the summary. A silent success would tell the user their work was
-    // committed when it was not.
+    // simple-git doesn't throw here, so the user would think it was saved
     const root = await makeRepo()
     await write(root, 'notes/a.md', 'a')
     git(root, 'add', '-A')
@@ -138,12 +122,8 @@ describe('commit', () => {
   })
 
   it('surfaces an unset identity as IDENTITY_UNSET and writes nothing', async () => {
-    // Verification item 7: a useful message, and a working tree left untouched.
     const root = await makeRepo({ identity: false })
-    // Simply omitting the local identity is not enough — a developer machine's
-    // *global* config would satisfy Git, and so would `useConfigOnly`, which
-    // only disables auto-detection. Setting the local values empty is what
-    // actually reproduces the state a new user is in.
+    // Empty, not missing: the machine's own identity would fill a gap
     git(root, 'config', 'user.email', '')
     git(root, 'config', 'user.name', '')
     await write(root, 'notes/a.md', 'a')
@@ -178,9 +158,7 @@ describe('remove', () => {
   })
 
   it('reports UNTRACKED_PATH for a file Git never saw', async () => {
-    // The routine case for an item created and deleted without an intervening
-    // commit. The caller falls back to a filesystem delete, so this must be
-    // distinguishable from a real failure rather than collapsing to GIT_FAILED.
+    // The caller needs this code to delete the file without Git
     const root = await makeRepo()
     await write(root, 'notes/a.md', 'a')
 
@@ -239,17 +217,7 @@ describe('move', () => {
   })
 
   it('surfaces the rename through GitStatus.renamed, and nowhere else', async () => {
-    /*
-     * The seam this whole field exists for, tested against the engine rather
-     * than a literal.
-     *
-     * `git-panel.test.ts` covers the *counting* of renames, but only over a
-     * hand-written `GitStatus` — so it would pass even if the service never
-     * populated `renamed` at all. That is exactly the bug that shipped: the
-     * engine parses `R from -> to` into its own array and into none of
-     * `staged`, `created` or `deleted`, so a vault whose only pending change
-     * was a renamed item read as dirty with every array empty.
-     */
+    // Asks Git, because a hand-written status would hide an empty `renamed`
     const root = await makeRepo()
     await write(root, 'notes/docker-networking.md', 'body')
     git(root, 'add', '-A')
@@ -263,8 +231,7 @@ describe('move', () => {
     expect(status.renamed).toEqual([
       { from: 'notes/docker-networking.md', to: 'notes/docker-dns.md' },
     ])
-    // The point: it is in none of the others, so anything summing only those
-    // sees an empty vault.
+    // A rename is in none of the other lists
     expect(status.staged).toEqual([])
     expect(status.created).toEqual([])
     expect(status.deleted).toEqual([])
@@ -323,11 +290,6 @@ describe('fileAtRevision', () => {
 
 describe('the write queue, end to end', () => {
   it('two concurrent mutations both succeed (verification item 5)', async () => {
-    /*
-     * Without the queue these collide on `.git/index.lock` and one fails —
-     * intermittently, which is what makes it worth an explicit test rather
-     * than trusting the unit test of the queue in isolation.
-     */
     const root = await makeRepo()
     const service = createGitService(root)
 
@@ -395,13 +357,7 @@ describe('the write queue, end to end', () => {
   })
 
   it('tells the user how to clear a stale lock (§5.9)', async () => {
-    /*
-     * This is what the precheck in `queue.ts` buys that Git does not: Git's own
-     * "Unable to create index.lock" classifies to `INDEX_LOCKED` either way, so
-     * the test above passes with or without it. A lock left by a *crashed*
-     * process never clears on its own, and "try again in a moment" is useless
-     * advice for it — only the precheck can tell the two apart, by age.
-     */
+    // Only the age tells a crashed process from one that is still running
     const root = await makeRepo()
     await write(root, 'notes/a.md', 'a')
 
