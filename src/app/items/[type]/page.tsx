@@ -5,6 +5,7 @@ import ItemBrowser from '@/components/dashboard/ItemBrowser'
 import { getTypeNavEntry } from '@/lib/dashboard-nav'
 import { getItemsByType, getLinkedItem } from '@/lib/dashboard-data'
 import { pluralize } from '@/lib/format'
+import { isFormItemType } from '@/lib/item-form'
 import type { ItemSearchParams } from '@/types/dashboard'
 
 type Props = {
@@ -34,7 +35,7 @@ const ItemTypePage = async ({ params, searchParams }: Props) => {
           items={await getItemsByType(entry.id)}
           linkedItem={await getLinkedItem(await searchParams)}
           emptyMessage={`No ${entry.label} items in your vault yet.`}
-          createLabel={`New ${entry.label}`}
+          createType={isFormItemType(entry.id) ? entry.id : undefined}
         />
       </div>
     </>

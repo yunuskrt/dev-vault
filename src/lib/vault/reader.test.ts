@@ -233,6 +233,41 @@ describe('readVault over a damaged vault', () => {
   })
 })
 
+describe('readVault over a link the actions would refuse', () => {
+  it('still loads a link whose address is not http or https', async () => {
+    // Only new input is checked: a vault from before stays readable
+    const root = await createSeededVault()
+
+    try {
+      await fs.writeFile(
+        path.join(root, 'links', 'old-link.md'),
+        [
+          '---',
+          'id: old-link',
+          'title: Old link',
+          'type: url',
+          'url: javascript:alert(1)',
+          'createdAt: 2026-01-01T00:00:00.000Z',
+          'updatedAt: 2026-01-01T00:00:00.000Z',
+          '---',
+          '',
+        ].join('\n'),
+        'utf8',
+      )
+
+      const { items, errors } = await readVault(root)
+
+      expect(errors).toEqual([])
+      expect(items.find((item) => item.id === 'old-link')).toMatchObject({
+        type: 'url',
+        url: 'javascript:alert(1)',
+      })
+    } finally {
+      await fs.rm(root, { recursive: true, force: true })
+    }
+  })
+})
+
 describe('assetPaths', () => {
   const sidecar = (id: string, type: string, fileName: string) =>
     [

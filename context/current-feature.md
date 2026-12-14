@@ -51,3 +51,4 @@ Not Started
 - 18b Drawer Content: coloured code, Markdown, links, images and files.
 - 19a Favorite, Pin and Copy: in the drawer and cards; scroll stays put.
 - 19b Delete and Commit: from the drawer, which no longer waits for a save.
+- 20a New Item: one dialog for five types, safe links, asks before loss.

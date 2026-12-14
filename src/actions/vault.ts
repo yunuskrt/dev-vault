@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { VaultError } from '@/lib/errors'
+import { ITEM_LIMITS } from '@/lib/item-limits'
 import { GitError, describeForLog } from '@/lib/git/errors'
 import { createGitService } from '@/lib/git/simple-git-service'
 import type {
@@ -11,6 +12,7 @@ import type {
   GitOperation,
   SyncOutcome,
 } from '@/lib/git/types'
+import { isWebUrl } from '@/lib/safe-url'
 import { resolveVaultPath } from '@/lib/vault/config'
 import { getItemGitState } from '@/lib/vault/git-state'
 import { openInDefaultApp } from '@/lib/vault/open-external'
@@ -44,18 +46,30 @@ const ITEM_TYPES = [
 ] as const
 
 // Limits for readability, not security
-const title = z.string().trim().min(1, 'A title is required.').max(200)
-const description = z.string().trim().max(2_000).optional()
-const content = z.string().max(1_000_000).optional()
+const title = z
+  .string()
+  .trim()
+  .min(1, 'A title is required.')
+  .max(ITEM_LIMITS.title)
+const description = z.string().trim().max(ITEM_LIMITS.description).optional()
+const content = z.string().max(ITEM_LIMITS.content).optional()
+
+// Only here: a link already in a vault must still load from its file
+const webUrl = z
+  .url('That is not a valid URL.')
+  .refine(isWebUrl, 'The address must start with http:// or https://.')
 
 const itemFields = {
   description,
   content,
-  language: z.string().trim().max(50).optional(),
-  url: z.url('That is not a valid URL.').optional(),
+  language: z.string().trim().max(ITEM_LIMITS.language).optional(),
+  url: webUrl.optional(),
   fileName: z.string().trim().max(255).optional(),
   collectionIds: z.array(z.string().min(1)).max(100).optional(),
-  tags: z.array(z.string().trim().min(1).max(50)).max(50).optional(),
+  tags: z
+    .array(z.string().trim().min(1).max(ITEM_LIMITS.tag))
+    .max(ITEM_LIMITS.tags)
+    .optional(),
   favorite: z.boolean().optional(),
   pinned: z.boolean().optional(),
 }
