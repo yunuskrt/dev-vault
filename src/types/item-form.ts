@@ -8,7 +8,8 @@ export type FormItemType = Extract<
 
 // Strings, as typed. A field the type doesn't have stays empty
 export type ItemFormValues = {
-  type: FormItemType
+  // Any type when editing, as images and files can be edited too
+  type: ItemTypeId
   title: string
   description: string
   language: string
@@ -22,9 +23,19 @@ export type ItemFormField = Exclude<keyof ItemFormValues, 'type'>
 
 export type ItemFormErrors = Partial<Record<ItemFormField, string>>
 
+// The values as they are sent: trimmed, and the tags as a list
+export type ItemFormData = {
+  title: string
+  description: string
+  language: string
+  content: string
+  url: string
+  tags: string[]
+}
+
 // What `createItem` takes, with only the fields of the type
 export type ItemFormInput = {
-  type: FormItemType
+  type: ItemTypeId
   title: string
   description?: string
   language?: string
@@ -35,4 +46,11 @@ export type ItemFormInput = {
 
 export type ItemFormCheck =
   | { success: true; data: ItemFormInput }
+  | { success: false; errors: ItemFormErrors }
+
+// What `updateItem` takes: only the fields that changed
+export type ItemFormPatch = Partial<ItemFormData>
+
+export type ItemEditCheck =
+  | { success: true; patch: ItemFormPatch }
   | { success: false; errors: ItemFormErrors }

@@ -92,7 +92,8 @@ export const toItemFrontmatter = (item: Item): Record<string, unknown> => {
     id: item.id,
     title: item.title,
     type: item.type,
-    description: item.description,
+    // An emptied description removes the key, not `description: ""`
+    description: item.description || undefined,
     collections: item.collectionIds.length ? item.collectionIds : undefined,
     tags: item.tags.length ? item.tags : undefined,
     ...payload,

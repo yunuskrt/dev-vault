@@ -31,9 +31,12 @@ import type { Collection, Item } from '@/types/vault'
 
 // Input is checked here, and no path or Git text reaches the browser
 
+// Only for an error the browser answers in its own way
+export type ActionErrorCode = 'ITEM_CHANGED'
+
 export type ActionResult<T> =
-  | { success: true; data: T; error?: never }
-  | { success: false; error: string; data?: never }
+  | { success: true; data: T; error?: never; code?: never }
+  | { success: false; error: string; code?: ActionErrorCode; data?: never }
 
 const ITEM_TYPES = [
   'snippet',
@@ -82,6 +85,8 @@ const createItemSchema = z.object({
 
 const updateItemSchema = z.object({
   id: z.string().min(1),
+  // A hash from the page. Left out, the save replaces what is on disk
+  revision: z.string().min(1).max(100).optional(),
   // No `type`: changing it would move the file and need other fields
   title: title.optional(),
   ...itemFields,
@@ -129,14 +134,24 @@ const pathSchema = z.object({ path: vaultPath })
 const firstIssue = (error: z.ZodError): string =>
   error.issues[0]?.message ?? 'That input is not valid.'
 
+type Failure = { success: false; error: string; code?: ActionErrorCode }
+
 // Only our own errors are safe to show. The rest may hold a path
-const toUserMessage = (error: unknown, context: string): string => {
+const toFailure = (error: unknown, context: string): Failure => {
+  if (error instanceof VaultError && error.code === 'ITEM_CHANGED') {
+    return { success: false, error: error.message, code: error.code }
+  }
+
   if (error instanceof VaultError || error instanceof GitError) {
-    return error.message
+    return { success: false, error: error.message }
   }
 
   console.error(`[devvault] ${context} failed: ${describeForLog(error)}`)
-  return 'Something went wrong saving to your vault. Check the server log for details.'
+  return {
+    success: false,
+    error:
+      'Something went wrong saving to your vault. Check the server log for details.',
+  }
 }
 
 // Layout scope, or the sidebar keeps its old count of changes
@@ -159,7 +174,7 @@ const readAction = async <Input, Output>(
   try {
     return { success: true, data: await run(parsed.data) }
   } catch (error) {
-    return { success: false, error: toUserMessage(error, context) }
+    return toFailure(error, context)
   }
 }
 
@@ -184,10 +199,15 @@ export const createItem = async (input: unknown): Promise<ActionResult<Item>> =>
   })
 
 export const updateItem = async (input: unknown): Promise<ActionResult<Item>> =>
-  action('updateItem', updateItemSchema, input, async ({ id, ...patch }) => {
-    const { data } = await updateItemMutation(id, patch)
-    return data
-  })
+  action(
+    'updateItem',
+    updateItemSchema,
+    input,
+    async ({ id, revision, ...patch }) => {
+      const { data } = await updateItemMutation(id, patch, revision)
+      return data
+    },
+  )
 
 export const deleteItem = async (
   input: unknown,

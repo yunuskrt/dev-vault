@@ -24,13 +24,14 @@ const toDashboardItems = async (
   source: readonly Item[],
   now: number,
 ): Promise<DashboardItem[]> => {
-  const { itemPaths, assetPaths } = await loadVault()
+  const { itemPaths, assetPaths, itemRevisions } = await loadVault()
   const { collectionsById } = await loadVaultIndex()
 
   return source.map((item) =>
     toDashboardItem(item, now, collectionsById, {
       path: itemPaths.get(item.id) ?? '',
       assetPath: assetPaths.get(item.id),
+      revision: itemRevisions.get(item.id) ?? '',
     }),
   )
 }

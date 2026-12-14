@@ -12,6 +12,7 @@ import {
   topLevelDirectory,
   typeForPath,
 } from '@/lib/vault/layout'
+import { revisionOf } from '@/lib/vault/revision'
 import {
   collectionFrontmatterSchema,
   describeValidationError,
@@ -38,6 +39,8 @@ export type VaultLoadResult = {
   collectionPaths: ReadonlyMap<string, string>
   // By item id, and only when the file exists
   assetPaths: ReadonlyMap<string, string>
+  // By item id: a save checks it, so a change made elsewhere isn't lost
+  itemRevisions: ReadonlyMap<string, string>
 }
 
 // These messages hold absolute paths, which must not reach the browser
@@ -58,6 +61,7 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
   const itemPathsById = new Map<string, string>()
   const collectionPathsById = new Map<string, string>()
   const assetPathsById = new Map<string, string>()
+  const revisionsById = new Map<string, string>()
 
   const itemFiles = files.filter((file) => typeForPath(file) !== undefined)
   const collectionFiles = files.filter(
@@ -66,7 +70,8 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
 
   for (const file of itemFiles) {
     try {
-      const { data, body } = parseFrontmatter(await readTextFile(root, file))
+      const raw = await readTextFile(root, file)
+      const { data, body } = parseFrontmatter(raw)
       const parsed = itemFrontmatterSchema.safeParse(data)
 
       if (!parsed.success) {
@@ -100,6 +105,7 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
       }
 
       itemPathsById.set(item.id, file)
+      revisionsById.set(item.id, revisionOf(raw))
       items.push(item)
 
       const assetPath = assetPathFor(item.type, file)
@@ -163,5 +169,6 @@ export const readVault = async (root: string): Promise<VaultLoadResult> => {
     itemPaths: itemPathsById,
     collectionPaths: collectionPathsById,
     assetPaths: assetPathsById,
+    itemRevisions: revisionsById,
   }
 }

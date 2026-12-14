@@ -9,6 +9,8 @@ export type VaultErrorCode =
   | 'ITEM_INVALID'
   // Only for an image or file: `createItem` never picks a new name for it
   | 'ITEM_EXISTS'
+  // The file changed since the form opened, so a save would replace that
+  | 'ITEM_CHANGED'
   | 'ASSET_NOT_FOUND'
   // A save here would silently replace the other computer's version
   | 'PATH_CONFLICTED'

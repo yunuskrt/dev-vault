@@ -3,8 +3,15 @@ import 'server-only'
 import fs from 'node:fs/promises'
 
 import { resolveInVault } from '@/lib/filesystem/paths'
-import { removeFile, writeTextFile } from '@/lib/filesystem/read-write'
-import { serializeFrontmatter } from '@/lib/markdown/frontmatter'
+import {
+  readTextFile,
+  removeFile,
+  writeTextFile,
+} from '@/lib/filesystem/read-write'
+import {
+  parseFrontmatter,
+  serializeFrontmatter,
+} from '@/lib/markdown/frontmatter'
 import {
   TYPE_DIRECTORIES,
   collectionFilePath,
@@ -81,8 +88,64 @@ export const renamedItemPath = (
   return next === currentPath || `${slug}.md` === currentBase ? null : next
 }
 
-export const serializeItem = (item: Item): string =>
-  serializeFrontmatter(toItemFrontmatter(item), itemBody(item))
+// The keys `toItemFrontmatter` writes. Any other key is the user's own
+const ITEM_KEYS = new Set([
+  'id',
+  'title',
+  'type',
+  'description',
+  'collections',
+  'tags',
+  'url',
+  'fileName',
+  'language',
+  'favorite',
+  'pinned',
+  'createdAt',
+  'updatedAt',
+])
+
+// What a file holds that `Item` doesn't: code-notes.md § Frontmatter
+type KeptParts = {
+  extra: Record<string, unknown>
+  body: string
+}
+
+const keptParts = (raw: string): KeptParts => {
+  const { data, body } = parseFrontmatter(raw)
+
+  // `parseFrontmatter` gives a record, or `{}` when there is none
+  const entries = Object.entries(data as Record<string, unknown>)
+
+  return {
+    extra: Object.fromEntries(entries.filter(([key]) => !ITEM_KEYS.has(key))),
+    body,
+  }
+}
+
+// These two types have no content, so their body is the user's text
+const keepsFileBody = (item: Item): boolean =>
+  item.type === 'url' || item.type === 'image'
+
+// Unknown keys go after the known ones, in the order the file had them
+export const serializeItem = (item: Item, kept?: KeptParts): string =>
+  serializeFrontmatter(
+    { ...toItemFrontmatter(item), ...kept?.extra },
+    keepsFileBody(item) ? (kept?.body ?? '') : itemBody(item),
+  )
+
+const readKeptParts = async (
+  root: string,
+  path: string,
+): Promise<KeptParts | undefined> => {
+  try {
+    return keptParts(await readTextFile(root, path))
+  } catch (error) {
+    // A new item has no file yet. Any other error stops the write
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+    throw error
+  }
+}
 
 const serializeCollection = (collection: Collection): string =>
   serializeFrontmatter(
@@ -96,7 +159,8 @@ export const writeItem = async (
   item: Item,
   path: string,
 ): Promise<string> => {
-  await writeTextFile(root, path, serializeItem(item))
+  const kept = await readKeptParts(root, path)
+  await writeTextFile(root, path, serializeItem(item, kept))
   return path
 }
 

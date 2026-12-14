@@ -3,12 +3,16 @@ import { PLAIN_TEXT } from '@/lib/languages'
 import { isWebUrl } from '@/lib/safe-url'
 import type {
   FormItemType,
+  ItemEditCheck,
   ItemFormCheck,
+  ItemFormData,
   ItemFormErrors,
   ItemFormField,
   ItemFormInput,
+  ItemFormPatch,
   ItemFormValues,
 } from '@/types/item-form'
+import type { Item, ItemTypeId } from '@/types/vault'
 
 // No vault imports: the dialog in the browser uses this file
 
@@ -21,12 +25,15 @@ export const FORM_ITEM_TYPES: readonly FormItemType[] = [
 ]
 
 // In the order they show, which is also the order the focus checks them
-export const FORM_FIELDS: Record<FormItemType, readonly ItemFormField[]> = {
+export const FORM_FIELDS: Record<ItemTypeId, readonly ItemFormField[]> = {
   snippet: ['title', 'description', 'language', 'content', 'tags'],
   command: ['title', 'description', 'language', 'content', 'tags'],
   prompt: ['title', 'description', 'content', 'tags'],
   note: ['title', 'description', 'content', 'tags'],
   url: ['title', 'description', 'url', 'tags'],
+  // A new file for an item is phase 21
+  image: ['title', 'description', 'tags'],
+  file: ['title', 'description', 'tags'],
 }
 
 export const CONTENT_TOO_LONG = 'This is too long to save.'
@@ -132,43 +139,123 @@ const checkTags = (tags: string[]): string | undefined => {
     return `A tag can be at most ${formatCount(ITEM_LIMITS.tag)} characters.`
 }
 
+// Content is sent as typed: spaces can matter in code
+const formData = (values: ItemFormValues): ItemFormData => ({
+  title: values.title.trim(),
+  description: values.description.trim(),
+  language: values.language.trim(),
+  content: values.content,
+  url: withWebScheme(values.url),
+  tags: parseTags(values.tags),
+})
+
+const checkField = (
+  field: ItemFormField,
+  data: ItemFormData,
+): string | undefined => {
+  switch (field) {
+    case 'title':
+      return checkTitle(data.title)
+    case 'description':
+      return checkDescription(data.description)
+    case 'language':
+      return checkLanguage(data.language)
+    case 'content':
+      return checkContent(data.content)
+    case 'url':
+      return checkUrl(data.url)
+    case 'tags':
+      return checkTags(data.tags)
+  }
+}
+
+const checkFields = (
+  fields: readonly ItemFormField[],
+  data: ItemFormData,
+): ItemFormErrors => {
+  const errors: ItemFormErrors = {}
+
+  for (const field of fields) {
+    const message = checkField(field, data)
+    if (message !== undefined) errors[field] = message
+  }
+
+  return errors
+}
+
+const hasErrors = (errors: ItemFormErrors): boolean =>
+  Object.keys(errors).length > 0
+
 // Only the fields of the type are checked and sent
 export const checkItemForm = (values: ItemFormValues): ItemFormCheck => {
   const fields = FORM_FIELDS[values.type]
   const has = (field: ItemFormField): boolean => fields.includes(field)
+  const data = formData(values)
 
-  const title = values.title.trim()
-  const description = values.description.trim()
-  const language = values.language.trim()
-  const url = withWebScheme(values.url)
-  const tags = parseTags(values.tags)
+  const errors = checkFields(fields, data)
+  if (hasErrors(errors)) return { success: false, errors }
 
-  const found: ItemFormErrors = {
-    title: checkTitle(title),
-    description: checkDescription(description),
-    language: has('language') ? checkLanguage(language) : undefined,
-    content: has('content') ? checkContent(values.content) : undefined,
-    url: has('url') ? checkUrl(url) : undefined,
-    tags: checkTags(tags),
-  }
-
-  const errors = Object.fromEntries(
-    Object.entries(found).filter(([, message]) => message !== undefined),
-  ) as ItemFormErrors
-
-  if (Object.keys(errors).length > 0) return { success: false, errors }
-
-  const data: ItemFormInput = {
+  const input: ItemFormInput = {
     type: values.type,
-    title,
-    ...(description ? { description } : {}),
-    ...(has('language') ? { language } : {}),
-    ...(has('content') ? { content: values.content } : {}),
-    ...(has('url') ? { url } : {}),
-    tags,
+    title: data.title,
+    ...(data.description ? { description: data.description } : {}),
+    ...(has('language') ? { language: data.language } : {}),
+    ...(has('content') ? { content: data.content } : {}),
+    ...(has('url') ? { url: data.url } : {}),
+    tags: data.tags,
   }
 
-  return { success: true, data }
+  return { success: true, data: input }
+}
+
+// The form shows what the file holds, so a save without edits is empty
+export const itemFormValues = (item: Item): ItemFormValues => ({
+  type: item.type,
+  title: item.title,
+  description: item.description ?? '',
+  language: ('language' in item && item.language) || PLAIN_TEXT,
+  content: ('content' in item && item.content) || '',
+  url: item.type === 'url' ? item.url : '',
+  tags: item.tags.join(', '),
+})
+
+const sameData = (
+  field: ItemFormField,
+  before: ItemFormData,
+  after: ItemFormData,
+): boolean =>
+  field === 'tags'
+    ? before.tags.join('\n') === after.tags.join('\n')
+    : before[field] === after[field]
+
+export const changedFields = (
+  initial: ItemFormValues,
+  values: ItemFormValues,
+): ItemFormField[] => {
+  const before = formData(initial)
+  const after = formData(values)
+
+  return FORM_FIELDS[values.type].filter(
+    (field) => !sameData(field, before, after),
+  )
+}
+
+// Only what changed is checked, so an old fault elsewhere doesn't block
+export const checkItemEdit = (
+  initial: ItemFormValues,
+  values: ItemFormValues,
+): ItemEditCheck => {
+  const fields = changedFields(initial, values)
+  const data = formData(values)
+
+  const errors = checkFields(fields, data)
+  if (hasErrors(errors)) return { success: false, errors }
+
+  const patch: ItemFormPatch = Object.fromEntries(
+    fields.map((field) => [field, data[field]]),
+  )
+
+  return { success: true, patch }
 }
 
 // A message stays only while its field still holds what was refused
@@ -185,7 +272,7 @@ export const clearChangedErrors = (
   ) as ItemFormErrors
 
 export const firstErrorField = (
-  type: FormItemType,
+  type: ItemTypeId,
   errors: ItemFormErrors,
 ): ItemFormField | undefined =>
   FORM_FIELDS[type].find((field) => errors[field] !== undefined)

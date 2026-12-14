@@ -39,17 +39,18 @@ const copyTextFor = (item: Item): string => {
 const assetUrlFor = (assetPath: string): string =>
   `/api/assets/${assetPath.split('/').map(encodeURIComponent).join('/')}`
 
-// Paths inside the vault
+// Paths inside the vault, and the hash of the item's file
 type ItemFiles = {
   path: string
   assetPath?: string
+  revision: string
 }
 
 export const toDashboardItem = (
   item: Item,
   now: number,
   collectionsById: ReadonlyMap<string, Collection>,
-  { path, assetPath }: ItemFiles,
+  { path, assetPath, revision }: ItemFiles,
 ): DashboardItem => ({
   ...item,
   collections: resolveCollections(item.collectionIds, collectionsById),
@@ -60,6 +61,7 @@ export const toDashboardItem = (
   updatedLabel: formatRelativeTime(item.updatedAt, now),
   updatedDateLabel: formatDate(item.updatedAt),
   copyText: copyTextFor(item),
+  revision,
 })
 
 export const toDashboardCollection = (

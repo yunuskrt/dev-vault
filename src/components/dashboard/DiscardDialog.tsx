@@ -13,12 +13,13 @@ import {
 } from '@/components/ui/alert-dialog'
 
 type Props = {
+  title: string
   open: boolean
   onOpenChange: (open: boolean) => void
   onDiscard: () => void
 }
 
-const DiscardDialog = ({ open, onOpenChange, onDiscard }: Props) => {
+const DiscardDialog = ({ title, open, onOpenChange, onDiscard }: Props) => {
   const isDiscarding = useRef(false)
   const returnTo = useRef<HTMLElement | null>(null)
 
@@ -41,7 +42,7 @@ const DiscardDialog = ({ open, onOpenChange, onDiscard }: Props) => {
         }}
       >
         <AlertDialogHeader>
-          <AlertDialogTitle>Discard this item?</AlertDialogTitle>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
             What you typed hasn&apos;t been saved and will be lost.
           </AlertDialogDescription>

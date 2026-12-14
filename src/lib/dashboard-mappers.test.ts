@@ -4,7 +4,7 @@ import { toDashboardCollection, toDashboardItem } from '@/lib/dashboard-mappers'
 import type { Collection, Item } from '@/types/vault'
 
 const NOW = Date.parse('2026-08-07T12:00:00Z')
-const FILES = { path: 'notes/x.md' }
+const FILES = { path: 'notes/x.md', revision: 'abc123' }
 
 const base = {
   collectionIds: [],
@@ -84,8 +84,11 @@ describe('toDashboardItem', () => {
       fileName: 'a.png',
     }
     const urlOf = (assetPath?: string) =>
-      toDashboardItem(image, NOW, collectionsById, { path: '', assetPath })
-        .assetUrl
+      toDashboardItem(image, NOW, collectionsById, {
+        path: '',
+        assetPath,
+        revision: '',
+      }).assetUrl
 
     it('encodes each part of the path and keeps the slashes', () => {
       expect(urlOf('images/sub dir/wide #1 100%?.png')).toBe(

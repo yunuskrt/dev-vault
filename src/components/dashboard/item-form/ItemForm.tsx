@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { changeItemType, FORM_FIELDS } from '@/lib/item-form'
+import { changeItemType, FORM_FIELDS, isFormItemType } from '@/lib/item-form'
 import type {
   ItemFormErrors,
   ItemFormField,
@@ -20,7 +20,7 @@ type Props = {
   idPrefix: string
   values: ItemFormValues
   errors: ItemFormErrors
-  // Only when creating: an item's type can't change
+  // Only when creating: an item's type can't change, so it isn't shown
   canChangeType: boolean
   isDisabled: boolean
   onChange: (values: ItemFormValues) => void
@@ -69,7 +69,7 @@ const ItemForm = ({
   return (
     // A disabled fieldset disables every control in it, the selects too
     <fieldset disabled={isDisabled} className="flex min-w-0 flex-col gap-5">
-      {canChangeType && (
+      {canChangeType && isFormItemType(values.type) && (
         <TypeField
           id={fieldId('type')}
           value={values.type}
