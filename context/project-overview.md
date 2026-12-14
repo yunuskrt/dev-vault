@@ -100,7 +100,7 @@ Search operates on the local Git repository.
 - Explain Code
 - Prompt optimization
 
-> AI powered by **OpenAI gpt-5-nano**
+> AI powered by **OpenAI gpt-6-luna**
 
 ---
 
@@ -169,7 +169,7 @@ No `User`, `Item`, `Tag`, or `Collection` database models are required for the l
 | CSS/UI      | Tailwind CSS v4 + ShadCN                     |
 | Editor      | Markdown editor / Tiptap (phase 20 decides)  |
 | Code Editor | Monaco Editor (phase 20 decides)             |
-| AI          | OpenAI gpt-5-nano                            |
+| AI          | OpenAI gpt-6-luna                            |
 | Deployment  | npm package: CLI + local app                 |
 | Monitoring  | Sentry (later, optional)                     |
 

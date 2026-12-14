@@ -18,7 +18,8 @@ Usage: `/todo spec` (current phase) or `/todo spec <phase-number>`.
 1. Read the code the phase touches. Never describe existing code from memory or from an old spec: much of the data layer already exists, so check what can be wired up before planning anything new
 2. Read the phase's rows in **Known gaps and decisions**. Gaps become Goals. Decisions become Open Questions with a recommended default
 3. If a decision changes the shape of the work, such as a library or the main layout, ask with `AskUserQuestion`, in English and Turkish, before writing. Smaller ones go into the spec with a default
-4. Look up current docs for any library the phase adds
+4. Read the note that covers the phase: the table in `context/docs/devstash-plan.md` lists them. Take the behaviour and the warnings, check them against our code, and don't name the source in the spec
+5. Look up current docs for any library the phase adds
 
 ## Deciding one spec or several
 
