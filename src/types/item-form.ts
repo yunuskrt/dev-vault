@@ -59,6 +59,8 @@ export type ItemEditCheck =
 // The code editor and the plain text box that stands in for it
 export type CodeFieldProps = {
   id: string
+  // Read out for the editor, which a `<label>` can't name
+  label: string
   value: string
   language: string
   isReadOnly: boolean

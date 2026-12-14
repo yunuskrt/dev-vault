@@ -1,6 +1,9 @@
 'use client'
 
 import React, { Fragment, useEffect, useState } from 'react'
+import { useEditorSettings } from '@/hooks/useEditorSettings'
+import { toFontSize } from '@/lib/editor-settings'
+import { cn } from '@/lib/utils'
 import { highlightCode, type CodeLine } from '@/lib/highlighter'
 import CopyButton from '@/components/dashboard/CopyButton'
 
@@ -16,6 +19,7 @@ type Highlighted = {
 }
 
 const CodeBlock = ({ code, language = 'text' }: Props) => {
+  const { fontSize, tabSize, wrapsLines } = useEditorSettings().settings
   const [highlighted, setHighlighted] = useState<Highlighted | null>(null)
 
   useEffect(() => {
@@ -47,7 +51,13 @@ const CodeBlock = ({ code, language = 'text' }: Props) => {
         </span>
         <CopyButton text={code} label="code" />
       </div>
-      <pre className="overflow-x-auto p-3 font-mono text-sm">
+      <pre
+        style={{ fontSize: toFontSize(fontSize), tabSize }}
+        className={cn(
+          'overflow-x-auto p-3 font-mono text-sm',
+          wrapsLines && 'wrap-anywhere whitespace-pre-wrap',
+        )}
+      >
         <code>
           {lines
             ? lines.map((line, index) => (

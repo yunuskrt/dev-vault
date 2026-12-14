@@ -3,6 +3,7 @@
 import React from 'react'
 import { useCodeEditor } from '@/hooks/useCodeEditor'
 import { fieldAria } from '@/lib/field-aria'
+import { CODE_EDITOR_HINT } from '@/lib/messages'
 import CodeTextarea from '@/components/dashboard/item-form/CodeTextarea'
 import FormField from '@/components/dashboard/item-form/FormField'
 import MarkdownEditor from '@/components/dashboard/item-form/MarkdownEditor'
@@ -18,7 +19,7 @@ type Props = {
   onChange: (value: string) => void
 }
 
-const TAB_HINT = 'Tab indents. To move on, press Esc, then Tab.'
+const LABEL = 'Content'
 
 const ContentField = ({
   id,
@@ -30,7 +31,7 @@ const ContentField = ({
   onChange,
 }: Props) => {
   const { Editor, hasFailed } = useCodeEditor(isCode)
-  const hint = isCode && !hasFailed ? TAB_HINT : undefined
+  const hint = isCode && !hasFailed ? CODE_EDITOR_HINT : undefined
   const props = {
     id,
     value,
@@ -40,14 +41,18 @@ const ContentField = ({
   }
 
   return (
-    <FormField id={id} label="Content" error={error} hint={hint}>
+    <FormField id={id} label={LABEL} error={error} hint={hint}>
       {!isCode ? (
         <MarkdownEditor {...props} isReadOnly={isDisabled} />
       ) : Editor ? (
-        <Editor {...props} isReadOnly={isDisabled} />
+        <Editor {...props} label={LABEL} isReadOnly={isDisabled} />
       ) : (
         // Typing here would lose the cursor once the editor takes over
-        <CodeTextarea {...props} isReadOnly={isDisabled || !hasFailed} />
+        <CodeTextarea
+          {...props}
+          label={LABEL}
+          isReadOnly={isDisabled || !hasFailed}
+        />
       )}
     </FormField>
   )
