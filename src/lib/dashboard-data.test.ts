@@ -216,16 +216,21 @@ describe('getItemById', () => {
     }
   })
 
-  it('gives an image its address once its file is there', async () => {
+  it('gives an image its address and size once its file is there', async () => {
     const id = 'architecture-diagram'
     await expect(getItemById(id, NOW)).resolves.toMatchObject({
       assetUrl: null,
+      fileSize: null,
     })
 
     const asset = path.join(root, 'images/architecture-diagram.png')
-    await fs.writeFile(asset, 'x')
+    await fs.writeFile(asset, 'x'.repeat(2048))
     await expect(getItemById(id, NOW)).resolves.toMatchObject({
-      assetUrl: '/api/assets/images/architecture-diagram.png',
+      assetUrl: expect.stringMatching(
+        /^\/api\/assets\/images\/architecture-diagram\.png\?v=2048-\d/,
+      ),
+      fileSize: 2048,
+      sizeLabel: '2 KB',
     })
     await fs.rm(asset)
   })

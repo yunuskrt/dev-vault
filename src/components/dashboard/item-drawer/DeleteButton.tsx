@@ -17,11 +17,14 @@ import {
 import { Button } from '@/components/ui/button'
 import { isItemOpen } from '@/hooks/useItemParam'
 import { UNREACHABLE_MESSAGE } from '@/lib/messages'
+import { cn } from '@/lib/utils'
 import type { DashboardItem } from '@/types/dashboard'
 import type { ItemGitState } from '@/types/items'
 
 type Props = {
   item: DashboardItem
+  // Only the icon, also on a wide screen
+  isCompact: boolean
   // Before the request, as the page can lose the item before it answers
   onDelete: () => void
   onDeleted: () => void
@@ -35,7 +38,7 @@ const CONSEQUENCES: Record<ItemGitState, string> = {
   unknown: "DevVault can't tell if it's in Git, so you may not get it back.",
 }
 
-const DeleteButton = ({ item, onDelete, onDeleted }: Props) => {
+const DeleteButton = ({ item, isCompact, onDelete, onDeleted }: Props) => {
   const [isOpen, setIsOpen] = useState(false)
   // Null while the answer is on its way
   const [gitState, setGitState] = useState<ItemGitState | null>(null)
@@ -103,7 +106,9 @@ const DeleteButton = ({ item, onDelete, onDeleted }: Props) => {
       <AlertDialogTrigger asChild>
         <Button variant="destructive" size="sm" className="ml-auto">
           <Trash2 />
-          <span className="sr-only sm:not-sr-only">Delete</span>
+          <span className={cn('sr-only', !isCompact && 'sm:not-sr-only')}>
+            Delete
+          </span>
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent ref={dialog}>

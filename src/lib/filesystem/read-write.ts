@@ -42,6 +42,28 @@ export const removeFile = async (
   await fs.rm(resolveInVault(root, relative), { force: true })
 }
 
+// Differs once a file is replaced, without reading its content
+export const versionOf = ({
+  size,
+  mtimeMs,
+}: {
+  size: number
+  mtimeMs: number
+}): string => `${size}-${mtimeMs}`
+
+// Null when it is gone, also since the vault was read
+export const fileInfo = async (
+  root: string,
+  relative: string,
+): Promise<{ size: number; version: string } | null> => {
+  try {
+    const stats = await fs.stat(resolveInVault(root, relative))
+    return { size: stats.size, version: versionOf(stats) }
+  } catch {
+    return null
+  }
+}
+
 export const fileModifiedAt = async (
   root: string,
   relative: string,

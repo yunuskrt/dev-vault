@@ -21,21 +21,14 @@ const ItemContent = ({ item }: Props) => {
       return (
         <ImageView
           // A new image starts loading again
-          key={item.id}
+          key={item.assetUrl}
           url={item.assetUrl}
           fileName={item.fileName}
           alt={item.description || item.title}
         />
       )
     case 'file':
-      return (
-        <FileView
-          fileName={item.fileName}
-          content={item.content}
-          language={item.language}
-          isMissing={item.assetUrl === null}
-        />
-      )
+      return <FileView item={item} />
     case 'snippet':
     case 'command':
       return item.content.trim() ? (
