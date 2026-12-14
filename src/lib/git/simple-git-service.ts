@@ -149,6 +149,18 @@ export const createGitService = (root: string): GitService => {
     }
   }
 
+  // Only reads, so it runs outside the queue too
+  const ignoredPaths = async (paths: string[]): Promise<string[]> => {
+    if (paths.length === 0) return []
+
+    try {
+      const raw = await git.raw(['check-ignore', '--', ...paths])
+      return raw.split('\n').filter(Boolean)
+    } catch (error) {
+      throw toGitError(error)
+    }
+  }
+
   const listRemotes = async (): Promise<string[]> => {
     try {
       return (await git.getRemotes(false)).map((remote) => remote.name)
@@ -291,6 +303,8 @@ export const createGitService = (root: string): GitService => {
     status: readStatus,
 
     conflictedPaths,
+
+    ignoredPaths,
 
     remotes: listRemotes,
 

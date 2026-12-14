@@ -33,6 +33,10 @@ export const topLevelDirectory = (relative: string): string => {
 export const typeForPath = (relative: string): ItemTypeId | undefined =>
   DIRECTORY_TYPES[topLevelDirectory(relative)]
 
+// The only folders with files that aren't Markdown items
+export const isAssetDirectory = (directory: string): boolean =>
+  directory === TYPE_DIRECTORIES.image || directory === TYPE_DIRECTORIES.file
+
 // `images/diagram.png` is described by `images/diagram.png.md`
 export const itemFilePath = (
   type: ItemTypeId,

@@ -6,7 +6,6 @@ import {
   checkItemEdit,
   checkItemForm,
   clearChangedErrors,
-  CONTENT_TOO_LONG,
   emptyItemForm,
   FORM_ITEM_TYPES,
   firstErrorField,
@@ -215,7 +214,9 @@ describe('checkItemForm', () => {
     const check = checkItemForm(
       form('note', { title: 'x', content: `${atLimit}ş` }),
     )
-    expect(check.success || check.errors).toEqual({ content: CONTENT_TOO_LONG })
+    expect(check.success || check.errors).toEqual({
+      content: 'This is too long to save.',
+    })
   })
 
   it('refuses a title and a description over their limits', () => {

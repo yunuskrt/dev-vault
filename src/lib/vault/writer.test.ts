@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { parseFrontmatter } from '@/lib/markdown/frontmatter'
 import { itemFrontmatterSchema, toItem } from '@/lib/vault/schema'
@@ -17,6 +17,7 @@ import {
   vaultFileExists,
   writeCollection,
   writeItem,
+  writeNewFile,
 } from '@/lib/vault/writer'
 import type { Item } from '@/types/vault'
 
@@ -279,6 +280,43 @@ describe('writeCollection', () => {
     // Or every item save would rewrite its collections too
     expect(raw).not.toContain('updatedAt')
     expect(raw).toContain('Hooks and component patterns.')
+  })
+})
+
+describe('writeNewFile', () => {
+  const bytes = new TextEncoder().encode('NEW')
+
+  it('creates the folder and the file', async () => {
+    const root = await makeVault()
+
+    expect(await writeNewFile(root, 'images/a.png', bytes)).toBe(true)
+    expect(await fs.readFile(path.join(root, 'images/a.png'), 'utf8')).toBe(
+      'NEW',
+    )
+  })
+
+  it('says so when the name is taken, and leaves that file alone', async () => {
+    const root = await makeVault()
+    await fs.writeFile(path.join(root, 'a.txt'), 'OLD')
+
+    expect(await writeNewFile(root, 'a.txt', bytes)).toBe(false)
+    expect(await fs.readFile(path.join(root, 'a.txt'), 'utf8')).toBe('OLD')
+  })
+
+  it('removes a file that the disk took only half of', async () => {
+    const root = await makeVault()
+    const writeFile = fs.writeFile
+    const spy = vi.spyOn(fs, 'writeFile').mockImplementation(async (file) => {
+      await writeFile(file, 'N')
+      throw new Error('disk full')
+    })
+
+    await expect(writeNewFile(root, 'a.txt', bytes)).rejects.toThrow(
+      'disk full',
+    )
+    spy.mockRestore()
+
+    expect(await fs.readdir(root)).toEqual([])
   })
 })
 

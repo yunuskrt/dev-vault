@@ -1,4 +1,4 @@
-import { ITEM_LIMITS } from '@/lib/item-limits'
+import { ITEM_LIMITS, LIMIT_MESSAGES } from '@/lib/item-limits'
 import { PLAIN_TEXT } from '@/lib/languages'
 import { isWebUrl } from '@/lib/safe-url'
 import type {
@@ -35,10 +35,6 @@ export const FORM_FIELDS: Record<ItemTypeId, readonly ItemFormField[]> = {
   image: ['title', 'description', 'tags'],
   file: ['title', 'description', 'tags'],
 }
-
-export const CONTENT_TOO_LONG = 'This is too long to save.'
-
-const formatCount = (value: number): string => value.toLocaleString('en-US')
 
 export const isFormItemType = (value: string): value is FormItemType =>
   (FORM_ITEM_TYPES as readonly string[]).includes(value)
@@ -108,23 +104,21 @@ export const withWebScheme = (value: string): string => {
 
 const checkTitle = (title: string): string | undefined => {
   if (!title) return 'A title is required.'
-  if (title.length > ITEM_LIMITS.title)
-    return `The title can be at most ${formatCount(ITEM_LIMITS.title)} characters.`
+  if (title.length > ITEM_LIMITS.title) return LIMIT_MESSAGES.title
 }
 
 const checkDescription = (description: string): string | undefined => {
   if (description.length > ITEM_LIMITS.description)
-    return `The description can be at most ${formatCount(ITEM_LIMITS.description)} characters.`
+    return LIMIT_MESSAGES.description
 }
 
 const checkLanguage = (language: string): string | undefined => {
   if (!language) return 'Choose a language.'
-  if (language.length > ITEM_LIMITS.language)
-    return `The language can be at most ${formatCount(ITEM_LIMITS.language)} characters.`
+  if (language.length > ITEM_LIMITS.language) return LIMIT_MESSAGES.language
 }
 
 const checkContent = (content: string): string | undefined => {
-  if (content.length > ITEM_LIMITS.content) return CONTENT_TOO_LONG
+  if (content.length > ITEM_LIMITS.content) return LIMIT_MESSAGES.content
 }
 
 const checkUrl = (url: string): string | undefined => {
@@ -133,10 +127,9 @@ const checkUrl = (url: string): string | undefined => {
 }
 
 const checkTags = (tags: string[]): string | undefined => {
-  if (tags.length > ITEM_LIMITS.tags)
-    return `Use at most ${formatCount(ITEM_LIMITS.tags)} tags.`
+  if (tags.length > ITEM_LIMITS.tags) return LIMIT_MESSAGES.tags
   if (tags.some((tag) => tag.length > ITEM_LIMITS.tag))
-    return `A tag can be at most ${formatCount(ITEM_LIMITS.tag)} characters.`
+    return LIMIT_MESSAGES.tag
 }
 
 // Content is sent as typed: spaces can matter in code

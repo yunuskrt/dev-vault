@@ -54,6 +54,8 @@ export interface GitService {
   status(): Promise<GitStatus>
   // Cheap enough for every save. See git-vault-notes.md § Index lock
   conflictedPaths(): Promise<string[]>
+  // Those that Git's ignore rules hide, except files it already tracks
+  ignoredPaths(paths: string[]): Promise<string[]>
   log(opts?: { path?: string; limit?: number }): Promise<GitCommit[]>
   isInLastCommit(path: string): Promise<boolean>
   hasChanges(path: string): Promise<boolean>

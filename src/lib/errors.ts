@@ -12,6 +12,8 @@ export type VaultErrorCode =
   // The file changed since the form opened, so a save would replace that
   | 'ITEM_CHANGED'
   | 'ASSET_NOT_FOUND'
+  // Git would never commit the file, so it would stay on this computer
+  | 'ASSET_IGNORED'
   // A save here would silently replace the other computer's version
   | 'PATH_CONFLICTED'
   | 'OPEN_FAILED'

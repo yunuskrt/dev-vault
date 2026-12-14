@@ -293,6 +293,48 @@ describe('log', () => {
   })
 })
 
+describe('ignoredPaths', () => {
+  it('names only the paths that Git would leave out', async () => {
+    const root = await makeRepo()
+    await write(root, '.gitignore', '*.log\nprivate/\n')
+
+    // None of them has to exist, so it can be asked before a save
+    expect(
+      await createGitService(root).ignoredPaths([
+        'files/a.txt',
+        'files/a.log',
+        'private/b.txt',
+      ]),
+    ).toEqual(['files/a.log', 'private/b.txt'])
+  })
+
+  it('is empty when nothing is ignored or asked about', async () => {
+    const service = createGitService(await makeRepo())
+
+    expect(await service.ignoredPaths(['a.txt'])).toEqual([])
+    expect(await service.ignoredPaths([])).toEqual([])
+  })
+
+  it('leaves out a file that is already tracked', async () => {
+    const root = await makeRepo()
+    await write(root, 'kept.log', 'x')
+    commitAll(root, 'baseline')
+    await write(root, '.gitignore', '*.log\n')
+
+    expect(await createGitService(root).ignoredPaths(['kept.log'])).toEqual([])
+  })
+
+  it('works while another program holds the lock', async () => {
+    const root = await makeRepo()
+    await write(root, '.gitignore', '*.log\n')
+    await write(root, '.git/index.lock', '')
+
+    expect(await createGitService(root).ignoredPaths(['a.log'])).toEqual([
+      'a.log',
+    ])
+  })
+})
+
 describe('interface completeness', () => {
   it('implements every declared method', async () => {
     // A method that did nothing would look like success to its caller
@@ -301,6 +343,7 @@ describe('interface completeness', () => {
     const methods: (keyof typeof service)[] = [
       'status',
       'conflictedPaths',
+      'ignoredPaths',
       'log',
       'stage',
       'commit',

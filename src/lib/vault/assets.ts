@@ -5,16 +5,10 @@ import path from 'node:path'
 
 import { VaultError } from '@/lib/errors'
 import { resolveInVault } from '@/lib/filesystem/paths'
-import { TYPE_DIRECTORIES } from '@/lib/vault/layout'
+import { isAssetDirectory } from '@/lib/vault/layout'
 import { slugify } from '@/lib/vault/writer'
 
 // Names come from uploads and paths from URLs, so neither can be trusted
-
-// The only folders that may be served over HTTP
-const ASSET_DIRECTORIES = new Set([
-  TYPE_DIRECTORIES.image,
-  TYPE_DIRECTORIES.file,
-])
 
 // Cleans the extension too, which could hold `.png/../../evil`
 export const safeAssetName = (rawName: string): string => {
@@ -26,6 +20,19 @@ export const safeAssetName = (rawName: string): string => {
   const safeExtension = slugify(extension)
 
   return safeExtension ? `${safeStem}.${safeExtension}` : safeStem
+}
+
+// In lower case: macOS and Windows see `A.txt` and `a.txt` as one file
+export const assetNames = async (
+  root: string,
+  directory: string,
+): Promise<Set<string>> => {
+  const names = await fs
+    .readdir(resolveInVault(root, directory))
+    // The folder comes with the first file
+    .catch(() => [] as string[])
+
+  return new Set(names.map((name) => name.toLowerCase()))
 }
 
 // The number goes before the extension, which sets the content type
@@ -72,7 +79,8 @@ export const resolveAssetPath = async (
 ): Promise<string> => {
   const relative = segments.join('/')
 
-  if (!ASSET_DIRECTORIES.has(segments[0] ?? '')) {
+  // The only folders that may be served over HTTP
+  if (!isAssetDirectory(segments[0] ?? '')) {
     throw new VaultError('PATH_ESCAPE', 'That file is not available.')
   }
 
