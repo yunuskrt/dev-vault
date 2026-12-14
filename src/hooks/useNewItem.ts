@@ -1,12 +1,12 @@
 'use client'
 
 import { createContext, useContext } from 'react'
-import type { FormItemType } from '@/types/item-form'
+import type { ItemTypeId } from '@/types/vault'
 
 type OpenNewItem = {
   // Gets the focus back on closing, when it is still on the page
   opener: HTMLElement
-  type?: FormItemType
+  type?: ItemTypeId
 }
 
 type NewItem = {

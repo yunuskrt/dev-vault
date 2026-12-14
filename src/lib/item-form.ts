@@ -1,9 +1,14 @@
+import {
+  FILE_TOO_LARGE_MESSAGE,
+  isImageFile,
+  MAX_UPLOAD_BYTES,
+} from '@/lib/file-types'
 import { ITEM_LIMITS, LIMIT_MESSAGES } from '@/lib/item-limits'
 import { PLAIN_TEXT } from '@/lib/languages'
 import { isWebUrl } from '@/lib/safe-url'
 import type {
-  FormItemType,
   ItemEditCheck,
+  ItemErrorField,
   ItemFormCheck,
   ItemFormData,
   ItemFormErrors,
@@ -11,18 +16,11 @@ import type {
   ItemFormInput,
   ItemFormPatch,
   ItemFormValues,
+  UploadItemType,
 } from '@/types/item-form'
 import type { Item, ItemTypeId } from '@/types/vault'
 
 // No vault imports: the dialog in the browser uses this file
-
-export const FORM_ITEM_TYPES: readonly FormItemType[] = [
-  'snippet',
-  'prompt',
-  'note',
-  'command',
-  'url',
-]
 
 // In the order they show, which is also the order the focus checks them
 export const FORM_FIELDS: Record<ItemTypeId, readonly ItemFormField[]> = {
@@ -31,15 +29,15 @@ export const FORM_FIELDS: Record<ItemTypeId, readonly ItemFormField[]> = {
   prompt: ['title', 'description', 'content', 'tags'],
   note: ['title', 'description', 'content', 'tags'],
   url: ['title', 'description', 'url', 'tags'],
-  // A new file for an item is phase 21
+  // The file itself comes first, and only for a new item
   image: ['title', 'description', 'tags'],
   file: ['title', 'description', 'tags'],
 }
 
-export const isFormItemType = (value: string): value is FormItemType =>
-  (FORM_ITEM_TYPES as readonly string[]).includes(value)
+export const isUploadType = (type: ItemTypeId): type is UploadItemType =>
+  type === 'image' || type === 'file'
 
-export const emptyItemForm = (type: FormItemType): ItemFormValues => ({
+export const emptyItemForm = (type: ItemTypeId): ItemFormValues => ({
   type,
   title: '',
   description: '',
@@ -52,7 +50,7 @@ export const emptyItemForm = (type: FormItemType): ItemFormValues => ({
 // What the new type has no field for is emptied, so it isn't sent later
 export const changeItemType = (
   values: ItemFormValues,
-  type: FormItemType,
+  type: ItemTypeId,
 ): ItemFormValues => {
   const fields = FORM_FIELDS[type]
   const empty = emptyItemForm(type)
@@ -73,6 +71,58 @@ export const hasItemText = (values: ItemFormValues): boolean =>
   FORM_FIELDS[values.type].some(
     (field) => field !== 'language' && values[field].trim() !== '',
   )
+
+// Cut, not refused: the user never typed it
+export const titleFromFileName = (name: string): string =>
+  name
+    .slice(0, ITEM_LIMITS.title)
+    // The first half of an emoji that was cut in two
+    .replace(/[\uD800-\uDBFF]$/, '')
+
+// A typed title stays, and one that came from a file goes with that file
+export const titleForFile = (
+  title: string,
+  before: string | null,
+  after: string | null,
+): string => {
+  const isFromFile = before !== null && title === titleFromFileName(before)
+  if (title.trim() !== '' && !isFromFile) return title
+
+  return after === null ? '' : titleFromFileName(after)
+}
+
+type FileFacts = Pick<File, 'name' | 'size'>
+
+// Such a file can't be saved as any type, so the form doesn't take it
+export const checkFileSize = ({ size }: FileFacts): string | undefined => {
+  if (size === 0) return 'That file is empty.'
+  if (size > MAX_UPLOAD_BYTES) return FILE_TOO_LARGE_MESSAGE
+}
+
+export const checkFile = (
+  type: UploadItemType,
+  file: FileFacts | null,
+): string | undefined => {
+  if (!file) return 'Choose a file.'
+  if (type === 'image' && !isImageFile(file.name))
+    return "That isn't an image. Choose the type File for it."
+
+  return checkFileSize(file)
+}
+
+// Shown under the kept file, so it must say which file it is about
+export const refusedFileMessage = (
+  reason: string,
+  refused: string | null,
+  kept: string | null,
+): string => {
+  if (kept === null) return reason
+
+  const named = refused
+    ? reason.replace(/^That file/, () => `"${refused}"`)
+    : reason
+  return `${named} "${kept}" is still chosen.`
+}
 
 // `React` and `react` are one tag, and the first one typed stays
 export const parseTags = (text: string): string[] => {
@@ -180,12 +230,19 @@ const hasErrors = (errors: ItemFormErrors): boolean =>
   Object.keys(errors).length > 0
 
 // Only the fields of the type are checked and sent
-export const checkItemForm = (values: ItemFormValues): ItemFormCheck => {
+export const checkItemForm = (
+  values: ItemFormValues,
+  file: FileFacts | null = null,
+): ItemFormCheck => {
   const fields = FORM_FIELDS[values.type]
   const has = (field: ItemFormField): boolean => fields.includes(field)
   const data = formData(values)
 
   const errors = checkFields(fields, data)
+  const fileError = isUploadType(values.type)
+    ? checkFile(values.type, file)
+    : undefined
+  if (fileError !== undefined) errors.file = fileError
   if (hasErrors(errors)) return { success: false, errors }
 
   const input: ItemFormInput = {
@@ -267,5 +324,7 @@ export const clearChangedErrors = (
 export const firstErrorField = (
   type: ItemTypeId,
   errors: ItemFormErrors,
-): ItemFormField | undefined =>
-  FORM_FIELDS[type].find((field) => errors[field] !== undefined)
+): ItemErrorField | undefined =>
+  (['file', ...FORM_FIELDS[type]] as const).find(
+    (field) => errors[field] !== undefined,
+  )

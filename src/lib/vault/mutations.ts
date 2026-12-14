@@ -481,12 +481,15 @@ export type NewAssetInput = Pick<
   // As uploaded. It is cleaned before it becomes a path
   fileName: string
   bytes: Uint8Array
+  // Aborted when the browser cancels or goes away
+  signal?: AbortSignal
 }
 
 // The file and the `.md` that describes it: both are saved, or neither
 export const createAssetItem = async ({
   fileName: rawName,
   bytes,
+  signal,
   ...fields
 }: NewAssetInput): Promise<MutationResult<Item>> => {
   const vault = await openVaultForWriting()
@@ -502,6 +505,11 @@ export const createAssetItem = async ({
     const assetPath = `${directory}/${fileName}`
 
     try {
+      // Not earlier: after the last byte, the news comes a moment late
+      if (signal?.aborted) {
+        throw new VaultError('UPLOAD_CANCELLED', 'The upload was cancelled.')
+      }
+
       const { data, paths, commit } = await addItem(vault, {
         ...fields,
         fileName,

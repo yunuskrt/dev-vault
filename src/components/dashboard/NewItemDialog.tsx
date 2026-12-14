@@ -1,10 +1,7 @@
 'use client'
 
-import React, { useEffect, useId, useRef, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import React, { useId, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { createItem } from '@/actions/vault'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,28 +10,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { itemHref, openItem } from '@/hooks/useItemParam'
+import { useBlockFileDrop } from '@/hooks/useBlockFileDrop'
+import { useItemCreate } from '@/hooks/useItemCreate'
 import { useLeaveWarning } from '@/hooks/useLeaveWarning'
-import {
-  checkItemForm,
-  clearChangedErrors,
-  emptyItemForm,
-  firstErrorField,
-  hasItemText,
-} from '@/lib/item-form'
-import { UNREACHABLE_MESSAGE } from '@/lib/messages'
-import type {
-  FormItemType,
-  ItemFormErrors,
-  ItemFormValues,
-} from '@/types/item-form'
-import type { Item } from '@/types/vault'
+import { isUploadType } from '@/lib/item-form'
+import type { ItemTypeId } from '@/types/vault'
 import DiscardDialog from '@/components/dashboard/DiscardDialog'
+import FileField from '@/components/dashboard/item-form/FileField'
 import ItemForm from '@/components/dashboard/item-form/ItemForm'
+import UploadProgress from '@/components/dashboard/new-item-dialog/UploadProgress'
 
 type Props = {
   // Read once: the shell gives each opening a new key
-  initialType: FormItemType
+  initialType: ItemTypeId
   open: boolean
   onClose: () => void
   returnFocus: () => void
@@ -42,86 +30,18 @@ type Props = {
 
 const NewItemDialog = ({ initialType, open, onClose, returnFocus }: Props) => {
   const idPrefix = useId()
-  const router = useRouter()
-  const [values, setValues] = useState<ItemFormValues>(() =>
-    emptyItemForm(initialType),
-  )
-  const [errors, setErrors] = useState<ItemFormErrors>({})
-  const [error, setError] = useState<string | null>(null)
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
-  const [isSaving, startTransition] = useTransition()
-  const focusBeforeSave = useRef<HTMLElement | null>(null)
+  const form = useItemCreate({ idPrefix, initialType, onDone: onClose })
+  const { values, file, isSaving, percent } = form
+  const isSending = percent !== null && percent < 100
 
-  const hasText = hasItemText(values)
-  useLeaveWarning(open && hasText)
-
-  // Disabled while saving, so the field lost the focus. Only now it's back
-  useEffect(() => {
-    if (isSaving || !error) return
-
-    focusBeforeSave.current?.focus()
-    focusBeforeSave.current = null
-  }, [isSaving, error])
-
-  const changeValues = (next: ItemFormValues) => {
-    setValues(next)
-    setErrors((current) => clearChangedErrors(current, values, next))
-  }
-
-  const focusField = (field: string) => {
-    document.getElementById(`${idPrefix}-${field}`)?.focus()
-  }
+  useLeaveWarning(open && form.hasInput)
+  useBlockFileDrop(open)
 
   const requestClose = () => {
     if (isSaving) return
-    if (hasText) setIsDiscardOpen(true)
+    if (form.hasInput) setIsDiscardOpen(true)
     else onClose()
-  }
-
-  // The page may not list the new item, so Open goes to its type page
-  const openCreated = (item: Item) => {
-    const typePath = `/items/${item.type}`
-
-    if (window.location.pathname === typePath) openItem(item.id)
-    else router.push(`${typePath}${itemHref(item.id)}`)
-  }
-
-  const save = () => {
-    if (isSaving) return
-
-    const check = checkItemForm(values)
-    setError(null)
-
-    if (!check.success) {
-      setErrors(check.errors)
-      const field = firstErrorField(values.type, check.errors)
-      if (field) focusField(field)
-      return
-    }
-
-    setErrors({})
-    focusBeforeSave.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null
-
-    startTransition(async () => {
-      try {
-        const result = await createItem(check.data)
-
-        if (result.success) {
-          const item = result.data
-          onClose()
-          toast.success(`Created "${item.title}"`, {
-            action: { label: 'Open', onClick: () => openCreated(item) },
-          })
-        } else {
-          setError(result.error)
-        }
-      } catch {
-        setError(UNREACHABLE_MESSAGE)
-      }
-    })
   }
 
   return (
@@ -138,7 +58,7 @@ const NewItemDialog = ({ initialType, open, onClose, returnFocus }: Props) => {
           className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-160"
           onOpenAutoFocus={(event) => {
             event.preventDefault()
-            focusField('title')
+            form.focusField(isUploadType(values.type) ? 'file' : 'title')
           }}
           onCloseAutoFocus={(event) => {
             // Radix returns the focus only to a `DialogTrigger`
@@ -148,7 +68,7 @@ const NewItemDialog = ({ initialType, open, onClose, returnFocus }: Props) => {
           onKeyDown={(event) => {
             if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
               event.preventDefault()
-              save()
+              form.save()
             }
           }}
         >
@@ -160,33 +80,56 @@ const NewItemDialog = ({ initialType, open, onClose, returnFocus }: Props) => {
             <ItemForm
               idPrefix={idPrefix}
               values={values}
-              errors={errors}
+              errors={form.errors}
               canChangeType
+              fileField={
+                isUploadType(values.type) && (
+                  <FileField
+                    id={`${idPrefix}-file`}
+                    type={values.type}
+                    file={file}
+                    error={form.errors.file}
+                    isDisabled={isSaving}
+                    onChange={form.changeFile}
+                    onError={form.refuseFile}
+                  />
+                )
+              }
               isDisabled={isSaving}
-              onChange={changeValues}
+              onChange={form.change}
             />
           </div>
 
-          {error && (
+          {form.error && (
             <p
               role="alert"
               className="shrink-0 border-t border-border px-4 py-3 text-sm wrap-anywhere text-destructive"
             >
-              {error}
+              {form.error}
             </p>
           )}
 
+          {file && percent !== null && (
+            <UploadProgress fileName={file.name} percent={percent} />
+          )}
+
           <DialogFooter className="m-0 shrink-0">
-            <Button
-              variant="outline"
-              disabled={isSaving}
-              onClick={requestClose}
-            >
-              Cancel
-            </Button>
-            <Button disabled={isSaving} onClick={save}>
+            {isSending ? (
+              <Button variant="outline" onClick={form.cancelUpload}>
+                Cancel upload
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                disabled={isSaving}
+                onClick={requestClose}
+              >
+                Cancel
+              </Button>
+            )}
+            <Button disabled={isSaving} onClick={form.save}>
               {isSaving && <Loader2 className="animate-spin" />}
-              {isSaving ? 'Saving…' : 'Save'}
+              {isSending ? 'Uploading…' : isSaving ? 'Saving…' : 'Save'}
             </Button>
           </DialogFooter>
         </DialogContent>

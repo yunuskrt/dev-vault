@@ -1,12 +1,10 @@
 import { VaultError } from '@/lib/errors'
 import { describeForLog, GitError } from '@/lib/git/errors'
-import { parseTags } from '@/lib/item-form'
+import { FILE_TOO_LARGE_MESSAGE, MAX_UPLOAD_BYTES } from '@/lib/file-types'
+import { parseTags, titleFromFileName } from '@/lib/item-form'
 import { firstIssue, uploadSchema } from '@/lib/item-input'
-import { ITEM_LIMITS } from '@/lib/item-limits'
 import { isSameOrigin } from '@/lib/same-origin'
 import { createAssetItem } from '@/lib/vault/mutations'
-
-const MAX_BYTES = 25 * 1024 * 1024
 
 const jsonError = (message: string, status: number): Response =>
   Response.json({ success: false, error: message }, { status })
@@ -21,13 +19,6 @@ const list = (form: FormData, name: string): string[] | undefined =>
     ?.split(',')
     .map((entry) => entry.trim())
     .filter(Boolean)
-
-// Cut, not refused: the user never typed it
-const titleFromName = (name: string): string =>
-  name
-    .slice(0, ITEM_LIMITS.title)
-    // The first half of an emoji that was cut in two
-    .replace(/[\uD800-\uDBFF]$/, '')
 
 export const POST = async (request: Request): Promise<Response> => {
   if (!isSameOrigin(request)) {
@@ -46,12 +37,12 @@ export const POST = async (request: Request): Promise<Response> => {
     return jsonError('No file was uploaded.', 400)
   }
 
-  if (upload.size > MAX_BYTES) {
-    return jsonError('That file is larger than the 25MB limit.', 413)
+  if (upload.size > MAX_UPLOAD_BYTES) {
+    return jsonError(FILE_TOO_LARGE_MESSAGE, 413)
   }
 
   const fields = uploadSchema.safeParse({
-    title: field(form, 'title') ?? titleFromName(upload.name),
+    title: field(form, 'title') ?? titleFromFileName(upload.name),
     description: field(form, 'description'),
     tags: parseTags(field(form, 'tags') ?? ''),
     collectionIds: list(form, 'collectionIds'),
@@ -73,6 +64,7 @@ export const POST = async (request: Request): Promise<Response> => {
       type,
       fileName: upload.name,
       bytes: new Uint8Array(await upload.arrayBuffer()),
+      signal: request.signal,
     })
 
     return Response.json({

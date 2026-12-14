@@ -3,24 +3,33 @@ import { describe, expect, it } from 'vitest'
 import {
   changedFields,
   changeItemType,
+  checkFile,
+  checkFileSize,
   checkItemEdit,
   checkItemForm,
   clearChangedErrors,
   emptyItemForm,
-  FORM_ITEM_TYPES,
+  FORM_FIELDS,
   firstErrorField,
   hasItemText,
-  isFormItemType,
+  isUploadType,
   itemFormValues,
   parseTags,
+  refusedFileMessage,
+  titleForFile,
+  titleFromFileName,
   withWebScheme,
 } from '@/lib/item-form'
 import { ITEM_LIMITS } from '@/lib/item-limits'
-import type { FormItemType, ItemFormValues } from '@/types/item-form'
-import type { Item } from '@/types/vault'
+import type { ItemFormValues } from '@/types/item-form'
+import type { Item, ItemTypeId } from '@/types/vault'
+
+const ITEM_TYPES = Object.keys(FORM_FIELDS) as ItemTypeId[]
+
+const PHOTO = { name: 'photo.png', size: 10 }
 
 const form = (
-  type: FormItemType,
+  type: ItemTypeId,
   values: Partial<ItemFormValues> = {},
 ): ItemFormValues => ({ ...emptyItemForm(type), ...values })
 
@@ -168,8 +177,11 @@ describe('checkItemForm', () => {
   })
 
   it('requires a title, and only spaces are not one', () => {
-    for (const type of FORM_ITEM_TYPES) {
-      const check = checkItemForm(form(type, { title: '   ', url: 'a.com' }))
+    for (const type of ITEM_TYPES) {
+      const check = checkItemForm(
+        form(type, { title: '   ', url: 'a.com' }),
+        PHOTO,
+      )
       expect(check).toEqual({
         success: false,
         errors: { title: 'A title is required.' },
@@ -308,7 +320,7 @@ describe('changeItemType', () => {
 
 describe('hasItemText', () => {
   it('is false for an empty form of every type', () => {
-    for (const type of FORM_ITEM_TYPES) {
+    for (const type of ITEM_TYPES) {
       expect(hasItemText(emptyItemForm(type))).toBe(false)
     }
   })
@@ -366,12 +378,139 @@ describe('firstErrorField', () => {
   })
 })
 
-describe('isFormItemType', () => {
-  it('accepts the five types the form creates, not images or files', () => {
-    expect(FORM_ITEM_TYPES.every(isFormItemType)).toBe(true)
-    expect(isFormItemType('image')).toBe(false)
-    expect(isFormItemType('file')).toBe(false)
-    expect(isFormItemType('nope')).toBe(false)
+describe('isUploadType', () => {
+  it('is true for the two types that hold a file', () => {
+    expect(ITEM_TYPES.filter(isUploadType)).toEqual(['image', 'file'])
+  })
+})
+
+describe('the file of a new item', () => {
+  it('is required for an image and for a file', () => {
+    for (const type of ['image', 'file'] as const) {
+      expect(checkItemForm(form(type, { title: 'x' }))).toEqual({
+        success: false,
+        errors: { file: 'Choose a file.' },
+      })
+    }
+  })
+
+  it('is not asked for by the other types', () => {
+    expect(checkItemForm(form('note', { title: 'x' })).success).toBe(true)
+  })
+
+  it('reports the file and the title together', () => {
+    const check = checkItemForm(form('file'))
+
+    expect(check.success || check.errors).toEqual({
+      file: 'Choose a file.',
+      title: 'A title is required.',
+    })
+  })
+
+  it('sends only the fields an upload has', () => {
+    const values = form('image', {
+      title: ' Photo ',
+      description: ' At sea ',
+      tags: '#a, b',
+      content: 'left over',
+      url: 'a.com',
+    })
+
+    expect(checkItemForm(values, PHOTO)).toEqual({
+      success: true,
+      data: {
+        type: 'image',
+        title: 'Photo',
+        description: 'At sea',
+        tags: ['a', 'b'],
+      },
+    })
+  })
+
+  it('must be an image for the type Image, and can be anything for File', () => {
+    const pdf = { name: 'cv.pdf', size: 10 }
+
+    expect(checkFile('image', PHOTO)).toBeUndefined()
+    expect(checkFile('image', pdf)).toBe(
+      "That isn't an image. Choose the type File for it.",
+    )
+    expect(checkFile('file', pdf)).toBeUndefined()
+    expect(checkFile('file', PHOTO)).toBeUndefined()
+  })
+
+  it('can be exactly 25MB, but not larger and not empty', () => {
+    const size = 25 * 1024 * 1024
+    const tooLarge = 'That file is larger than the 25MB limit.'
+
+    expect(checkFileSize({ name: 'a', size })).toBeUndefined()
+    expect(checkFileSize({ name: 'a', size: size + 1 })).toBe(tooLarge)
+    expect(checkFileSize({ name: 'a', size: 0 })).toBe('That file is empty.')
+    expect(checkFile('file', { name: 'a', size: size + 1 })).toBe(tooLarge)
+  })
+
+  it('gets the focus before the title when both are wrong', () => {
+    expect(firstErrorField('image', { title: 'x', file: 'x' })).toBe('file')
+  })
+
+  it('keeps its message when another field changes', () => {
+    const before = form('file')
+
+    expect(
+      clearChangedErrors({ file: 'x', title: 'x' }, before, {
+        ...before,
+        title: 'New',
+      }),
+    ).toEqual({ file: 'x' })
+  })
+})
+
+describe('refusedFileMessage', () => {
+  it('is only the reason when no file was chosen yet', () => {
+    expect(refusedFileMessage('That file is empty.', 'a.txt', null)).toBe(
+      'That file is empty.',
+    )
+  })
+
+  it('names both files when another one is kept', () => {
+    expect(refusedFileMessage('That file is empty.', '$&.txt', 'cv.pdf')).toBe(
+      '"$&.txt" is empty. "cv.pdf" is still chosen.',
+    )
+    expect(refusedFileMessage('Choose one file.', null, 'cv.pdf')).toBe(
+      'Choose one file. "cv.pdf" is still chosen.',
+    )
+  })
+})
+
+describe('titleFromFileName', () => {
+  it('is the name with its ending', () => {
+    expect(titleFromFileName('My photo.png')).toBe('My photo.png')
+  })
+
+  it('is cut at the limit, and never inside an emoji', () => {
+    const room = ITEM_LIMITS.title - 1
+
+    expect(titleFromFileName('a'.repeat(500))).toHaveLength(ITEM_LIMITS.title)
+    expect(titleFromFileName(`${'a'.repeat(room)}😀.png`)).toBe(
+      'a'.repeat(room),
+    )
+  })
+})
+
+describe('titleForFile', () => {
+  it('fills an empty title', () => {
+    expect(titleForFile('', null, 'a.png')).toBe('a.png')
+    expect(titleForFile('  ', null, 'a.png')).toBe('a.png')
+  })
+
+  it('keeps a title that was typed', () => {
+    expect(titleForFile('Mine', null, 'a.png')).toBe('Mine')
+    expect(titleForFile('Mine', 'a.png', 'b.png')).toBe('Mine')
+    expect(titleForFile('Mine', 'a.png', null)).toBe('Mine')
+  })
+
+  it('follows the file when the title came from it', () => {
+    expect(titleForFile('a.png', 'a.png', 'b.png')).toBe('b.png')
+    expect(titleForFile('a.png', 'a.png', null)).toBe('')
   })
 })
 

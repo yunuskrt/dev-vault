@@ -14,6 +14,7 @@ export type VaultErrorCode =
   | 'ASSET_NOT_FOUND'
   // Git would never commit the file, so it would stay on this computer
   | 'ASSET_IGNORED'
+  | 'UPLOAD_CANCELLED'
   // A save here would silently replace the other computer's version
   | 'PATH_CONFLICTED'
   | 'OPEN_FAILED'

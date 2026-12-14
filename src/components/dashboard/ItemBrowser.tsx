@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useNewItem } from '@/hooks/useNewItem'
 import { ITEM_TYPE_META } from '@/lib/item-types'
 import type { DashboardItem } from '@/types/dashboard'
-import type { FormItemType } from '@/types/item-form'
+import type { ItemTypeId } from '@/types/vault'
 import {
   DEFAULT_ITEM_SORT,
   ITEM_SORT_OPTIONS,
@@ -24,8 +24,8 @@ type Props = {
   // The item in the address, which may not be in `items`
   linkedItem?: DashboardItem
   emptyMessage: string
-  // Left out where items aren't created, and for images and files
-  createType?: FormItemType
+  // Left out where items aren't created
+  createType?: ItemTypeId
 }
 
 const ItemBrowser = ({

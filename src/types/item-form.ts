@@ -1,15 +1,11 @@
 import type { FieldAria } from '@/lib/field-aria'
 import type { ItemTypeId } from '@/types/vault'
 
-// Images and files come with an upload, in phase 21
-export type FormItemType = Extract<
-  ItemTypeId,
-  'snippet' | 'prompt' | 'note' | 'command' | 'url'
->
+// Their content is a file, which goes to the upload route
+export type UploadItemType = Extract<ItemTypeId, 'image' | 'file'>
 
 // Strings, as typed. A field the type doesn't have stays empty
 export type ItemFormValues = {
-  // Any type when editing, as images and files can be edited too
   type: ItemTypeId
   title: string
   description: string
@@ -22,7 +18,10 @@ export type ItemFormValues = {
 
 export type ItemFormField = Exclude<keyof ItemFormValues, 'type'>
 
-export type ItemFormErrors = Partial<Record<ItemFormField, string>>
+// The file isn't in the values: those hold text only
+export type ItemErrorField = ItemFormField | 'file'
+
+export type ItemFormErrors = Partial<Record<ItemErrorField, string>>
 
 // The values as they are sent: trimmed, and the tags as a list
 export type ItemFormData = {

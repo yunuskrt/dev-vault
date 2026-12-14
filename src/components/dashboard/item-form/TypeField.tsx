@@ -8,15 +8,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { FORM_ITEM_TYPES, isFormItemType } from '@/lib/item-form'
-import { ITEM_TYPE_META } from '@/lib/item-types'
-import type { FormItemType } from '@/types/item-form'
+import { ITEM_TYPE_IDS, ITEM_TYPE_META } from '@/lib/item-types'
+import type { ItemTypeId } from '@/types/vault'
 import FormField from '@/components/dashboard/item-form/FormField'
 
 type Props = {
   id: string
-  value: FormItemType
-  onChange: (value: FormItemType) => void
+  value: ItemTypeId
+  onChange: (value: ItemTypeId) => void
 }
 
 const TypeField = ({ id, value, onChange }: Props) => {
@@ -27,7 +26,8 @@ const TypeField = ({ id, value, onChange }: Props) => {
       <Select
         value={value}
         onValueChange={(next) => {
-          if (isFormItemType(next)) onChange(next)
+          const type = ITEM_TYPE_IDS.find((id) => id === next)
+          if (type) onChange(type)
         }}
       >
         <SelectTrigger id={id} className="w-full sm:w-48">
@@ -38,7 +38,7 @@ const TypeField = ({ id, value, onChange }: Props) => {
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          {FORM_ITEM_TYPES.map((type) => {
+          {ITEM_TYPE_IDS.map((type) => {
             const meta = ITEM_TYPE_META[type]
             return (
               <SelectItem key={type} value={type}>

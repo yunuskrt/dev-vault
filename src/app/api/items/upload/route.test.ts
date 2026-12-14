@@ -185,6 +185,26 @@ describe('POST /api/items/upload', () => {
     expect(vault.errors).toEqual([])
   })
 
+  it('writes nothing when the upload was cancelled at the end', async () => {
+    const root = await makeVault()
+    const form = new FormData()
+    form.set('file', new File(['x'], 'a.png'))
+    const cancel = new AbortController()
+    const request = new Request('http://localhost/api/items/upload', {
+      method: 'POST',
+      signal: cancel.signal,
+    })
+    // Every byte is here, and then the connection goes
+    request.formData = async () => {
+      cancel.abort()
+      return form
+    }
+
+    expect((await (await POST(request)).json()).success).toBe(false)
+    expect(git(root, 'status', '--porcelain', '-uall')).toBe('')
+    expect((await readVault(root)).items).toEqual([])
+  })
+
   it('rejects a request with no file', async () => {
     await makeVault()
 

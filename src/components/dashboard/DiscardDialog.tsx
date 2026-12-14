@@ -44,7 +44,7 @@ const DiscardDialog = ({ title, open, onOpenChange, onDiscard }: Props) => {
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>
-            What you typed hasn&apos;t been saved and will be lost.
+            What you entered hasn&apos;t been saved and will be lost.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

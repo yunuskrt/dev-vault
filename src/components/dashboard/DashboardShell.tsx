@@ -15,8 +15,8 @@ import { useCommit } from '@/hooks/useCommit'
 import { GitPanelContext } from '@/hooks/useGitPanel'
 import { NewItemContext } from '@/hooks/useNewItem'
 import { focusMain } from '@/lib/focus-main'
-import type { FormItemType } from '@/types/item-form'
 import type { GitPanelState, SidebarNav, VaultAlerts } from '@/types/dashboard'
+import type { ItemTypeId } from '@/types/vault'
 
 type Props = {
   nav: SidebarNav
@@ -28,7 +28,7 @@ type Props = {
 type NewItemState = {
   // A new key each time, so the form starts empty
   key: number
-  type: FormItemType
+  type: ItemTypeId
   open: boolean
 }
 
@@ -52,7 +52,7 @@ const DashboardShell = ({ nav, git, alerts, children }: Props) => {
     type = 'snippet',
   }: {
     opener: HTMLElement
-    type?: FormItemType
+    type?: ItemTypeId
   }) => {
     // Two dialogs at once would fight for the focus
     setMobileOpen(false)
