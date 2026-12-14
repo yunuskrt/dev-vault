@@ -329,6 +329,64 @@ describe('setItemFlag', () => {
     const off = await setItemFlag(data.id, 'pinned', false)
     expect(off.data.pinned).toBe(false)
   })
+
+  // Named by hand, so the name doesn't match the title
+  const writeHandNamed = async (root: string) => {
+    const file = path.join(root, 'notes/my-own-name.md')
+    const text = [
+      '---',
+      'id: dns',
+      'title: Docker DNS',
+      'type: note',
+      'createdAt: 2026-08-01T12:00:00Z',
+      'updatedAt: 2026-08-02T12:00:00Z',
+      '---',
+      '',
+      'Bridge networks.',
+      '',
+    ].join('\n')
+    await fs.mkdir(path.dirname(file), { recursive: true })
+    await fs.writeFile(file, text)
+    commitEverything(root)
+  }
+
+  it.each(['favorite', 'pinned'] as const)(
+    'adds only the %s line, and keeps the date and the file name',
+    async (flag) => {
+      const root = await makeVault()
+      await writeHandNamed(root)
+
+      const result = await setItemFlag('dns', flag, true)
+
+      expect(result.paths).toEqual(['notes/my-own-name.md'])
+      expect(result.data.updatedAt).toBe('2026-08-02T12:00:00Z')
+
+      const changed = git(root, 'diff', '--cached', '-U0')
+        .split('\n')
+        .filter((line) => /^[+-](?![+-])/.test(line))
+      expect(changed).toEqual([`+${flag}: true`])
+    },
+  )
+
+  it('still counts an edit that comes with a flag', async () => {
+    const root = await makeVault()
+    await writeHandNamed(root)
+
+    const result = await updateItem('dns', { favorite: true, title: 'DNS' })
+
+    expect(result.data.updatedAt).not.toBe('2026-08-02T12:00:00Z')
+    expect(result.paths).toEqual(['notes/my-own-name.md', 'notes/dns.md'])
+  })
+
+  it('keeps the file name when only the content changes', async () => {
+    const root = await makeVault()
+    await writeHandNamed(root)
+
+    const result = await updateItem('dns', { content: 'New text.' })
+
+    expect(result.data.updatedAt).not.toBe('2026-08-02T12:00:00Z')
+    expect(result.paths).toEqual(['notes/my-own-name.md'])
+  })
 })
 
 describe('deleteItem', () => {

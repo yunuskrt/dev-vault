@@ -2,8 +2,11 @@
 
 import React, { useRef, useState } from 'react'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
-import { useItemParam } from '@/hooks/useItemParam'
+import { itemHref, useItemParam } from '@/hooks/useItemParam'
+import { useKeepScroll } from '@/hooks/useKeepScroll'
+import { focusMain } from '@/lib/focus-main'
 import type { DashboardItem } from '@/types/dashboard'
+import ItemActions from '@/components/dashboard/item-drawer/ItemActions'
 import ItemContent from '@/components/dashboard/item-drawer/ItemContent'
 import ItemDetails from '@/components/dashboard/item-drawer/ItemDetails'
 import ItemHeader from '@/components/dashboard/item-drawer/ItemHeader'
@@ -16,9 +19,14 @@ type Props = {
   linkedItem?: DashboardItem
 }
 
+const cardLinkSelector = (id: string): string =>
+  `main a[href="${CSS.escape(itemHref(id))}"]`
+
 const ItemDrawer = ({ items, linkedItem }: Props) => {
   const { itemId, closeItem } = useItemParam()
-  const opener = useRef<Element | null>(null)
+  const opener = useRef<HTMLElement | null>(null)
+
+  useKeepScroll(itemId !== null)
 
   // Kept after closing, so the drawer isn't empty while it slides out
   const [shownId, setShownId] = useState(itemId)
@@ -27,6 +35,26 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
   const item = [...items, ...(linkedItem ? [linkedItem] : [])].find(
     (entry) => entry.id === (itemId ?? shownId),
   )
+
+  const rememberOpener = () => {
+    // Safari doesn't focus a clicked link, so this can be another element
+    opener.current = shownId
+      ? (document.activeElement?.closest<HTMLElement>(
+          cardLinkSelector(shownId),
+        ) ?? null)
+      : null
+  }
+
+  const returnFocus = () => {
+    // The card that opened the drawer can be gone, for example after Pin
+    const card = opener.current?.isConnected
+      ? opener.current
+      : shownId &&
+        document.querySelector<HTMLElement>(cardLinkSelector(shownId))
+
+    if (card) card.focus({ preventScroll: true })
+    else focusMain()
+  }
 
   return (
     <Sheet
@@ -38,7 +66,7 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
       <SheetContent
         className="gap-0 outline-none data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
         onOpenAutoFocus={(event) => {
-          opener.current = document.activeElement
+          rememberOpener()
           // Radix picks the first button, which can be deep in the content
           event.preventDefault()
           if (event.currentTarget instanceof HTMLElement) {
@@ -48,14 +76,14 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
         onCloseAutoFocus={(event) => {
           // Radix returns the focus only to a `SheetTrigger`
           event.preventDefault()
-          if (opener.current instanceof HTMLElement) {
-            opener.current.focus({ preventScroll: true })
-          }
+          returnFocus()
         }}
       >
         {item ? (
           <>
             <ItemHeader item={item} />
+            {/* Keyed, so a save in progress never shows on another item */}
+            <ItemActions key={item.id} item={item} />
             <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
               {/* Not in the header, where a long one would hide the rest */}
               {item.description && (

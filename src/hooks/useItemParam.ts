@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 
 const ITEM_PARAM = 'item'
@@ -41,6 +41,16 @@ type ItemParam = {
 export const useItemParam = (): ItemParam => {
   const itemId = useSearchParams().get(ITEM_PARAM) || null
   const isGoingBack = useRef(false)
+  const wasItemEntry = useRef(false)
+
+  // On every render, as a refresh removes the mark from the entry
+  useEffect(() => {
+    if (itemId !== null && wasItemEntry.current && !isItemEntry()) {
+      const state = { ...window.history.state, isItemEntry: true }
+      window.history.replaceState(state, '')
+    }
+    wasItemEntry.current = itemId !== null && isItemEntry()
+  })
 
   const closeItem = () => {
     // Going back takes a moment, and a second Escape would leave the page

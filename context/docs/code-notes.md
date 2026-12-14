@@ -73,19 +73,25 @@ An unknown file type is sent as `application/octet-stream`, so the browser downl
 
 ## UI libraries
 
-- **An icon with a label needs `role="img"`.** lucide hides an icon from screen readers unless it has a label, and a label on an `<svg>` alone isn't read reliably. Code: `TypeIcon.tsx`, `ItemMarkers.tsx`
+- **An icon with a label needs `role="img"`.** lucide hides an icon from screen readers unless it has a label, and a label on an `<svg>` alone isn't read reliably. Code: `TypeIcon.tsx`
 - **Radix `SelectValue` is empty in server HTML.** It learns the label only when the list opens, so the button is blank until the page loads its JavaScript. Passing the label as a child fixes it. Code: `SortSelect.tsx`. Checked again with `radix-ui` 1.8.4 on 2026-12-14
 - **`tailwind-merge` replaces a class only under the same prefix.** `max-w-3xl` doesn't replace the base `sm:max-w-sm`: both stay, the base one wins on a wide screen, and nothing warns. Write `sm:max-w-3xl`. Code: `ConflictDialog.tsx`. Checked again with 3.7.3 on 2026-12-14
 
 ## Address and scroll
 
-Code: `openItem` in `src/hooks/useItemParam.ts`.
+Code: `openItem` in `src/hooks/useItemParam.ts`, `src/hooks/useKeepScroll.ts`.
 
 **The first refresh after `pushState` adds a parameter scrolls the page to the top.** Next.js counts the search parameters as part of the page's identity, but `pushState` changes only the address. The next refresh brings back a page with `?item=…`, which Next.js takes for a new one and scrolls to. It does this for a Server Action that revalidates and for `router.refresh()`. The page's own state, such as the sort order, stays.
 
 Measured on Next.js 16.5.1 on 2026-12-14, on the dashboard scrolled to 600: 0 after a refresh with the drawer opened from a card. It stayed at 600 with the drawer closed, and when the page was loaded with `?item=` already there.
 
-**A refresh also removes our own data from `history.state`.** Closing then replaces the address instead of going back, so one extra Back step is left.
+**`useKeepScroll` undoes that scroll.** While the drawer is open it listens for `scroll` on `<main>` and puts the old position back. A scroll event comes before the browser paints, so nothing moves on screen. This is safe because the drawer blocks the user from scrolling the list. Measured the same day on the dashboard scrolled to 350: every painted frame stayed at 350, and it was 350 after closing.
+
+It uses `useLayoutEffect`, because the listener must be gone before a link in the drawer opens the next page, which has to start at the top.
+
+**A refresh also removes our own data from `history.state`.** Without that data, closing replaces the address instead of going back, which leaves one extra Back step. So `useItemParam` puts the mark back after each render. It copies the whole state, as Next.js keeps its own data there too. Tested on 2026-12-14 with one and three saves, after Forward, and after a reload.
+
+**The drawer closes only after a running save has finished.** React holds back every later transition while an action runs, and a change of the address is one. With a save slowed down to 2 seconds, closing took as long. Opening another item waits in the same way.
 
 ## Dependencies
 

@@ -404,10 +404,12 @@ export const updateItem = async (
     createdAt: current.createdAt,
   } as Item)
 
+  // The user may have named the file, so only a new title renames it
   const inUse = new Set(vault.itemPaths.values())
-  const nextPath = renamedItemPath(candidate, currentPath, (path) =>
-    inUse.has(path),
-  )
+  const nextPath =
+    candidate.title === current.title
+      ? null
+      : renamedItemPath(candidate, currentPath, (path) => inUse.has(path))
 
   if (serializeItem(candidate) === serializeItem(current) && !nextPath) {
     // A write here would change `updatedAt` for nothing
@@ -417,7 +419,14 @@ export const updateItem = async (
   // After the check above, so only a real change can be refused
   await assertWritable(git, [currentPath])
 
-  const item = validated({ ...candidate, updatedAt: nowIso() } as Item)
+  const { favorite, pinned } = current
+  const isEdited =
+    serializeItem({ ...candidate, favorite, pinned }) !== serializeItem(current)
+
+  // A favorite or a pin isn't an edit, so the item keeps its date
+  const item = isEdited
+    ? validated({ ...candidate, updatedAt: nowIso() })
+    : candidate
 
   // Moved first, or the old path would be left with the new content
   if (nextPath) await movePath(root, git, currentPath, nextPath)
