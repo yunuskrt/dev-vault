@@ -4,9 +4,9 @@ import { Card } from '@/components/ui/card'
 import { pluralize } from '@/lib/format'
 import { colorForType } from '@/lib/item-types'
 import type { DashboardCollection } from '@/types/dashboard'
-import CollectionCardMenu from './CollectionCardMenu'
-import ColorDot from './ColorDot'
-import TypeIcon from './TypeIcon'
+import CollectionCardMenu from '@/components/dashboard/CollectionCardMenu'
+import ColorDot from '@/components/dashboard/ColorDot'
+import TypeIcon from '@/components/dashboard/TypeIcon'
 
 type Props = {
   collection: DashboardCollection

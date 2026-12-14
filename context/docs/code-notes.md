@@ -1,0 +1,52 @@
+# Code Notes
+
+Findings that the code relies on and can't explain in one line. Comments in the code point here. Findings about Git are in `git-vault-notes.md`.
+
+## Opening a file
+
+Code: `src/lib/vault/open-external.ts`. Tests: `open-external.test.ts`.
+
+A browser doesn't follow a `file://` link from an `http://` page, so the server opens the file in the user's default app. This is safe only because DevVault runs on the user's own machine.
+
+- **The command is written out in each `case`.** With a lookup table (`spawn(opener.command, …)`) Turbopack can't tell what will run, so it adds the whole project to the server output and the build warns "Dynamic filesystem access causes tracing of the whole project". Checked again with Next.js 16.5.1 on 2026-12-14: 1,913 traced files became 2,753
+- **No shell.** The path is one item in a list of arguments, so a file name holding `;` or `&&` can't run as a command. The names come from a synced vault, so they can't be trusted
+- **`resolveInVault` runs first,** so a path can't leave the vault
+- **Windows `start` needs an empty first argument.** It reads the first quoted text as a window title, and then opens nothing
+- **The process is detached and its output ignored.** The editor outlives the request, and output that nobody reads would block it in the end
+
+## Server and browser
+
+Code: `src/lib/client-boundary.test.ts`, `vitest.config.mts`.
+
+The test follows the imports of every `'use client'` file and fails if one reaches vault, filesystem or Git code.
+
+- **It stops at a `'use server'` file.** The browser gets only a stub that calls the action over the network, so what the action imports stays on the server. Checked again in the Next.js 16.5.1 build on 2026-12-14: `.next/static/` has the stub and no vault code. Without this stop, any component that calls a Server Action would fail
+- **Type imports don't count.** They are gone after compiling
+- **`server-only` is replaced in tests.** The package throws when imported, unless the bundler sets the `react-server` condition. Vitest runs in plain Node, so every vault module would throw. The config points to the package's own `empty.js`, which is what Next.js loads on the server
+
+## Slugs
+
+Code: `uniqueSlug` in `src/lib/vault/writer.ts`, `createItem` in `src/lib/vault/mutations.ts`. Tests: `writer.test.ts`, `mutations.test.ts`.
+
+`uniqueSlug(title, taken)` tries `name`, `name-2`, `name-3` until `taken` says no. **The answer must depend on the name it is given.** If `taken` is always true the loop never ends, and because it isn't async it stops the whole server, not one request.
+
+An image or file item is the trap. Its file is named after the asset, not the slug, so "is this path taken?" gives the same answer for every name. `createItem` checks that path once, before the loop.
+
+A title with no Latin letters or digits gives an empty slug. The file would be named `.md`, which the reader skips as hidden, so `item` is used instead.
+
+## Serving assets
+
+Code: `resolveAssetPath` in `src/lib/vault/assets.ts`. Tests: `assets.test.ts`.
+
+Three checks, because each one alone leaves a gap:
+
+1. The path starts with `images/` or `files/`. Otherwise `.devvault/config.json` could be read over HTTP
+2. `resolveInVault` refuses a path that leaves the vault through `..`
+3. The real path, after following links, is still in the vault. A link inside the vault that points to `/etc/passwd` passes the first two, because they only look at the text of the path
+
+An unknown file type is sent as `application/octet-stream`, so the browser downloads it instead of showing it.
+
+## UI libraries
+
+- **Radix `SelectValue` is empty in server HTML.** It learns the label only when the list opens, so the button is blank until the page loads its JavaScript. Passing the label as a child fixes it. Code: `SortSelect.tsx`. Checked again with `radix-ui` 1.8.4 on 2026-12-14
+- **`tailwind-merge` replaces a class only under the same prefix.** `max-w-3xl` doesn't replace the base `sm:max-w-sm`: both stay, the base one wins on a wide screen, and nothing warns. Write `sm:max-w-3xl`. Code: `ConflictDialog.tsx`. Checked again with 3.7.3 on 2026-12-14

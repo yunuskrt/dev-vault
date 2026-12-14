@@ -8,7 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import ColorDot from './ColorDot'
+import ColorDot from '@/components/dashboard/ColorDot'
 
 type Props = {
   label: string

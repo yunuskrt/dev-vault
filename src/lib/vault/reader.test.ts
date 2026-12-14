@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { seedVault } from '../../../scripts/seed-vault'
+import { seedVault } from '@scripts/seed-vault'
 import { walkVault } from '@/lib/filesystem/walk'
 import { readTextFile } from '@/lib/filesystem/read-write'
 import {
@@ -14,7 +14,7 @@ import {
 import {
   collections as seedCollections,
   items as seedItems,
-} from '../../../scripts/seed-data'
+} from '@scripts/seed-data'
 import { vaultGitignore } from '@/lib/vault/layout'
 import { readVault } from '@/lib/vault/reader'
 import type { Collection } from '@/types/vault'

@@ -12,7 +12,7 @@ import {
   vi,
 } from 'vitest'
 
-import { seedVault } from '../../../scripts/seed-vault'
+import { seedVault } from '@scripts/seed-vault'
 import { VaultError } from '@/lib/errors'
 import {
   findCollection,

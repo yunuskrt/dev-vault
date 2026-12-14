@@ -1,7 +1,7 @@
 import React from 'react'
 import { WIDE_GRID_CLASS } from '@/lib/ui-classes'
 import type { DashboardCollection } from '@/types/dashboard'
-import CollectionCard from './CollectionCard'
+import CollectionCard from '@/components/dashboard/CollectionCard'
 
 type Props = {
   collections: DashboardCollection[]

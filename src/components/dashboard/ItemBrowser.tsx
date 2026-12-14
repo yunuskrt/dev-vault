@@ -11,9 +11,9 @@ import {
   type ItemSortId,
 } from '@/lib/item-sort'
 import type { ItemView } from '@/types/items'
-import ItemGrid from './ItemGrid'
-import ViewToggle from './ViewToggle'
-import SortSelect from './SortSelect'
+import ItemGrid from '@/components/dashboard/ItemGrid'
+import ViewToggle from '@/components/dashboard/ViewToggle'
+import SortSelect from '@/components/dashboard/SortSelect'
 
 type Props = {
   items: DashboardItem[]

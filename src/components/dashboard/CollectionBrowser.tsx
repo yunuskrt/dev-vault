@@ -9,9 +9,9 @@ import {
   sortCollections,
   type CollectionSortId,
 } from '@/lib/collection-sort'
-import CollectionCard from './CollectionCard'
-import EmptyState from './EmptyState'
-import SortSelect from './SortSelect'
+import CollectionCard from '@/components/dashboard/CollectionCard'
+import EmptyState from '@/components/dashboard/EmptyState'
+import SortSelect from '@/components/dashboard/SortSelect'
 
 type Props = {
   collections: DashboardCollection[]

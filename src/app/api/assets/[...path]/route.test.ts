@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { GET } from './route'
+import { GET } from '@/app/api/assets/[...path]/route'
 
 /*
  * The asset endpoint, exercised as an endpoint.

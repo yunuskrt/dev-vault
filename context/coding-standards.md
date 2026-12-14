@@ -14,6 +14,7 @@
 ## Imports
 
 - Internal imports use the `@/` alias: `import { Button } from '@/components/ui/button'`.
+- Tests import the seed scripts with `@scripts/`: `import { seedVault } from '@scripts/seed-vault'`.
 - Relative imports (`./`, `../`) are not accepted for internal code in `src/`, tests included.
 - Two exceptions: a component's own CSS module (`./item-card.module.css`) and `globals.css` in the root layout.
 - npm packages are imported as normal.

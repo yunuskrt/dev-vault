@@ -22,6 +22,22 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^\\.{1,2}($|/(?!.*\\.module\\.css$|globals\\.css$))',
+              message: 'Use the @/ or @scripts/ alias.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/components/ui/**'],
     rules: { 'react/no-multi-comp': 'off' },
   },
