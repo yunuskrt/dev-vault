@@ -268,22 +268,7 @@ describe('conflictedPaths', () => {
   })
 
   it('does not write the index, and so never takes the lock', async () => {
-    /*
-     * The property the write guard depends on, asserted through the one
-     * observable that settles it: whether Git rewrites `.git/index`.
-     *
-     * `git status` opportunistically refreshes a stale index and writes it
-     * back, which means taking `.git/index.lock`. This read runs *outside* the
-     * write queue, so doing that would let it collide with a queued command's
-     * `assertIndexUnlocked` precheck — the collisions spec 5's queue exists to
-     * eliminate.
-     *
-     * Measured rather than argued, because the collision itself is a race and
-     * shows up only intermittently under concurrency: `status()` advanced the
-     * index mtime on every run, `ls-files --unmerged` never did. The `status()`
-     * half is asserted too, so this test proves the distinction exists rather
-     * than merely that one side is quiet.
-     */
+    // A command that rewrites `.git/index` takes `.git/index.lock` to do it
     const world = await makeWorld()
     const index = path.join(world.local, '.git', 'index')
     const service = createGitService(world.local)
@@ -302,8 +287,14 @@ describe('conflictedPaths', () => {
     await service.conflictedPaths()
     expect(await mtime()).toBe(before)
 
-    await stale()
     await service.status()
+    expect(await mtime()).toBe(before)
+
+    // Git run without the setting does write, so the checks above mean something
+    execFileSync('git', ['status'], {
+      cwd: world.local,
+      env: { ...process.env, GIT_OPTIONAL_LOCKS: '1' },
+    })
     expect(await mtime()).not.toBe(before)
   }, 15_000)
 })

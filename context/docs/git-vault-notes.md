@@ -12,10 +12,11 @@ Checked with `simple-git` 4.3.0 on 2026-12-14. Code: `src/lib/git/simple-git-ser
 
 **What `simple-git` 4 does.** It removes every variable starting with `GIT_` before it starts Git, plus a few others such as `EDITOR`, `PAGER` and `SSH_ASKPASS`. It says nothing about it. Only the names in `allowEnvironment` get through. Version 3 passed everything on.
 
-**The two we set ourselves:**
+**The three we set ourselves:**
 
 - `GIT_TERMINAL_PROMPT=0`: Git fails at once when a remote asks for a password, instead of waiting for one nobody can type
 - `GIT_EDITOR=true`: `rebase --continue` opens an editor for the commit message. `true` exits at once, so Git keeps the message it has. Without it the rebase waits until the 20-second timeout
+- `GIT_OPTIONAL_LOCKS=0`: `git status` doesn't take the index lock. See § Index lock
 
 They are set on our own process, not passed through `.env()` or `-c core.editor`. `.env()` replaces the whole environment, so `PATH`, `HOME` and the SSH agent would have to be copied in, and `simple-git` then refuses to run if the copy holds any guarded variable that isn't allowed. It refuses `-c core.editor` as unsafe too.
 
@@ -87,10 +88,10 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
 | Command | With a lock held by someone else | Takes the lock itself |
 | --- | --- | --- |
 | `add`, `rm`, `commit` | fails | yes |
-| `status` | works | yes, when it refreshes the index |
+| `status` | works | yes, when it refreshes the index. Never with `GIT_OPTIONAL_LOCKS=0` |
 | `log`, `show`, `rev-list`, `ls-files --unmerged`, `remote` | works | no |
 
-`git status` is the surprising one. It never fails because of a lock, but it can make another command fail.
+`git status` is the surprising one. It never fails because of a lock, but by default it can make another command fail.
 
 - **What DevVault does:**
   - `queue.ts` runs every write to a vault one after another. A retry would only hide the problem
@@ -98,7 +99,14 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
   - The conflict check before each save uses `ls-files --unmerged`, because it runs outside the queue
 - **Tests:** `queue.test.ts`, `conflict-guard.test.ts`, and "does not write the index, and so never takes the lock" in `conflicts.test.ts`
 
-**Known problem, found on 2026-12-14:** the status read for the sidebar also runs outside the queue. When a page loads at the same moment as a save, the save can report "Another Git operation is in progress". By then the file is already written and only staging failed, so saving a new item again makes a second copy. With 3 reads beside every 3 writes, 98 of 450 writes failed. With no reads, or with `GIT_OPTIONAL_LOCKS=0`, none did. That variable stops `status` from taking the lock, and would have to be set and added to `ALLOWED_ENVIRONMENT`. Not fixed yet: `context/fixes/status-read-lock.md`.
+**Why `GIT_OPTIONAL_LOCKS=0` is set.** The sidebar reads the status outside the queue, on every page. Without the setting, 98 of 450 writes failed when 3 status reads ran beside every 3 writes. With it, none did. The price is that `status` can't save its refresh: in a vault of 2,000 files that were all touched without a change, a read took about 50 ms instead of 17.
+
+**A save doesn't fail because of Git.** Another program, such as an editor's Git panel, can still hold the lock. By the time DevVault stages a file it is already on disk, so a staging error is logged and the save counts as a success. Reporting it as an error made people save again, which created a second copy. Commit stages everything that changed, and reports its own errors.
+
+- A delete or a title change starts with `git rm` or `git mv`. If Git refuses, nothing has changed yet, so the error is shown. Deleting a collection removes its file before it changes the items, for the same reason
+- **Known problem:** a file hidden by the user's own ignore rules, such as `*.log`, is saved but can't be staged, and doesn't show as uncommitted. Only the server log says so. An upload of `server.log` reports success, Commit saves only `server.log.md`, and the other computer gets an item without its file. Phase 21 should refuse such an upload before it saves anything
+- If the disk refuses a write halfway through deleting a collection, the collection is gone and some items still list it. Trying again says it no longer exists. Accepted: a held lock is far more likely than a full or read-only disk
+- **Tests:** "is never broken by a status read running beside it" in `write-methods.test.ts`, "while another program holds the Git lock" in `mutations.test.ts`, and the same case in the upload route's test
 
 ## Staging and renames
 

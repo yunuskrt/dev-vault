@@ -81,6 +81,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 | 19 | Decide | Should a favorite or pin change `updatedAt`? It does now, which reorders "Recently updated" |
 | 20 | Gap | New Item and New {Type} buttons do nothing on click |
 | 20 | Decide | Edit inside the drawer or full screen; which Markdown and code editors |
+| 21 | Gap | An upload hidden by the user's Git ignore rules reports success but is never committed; refuse it first |
 | 22 | Gap | New Collection and the card menu's Edit and Delete do nothing on click |
 | 22 | Gap | A collection's description is missing from its own page |
 | 23 | Gap | The header search box is read-only |

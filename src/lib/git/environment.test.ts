@@ -72,10 +72,11 @@ describe('the environment a real git fetch runs in', () => {
     expect(await environmentSeenByGit(exported)).toMatchObject(exported)
   })
 
-  it('carries the variables that stop Git waiting for a person', async () => {
+  it('carries the variables DevVault sets for every command', async () => {
     expect(await environmentSeenByGit()).toMatchObject({
       GIT_TERMINAL_PROMPT: '0',
       GIT_EDITOR: 'true',
+      GIT_OPTIONAL_LOCKS: '0',
     })
   })
 

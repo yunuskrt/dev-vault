@@ -5,7 +5,7 @@ import {
   buildBatchCommitMessage,
   buildCommitMessage,
 } from '@/lib/git/commit-message'
-import { GitError } from '@/lib/git/errors'
+import { describeForLog, GitError } from '@/lib/git/errors'
 import { createGitService, checkRepository } from '@/lib/git/simple-git-service'
 import type { GitService } from '@/lib/git/types'
 import { readVaultConfig, resolveVaultPath } from '@/lib/vault/config'
@@ -74,6 +74,18 @@ const openVault = async (): Promise<{
   const { isRepo } = await checkRepository(root)
 
   return { root, git: isRepo ? createGitService(root) : null }
+}
+
+// Reads the config first: if it is broken, nothing may be written
+const openVaultForWriting = async (): Promise<{
+  root: string
+  git: GitService | null
+  autoCommit: boolean
+}> => {
+  const vault = await openVault()
+  const { autoCommit } = await readVaultConfig(vault.root)
+
+  return { ...vault, autoCommit }
 }
 
 /**
@@ -219,7 +231,13 @@ const stage = async (
   paths: string[],
 ): Promise<void> => {
   if (!git || paths.length === 0) return
-  await git.stage(paths)
+
+  try {
+    await git.stage(paths)
+  } catch (error) {
+    // The files are already saved, and Commit stages them again
+    console.error(`[devvault] staging failed: ${describeForLog(error)}`)
+  }
 }
 
 /**
@@ -357,16 +375,6 @@ export const cancelPendingAutoCommits = (): void => {
   pending.clear()
 }
 
-/**
- * Runs after every mutation. Reads the config each time rather than caching it,
- * so toggling `autoCommit` in `.devvault/config.json` takes effect on the next
- * save instead of the next restart.
- */
-const afterMutation = async (root: string, message: string): Promise<void> => {
-  const { autoCommit } = await readVaultConfig(root)
-  if (autoCommit) scheduleAutoCommit(root, message)
-}
-
 // --- Commit ----------------------------------------------------------------
 
 /**
@@ -485,7 +493,7 @@ export type ItemPatch = Partial<Omit<NewItemInput, 'type'>>
 export const createItem = async (
   input: NewItemInput,
 ): Promise<MutationResult<Item>> => {
-  const { root, git } = await openVault()
+  const { root, git, autoCommit } = await openVaultForWriting()
   const vault = await readVault(root)
 
   const ids = new Set(vault.items.map((item) => item.id))
@@ -548,7 +556,7 @@ export const createItem = async (
   await stage(git, [path])
 
   const message = buildCommitMessage('Add', item.type, item.title)
-  await afterMutation(root, message)
+  if (autoCommit) scheduleAutoCommit(root, message)
 
   return { data: item, paths: [path], commit: null }
 }
@@ -570,7 +578,7 @@ export const updateItem = async (
   id: string,
   patch: ItemPatch,
 ): Promise<MutationResult<Item>> => {
-  const { root, git } = await openVault()
+  const { root, git, autoCommit } = await openVaultForWriting()
   const vault = await readVault(root)
 
   const current = vault.items.find((item) => item.id === id)
@@ -624,7 +632,11 @@ export const updateItem = async (
 
   const touched = nextPath ? [currentPath, nextPath] : [path]
 
-  await afterMutation(root, buildCommitMessage('Update', item.type, item.title))
+  if (autoCommit)
+    scheduleAutoCommit(
+      root,
+      buildCommitMessage('Update', item.type, item.title),
+    )
 
   return { data: item, paths: touched, commit: null }
 }
@@ -636,7 +648,7 @@ export const updateItem = async (
 export const deleteItem = async (
   id: string,
 ): Promise<MutationResult<{ id: string }>> => {
-  const { root, git } = await openVault()
+  const { root, git, autoCommit } = await openVaultForWriting()
   const vault = await readVault(root)
 
   const item = vault.items.find((entry) => entry.id === id)
@@ -659,7 +671,11 @@ export const deleteItem = async (
   await assertWritable(git, paths)
 
   await removePaths(root, git, paths)
-  await afterMutation(root, buildCommitMessage('Delete', item.type, item.title))
+  if (autoCommit)
+    scheduleAutoCommit(
+      root,
+      buildCommitMessage('Delete', item.type, item.title),
+    )
 
   return { data: { id }, paths, commit: null }
 }
@@ -684,7 +700,7 @@ export type NewCollectionInput = { name: string; description?: string }
 export const createCollection = async (
   input: NewCollectionInput,
 ): Promise<MutationResult<Collection>> => {
-  const { root, git } = await openVault()
+  const { root, git, autoCommit } = await openVaultForWriting()
   const vault = await readVault(root)
 
   const ids = new Set(vault.collections.map((collection) => collection.id))
@@ -701,10 +717,11 @@ export const createCollection = async (
 
   const path = await writeCollection(root, collection)
   await stage(git, [path])
-  await afterMutation(
-    root,
-    buildCommitMessage('Add', 'collection', collection.name),
-  )
+  if (autoCommit)
+    scheduleAutoCommit(
+      root,
+      buildCommitMessage('Add', 'collection', collection.name),
+    )
 
   return { data: collection, paths: [path], commit: null }
 }
@@ -713,7 +730,7 @@ export const updateCollection = async (
   id: string,
   patch: { name?: string; description?: string },
 ): Promise<MutationResult<Collection>> => {
-  const { root, git } = await openVault()
+  const { root, git, autoCommit } = await openVaultForWriting()
   const vault = await readVault(root)
 
   const current = vault.collections.find((collection) => collection.id === id)
@@ -738,10 +755,11 @@ export const updateCollection = async (
 
   const path = await writeCollection(root, collection, currentPath)
   await stage(git, [path])
-  await afterMutation(
-    root,
-    buildCommitMessage('Update', 'collection', collection.name),
-  )
+  if (autoCommit)
+    scheduleAutoCommit(
+      root,
+      buildCommitMessage('Update', 'collection', collection.name),
+    )
 
   return { data: collection, paths: [path], commit: null }
 }
@@ -757,7 +775,7 @@ export const updateCollection = async (
 export const deleteCollection = async (
   id: string,
 ): Promise<MutationResult<{ id: string; itemsUpdated: number }>> => {
-  const { root, git } = await openVault()
+  const { root, git, autoCommit } = await openVaultForWriting()
   const vault = await readVault(root)
 
   const collection = vault.collections.find((entry) => entry.id === id)
@@ -780,6 +798,9 @@ export const deleteCollection = async (
     ...members.flatMap((member) => vault.itemPaths.get(member.id) ?? []),
   ])
 
+  // First, so a removal that Git refuses leaves the items untouched
+  await removePaths(root, git, [path])
+
   const updatedPaths: string[] = []
 
   for (const member of members) {
@@ -796,12 +817,12 @@ export const deleteCollection = async (
     updatedPaths.push(memberPath)
   }
 
-  await removePaths(root, git, [path])
   await stage(git, updatedPaths)
-  await afterMutation(
-    root,
-    buildCommitMessage('Delete', 'collection', collection.name),
-  )
+  if (autoCommit)
+    scheduleAutoCommit(
+      root,
+      buildCommitMessage('Delete', 'collection', collection.name),
+    )
 
   return {
     data: { id, itemsUpdated: members.length },

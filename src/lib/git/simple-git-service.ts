@@ -27,11 +27,14 @@ const BLOCK_TIMEOUT_MS = 20_000
 // Why on our own process: context/docs/git-vault-notes.md § Environment
 process.env.GIT_TERMINAL_PROMPT = '0'
 process.env.GIT_EDITOR = 'true'
+// Why: context/docs/git-vault-notes.md § Index lock
+process.env.GIT_OPTIONAL_LOCKS = '0'
 
 // simple-git drops every other Git variable before it starts Git
 const ALLOWED_ENVIRONMENT = [
   'GIT_TERMINAL_PROMPT',
   'GIT_EDITOR',
+  'GIT_OPTIONAL_LOCKS',
   'GIT_SSH',
   'GIT_SSH_COMMAND',
   'GIT_SSH_VARIANT',

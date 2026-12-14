@@ -352,6 +352,34 @@ describe('the write queue, end to end', () => {
     expect(porcelain(root)).toEqual([])
   })
 
+  it('is never broken by a status read running beside it', async () => {
+    const root = await makeRepo()
+    const files = Array.from({ length: 40 }, (_, i) => `notes/n${i}.md`)
+    for (const file of files) await write(root, file, file)
+    git(root, 'add', '-A')
+    git(root, 'commit', '-m', 'baseline')
+
+    const service = createGitService(root)
+    const failures: unknown[] = []
+
+    for (let round = 1; round <= 25; round++) {
+      // Git refreshes the index, under a lock, only when file times changed
+      const time = new Date(Date.now() - round * 1_000)
+      await Promise.all(
+        files.map((file) => fs.utimes(path.join(root, file), time, time)),
+      )
+
+      const reads = [service.status(), service.status(), service.status()]
+      const writes = [service.stage([files[0]]), service.stage([files[1]])]
+
+      for (const result of await Promise.allSettled([...reads, ...writes])) {
+        if (result.status === 'rejected') failures.push(result.reason)
+      }
+    }
+
+    expect(failures).toEqual([])
+  }, 30_000)
+
   it('fails fast on a foreign index.lock rather than hanging', async () => {
     const root = await makeRepo()
     await write(root, 'notes/a.md', 'a')

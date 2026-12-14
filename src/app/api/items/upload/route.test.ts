@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { resetGitCaches } from '@/lib/git/simple-git-service'
 import { readVault } from '@/lib/vault/reader'
@@ -263,6 +263,35 @@ describe('POST /api/items/upload', () => {
       'diagram.png.md',
     ])
     expect((await readVault(root)).items).toEqual([])
+  })
+
+  it('keeps both files when another program holds the Git lock', async () => {
+    const root = await makeVault()
+    const lock = path.join(root, '.git', 'index.lock')
+    await fs.writeFile(lock, '', 'utf8')
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const response = await upload({ name: 'diagram.png', body: 'PNG' })
+
+    expect(response.status).toBe(200)
+    expect((await fs.readdir(path.join(root, 'images'))).sort()).toEqual([
+      'diagram.png',
+      'diagram.png.md',
+    ])
+    expect(log).toHaveBeenCalledTimes(2)
+    log.mockRestore()
+  })
+
+  it('leaves nothing behind when the vault config is broken', async () => {
+    const root = await makeVault()
+    await fs.mkdir(path.join(root, '.devvault'))
+    await fs.writeFile(path.join(root, '.devvault/config.json'), '{ broken')
+
+    const response = await upload({ name: 'diagram.png', body: 'PNG' })
+
+    expect(response.status).toBe(400)
+    expect((await response.json()).error).toContain('is not valid JSON')
+    expect(await fs.readdir(path.join(root, 'images'))).toEqual([])
   })
 
   it('works in a vault that is not a Git repository', async () => {
