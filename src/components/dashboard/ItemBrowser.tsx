@@ -3,7 +3,10 @@
 import React, { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useNewItem } from '@/hooks/useNewItem'
+import { ITEM_TYPE_META } from '@/lib/item-types'
 import type { DashboardItem } from '@/types/dashboard'
+import type { FormItemType } from '@/types/item-form'
 import {
   DEFAULT_ITEM_SORT,
   ITEM_SORT_OPTIONS,
@@ -21,16 +24,17 @@ type Props = {
   // The item in the address, which may not be in `items`
   linkedItem?: DashboardItem
   emptyMessage: string
-  // Left out on pages where items aren't created
-  createLabel?: string
+  // Left out where items aren't created, and for images and files
+  createType?: FormItemType
 }
 
 const ItemBrowser = ({
   items,
   linkedItem,
   emptyMessage,
-  createLabel,
+  createType,
 }: Props) => {
+  const { openNewItem } = useNewItem()
   const [sort, setSort] = useState<ItemSortId>(DEFAULT_ITEM_SORT)
   const [view, setView] = useState<ItemView>('grid')
 
@@ -48,11 +52,15 @@ const ItemBrowser = ({
 
         <div className="flex items-center gap-2">
           <ViewToggle value={view} onChange={setView} />
-          {/* Display-only until a creation flow exists. */}
-          {createLabel && (
-            <Button size="sm">
+          {createType && (
+            <Button
+              size="sm"
+              onClick={(event) =>
+                openNewItem({ opener: event.currentTarget, type: createType })
+              }
+            >
               <Plus className="size-4" />
-              {createLabel}
+              New {ITEM_TYPE_META[createType].label}
             </Button>
           )}
         </div>

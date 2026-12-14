@@ -137,6 +137,43 @@ describe('validation at the boundary', () => {
     expect((await readVault(root)).items).toEqual([])
   })
 
+  it.each(['javascript:alert(1)', 'file:///etc/passwd', 'ftp://example.com'])(
+    'refuses %s as an address when creating and updating',
+    async (url) => {
+      // The form checks this too, but a request can skip the form
+      const root = await makeVault()
+      await createItem({ type: 'url', title: 'Docs', url: 'https://a.com' })
+
+      const created = await createItem({ type: 'url', title: 'Bad', url })
+      const updated = await updateItem({ id: 'docs', url })
+
+      const message = 'The address must start with http:// or https://.'
+      expect(created).toEqual({ success: false, error: message })
+      expect(updated).toEqual({ success: false, error: message })
+
+      const { items } = await readVault(root)
+      expect(items).toHaveLength(1)
+      expect(items[0]).toMatchObject({ id: 'docs', url: 'https://a.com' })
+    },
+  )
+
+  it('accepts http and https addresses', async () => {
+    await makeVault()
+
+    const created = await createItem({
+      type: 'url',
+      title: 'Local',
+      url: 'http://localhost:3000',
+    })
+    const updated = await updateItem({
+      id: 'local',
+      url: 'https://example.com',
+    })
+
+    expect(created.success).toBe(true)
+    expect(updated.data).toMatchObject({ url: 'https://example.com' })
+  })
+
   it('rejects input that is not an object at all', async () => {
     // The type is no guarantee: arguments come over the network
     await makeVault()

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { Boxes, ChevronRight, FolderPlus, PanelLeft, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { useNewItem } from '@/hooks/useNewItem'
 import { cn } from '@/lib/utils'
 import { ITEM_TYPE_META } from '@/lib/item-types'
 import { PRIMARY_NAV_ICONS } from '@/lib/nav-icons'
@@ -39,6 +40,7 @@ const SidebarContent = ({
   onOpenIssues,
 }: Props) => {
   const pathname = usePathname()
+  const { openNewItem } = useNewItem()
   const [typesOpen, setTypesOpen] = useState(true)
   const [collectionsOpen, setCollectionsOpen] = useState(true)
 
@@ -85,7 +87,10 @@ const SidebarContent = ({
       </div>
 
       <div className={cn('shrink-0 space-y-2 px-3 pb-3', collapsed && 'px-2')}>
-        <Button className={cn('w-full', collapsed && 'px-0')}>
+        <Button
+          className={cn('w-full', collapsed && 'px-0')}
+          onClick={(event) => openNewItem({ opener: event.currentTarget })}
+        >
           <Plus className="size-4" />
           {/* Hidden, not removed, so the button keeps its name */}
           <span className={collapsed ? 'sr-only' : undefined}>New Item</span>
