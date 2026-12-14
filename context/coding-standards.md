@@ -18,6 +18,7 @@
 - Relative imports (`./`, `../`) are not accepted for internal code in `src/`, tests included.
 - Two exceptions: a component's own CSS module (`./item-card.module.css`) and `globals.css` in the root layout.
 - npm packages are imported as normal.
+- `npm run lint` enforces this in `src/`.
 
 ## Comments
 
@@ -25,7 +26,7 @@
 - A comment is one `//` line of at most 75 characters. No block comments (`/** ... */`), no paragraphs, no narration of what the code does.
 - `{/* ... */}` is fine inside JSX, with the same limit.
 - A finding that needs more room, such as measured Git behaviour, goes in `context/docs/` and the comment points to it: `// Why: context/docs/git-vault-notes.md § Autostash`.
-- Files written before this rule are trimmed in phase 17, which also creates `git-vault-notes.md`. Until then, don't add to them and don't trim them in unrelated work.
+- `npm run lint` enforces the form (`eslint-rules/short-comments.mjs`), everywhere but `src/components/ui/`. Narration, and findings that belong in a doc, are still for the reader to judge.
 
 ## React
 

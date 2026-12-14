@@ -46,3 +46,4 @@ Not Started
 - 17a Findings and Imports: Git and code notes, @/ imports enforced.
 - Fix Git Lock: page loads or a busy Git no longer make a save fail.
 - 17b Vault and Git Comments: one-line comments, enforced by lint.
+- 17c App Comments: one-line comments and the lint rule everywhere.

@@ -19,17 +19,7 @@ type Props = {
   onOpenIssues: () => void
 }
 
-/**
- * The sidebar's two alert affordances, above the Git panel.
- *
- * **Renders nothing at all when the vault is healthy**, which is the ordinary
- * case — no empty row, no zero count, no reserved space. That is what lets it
- * sit permanently in the footer without costing anything.
- *
- * Both are persistent by design (§7.6): a conflicted file and an unreadable one
- * are states the user has to act on, and neither should be announced by
- * something that vanishes.
- */
+// Not a toast: the user has to act on these, so they stay visible
 const VaultAlertRow = ({
   alerts,
   collapsed,
@@ -58,10 +48,7 @@ const VaultAlertRow = ({
               className={cn(rowClass, 'text-destructive')}
             >
               <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-              {/*
-               * The label stays in the DOM when collapsed so the button keeps
-               * an accessible name — the same pattern the New Item button uses.
-               */}
+              {/* Hidden, not removed, so the button keeps its name */}
               <span className={collapsed ? 'sr-only' : 'flex-1 truncate'}>
                 {pluralize(conflicts, 'conflict')}
               </span>

@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -30,3 +30,8 @@ Not Started
   - `npm run check` passes with the same number of tests
   - Because the code is proven the same, a short look in the browser is enough: the dashboard, one type page and one collection at 1280px and 375px, with no console errors. Reading the user's vault is fine; nothing is written
   - A bad comment in a component and one in a page both fail lint. Remove them
+- **Deviations recorded during implementation**:
+  - Findings that 17a missed, now in the docs: how the sidebar chooses its state (`git-vault-notes.md` § Sidebar states), what client components may import and receive (`code-notes.md` § Server and browser), the single answer and the headers for assets (§ Serving assets), and `role="img"` on icons (§ UI libraries)
+  - Also updated, because they still listed what lint now checks: the `code-scanner` agent, the `cleanup` skill, and both READMEs in `.claude/`
+  - The test for JSX comments from 17b had comments on lines next to each other. It now has empty lines between them, so it still tests only block and length
+  - Two old comments were wrong, so they were corrected, not only shortened. Without `'use server'` the boundary test fails at once; it doesn't pass silently. A function in a client prop passes the build and fails when the page is opened, as every page is rendered on request

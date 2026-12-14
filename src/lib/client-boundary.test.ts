@@ -3,26 +3,11 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-/**
- * The server/client boundary, enforced mechanically.
- *
- * `coding-standards.md` forbids filesystem and Git access reaching the
- * browser. The vault is now a filesystem read, so a client component that
- * reaches it is a build failure rather than merely wasteful — these roots all
- * begin with `import 'server-only'`, which is what turns the import into an
- * error. This suite names the offending chain instead of leaving someone to
- * read a bundler stack trace.
- *
- * Next.js already rejects a non-serializable *prop* at build time. What it
- * cannot see is an import chain, which is what these tests walk.
- */
+// Follows imports: context/docs/code-notes.md § Server and browser
 
 const SRC = path.resolve(import.meta.dirname, '..')
 
-/**
- * Modules that touch the filesystem or spawn Git, directly or otherwise. No
- * client file may reach these.
- */
+// These use the filesystem or Git, so no client file may reach them
 const SERVER_ONLY_ROOTS = [
   'src/lib/vault/index.ts',
   'src/lib/vault/reader.ts',
@@ -31,9 +16,6 @@ const SERVER_ONLY_ROOTS = [
   'src/lib/filesystem/walk.ts',
   'src/lib/git/index.ts',
   'src/lib/git/simple-git-service.ts',
-  // Spec 7. `vault-alerts` reads both the vault and Git status; `open-external`
-  // spawns a process against an absolute path. Neither may be reachable from a
-  // client component, and the conflict UI added several new ones.
   'src/lib/vault-alerts.ts',
   'src/lib/vault/open-external.ts',
 ]
@@ -80,11 +62,7 @@ const resolveSpecifier = (spec: string, from: string): string | undefined => {
   return hit ? rel(hit) : undefined
 }
 
-/**
- * Import specifiers that survive to runtime. `import type` and specifier lists
- * where every binding is `type`-prefixed are erased by the compiler, so they
- * cannot drag a module into the bundle and are deliberately ignored.
- */
+// `import type` is skipped, because it is gone after compiling
 const valueImports = (source: string, from: string): string[] => {
   const targets: string[] = []
   const pattern =
@@ -135,21 +113,7 @@ const buildGraph = (): Graph => {
   return { edges, clients, serverActions }
 }
 
-/**
- * The first chain from `start` to `target`, or undefined. Used for the failure
- * message.
- *
- * **Traversal stops at a `'use server'` file.** That directive is a real
- * boundary, not a convention: the client never receives the module, only a
- * `createServerReference("<id>")` stub that calls it over the network, so
- * whatever the action imports stays on the server. Verified in the built
- * bundle — `.next/static/` contains that stub and no occurrence of
- * `DEVVAULT_PATH`, `simpleGit` or `index.lock`.
- *
- * Without this, a client component calling any Server Action would look like a
- * boundary violation, which would leave the only way to satisfy this suite
- * being not to have Server Actions at all.
- */
+// Returns the first chain it finds, for the message of a failed test
 const findChain = (
   graph: Graph,
   start: string,
@@ -165,8 +129,7 @@ const findChain = (
     if (seen.has(node)) continue
     seen.add(node)
 
-    // The chain may *reach* an action file — that import is legitimate — but
-    // nothing beyond it is bundled, so it is a leaf.
+    // The browser gets only a stub of this file, not what it imports
     if (node !== start && graph.serverActions.has(node)) continue
 
     for (const next of graph.edges.get(node) ?? []) {
@@ -192,8 +155,7 @@ describe('client/server boundary', () => {
   })
 
   it('resolves import chains at all', () => {
-    // Proves the walker can see through a multi-hop chain, so a "no path
-    // found" result below means something.
+    // Shows that the search works, so "not found" below means something
     expect(
       findChain(graph, 'src/app/layout.tsx', 'src/lib/vault/reader.ts'),
     ).toEqual([
@@ -213,21 +175,13 @@ describe('client/server boundary', () => {
     expect(offenders).toEqual([])
   })
 
-  /*
-   * The tests above stop traversing at a `'use server'` file, so the whole
-   * suite would go quietly vacuous if that directive were ever dropped from
-   * the actions module — every chain through it would become unreachable for
-   * the opposite reason. These two make the directive itself the thing under
-   * test.
-   */
+  // Stopping there is safe only while the file says `'use server'`
   it('the actions module declares the boundary the walker relies on', () => {
     expect(graph.serverActions).toContain('src/actions/vault.ts')
   })
 
   it('a client component reaches the vault only through a Server Action', () => {
-    // `CommitButton` calls `commitChanges`, which reaches `simple-git-service`.
-    // The chain is legitimate exactly because it passes through the boundary,
-    // and this pins the shape rather than trusting the absence of a failure.
+    // This chain is fine only because it goes through a `'use server'` file
     expect(
       findChain(
         graph,

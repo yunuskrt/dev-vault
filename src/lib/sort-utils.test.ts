@@ -15,14 +15,7 @@ describe('byUpdatedAtDesc', () => {
     expect(sorted.map((r) => r.id)).toEqual(['b', 'c', 'a'])
   })
 
-  /*
-   * The reason the tie-break exists. A collection's `updatedAt` is derived from
-   * its newest member, so two collections sharing an item share its date
-   * whenever it is newest in both — live in the current vault, where
-   * `context-files` and `devops-commands` both derive from
-   * `docker-networking-notes`. Without a tie-break the winner is whichever the
-   * vault read first, so renaming a file would reorder the sidebar.
-   */
+  // Or renaming a file could change the order of the sidebar
   it('breaks ties by id rather than leaving them to input order', () => {
     const tie = '2026-07-16T10:15:00Z'
 

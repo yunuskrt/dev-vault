@@ -3,12 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { toDashboardCollection, toDashboardItem } from '@/lib/dashboard-mappers'
 import type { Collection, Item } from '@/types/vault'
 
-/*
- * These mappers take every lookup they need as an argument, which is what let
- * them stay synchronous when the vault moved to disk. That is also what makes
- * them testable without a vault at all — no temp directory, no environment.
- */
-
 const NOW = Date.parse('2026-08-07T12:00:00Z')
 
 const base = {
@@ -47,11 +41,7 @@ describe('toDashboardItem', () => {
     )
   })
 
-  /*
-   * A dangling id is reachable in a Git-native vault: deleting a collection
-   * file leaves every member item still naming it. Dropping the name is what
-   * keeps the card rendering instead of showing "undefined".
-   */
+  // Deleting a collection by hand leaves its id in the items
   it('drops ids with no collection rather than emitting a hole', () => {
     const item: Item = {
       ...base,
@@ -81,11 +71,7 @@ describe('toDashboardItem', () => {
     )
   })
 
-  /*
-   * `copyText` is what the card's copy button writes. Each type stores its
-   * payload in a different field, so a regression here is silent — the button
-   * copies the wrong thing rather than failing.
-   */
+  // A mistake here is silent: the button copies the wrong text
   describe('copyText', () => {
     const item = (over: Partial<Item> & Pick<Item, 'type'>): Item =>
       ({ ...base, id: 'x', title: 'Title', ...over }) as Item
@@ -134,8 +120,7 @@ describe('toDashboardItem', () => {
     })
 
     it('never falls back to the title', () => {
-      // The title fallback was removed deliberately: it was unreachable for six
-      // of seven types and only ever masked a missing payload.
+      // Falling back to the title would hide the missing content
       const value = item({ type: 'note', content: '' })
       expect(toDashboardItem(value, NOW, collectionsById).copyText).toBe('')
     })
@@ -172,10 +157,7 @@ describe('toDashboardCollection', () => {
     expect(result.dominantTypes).toEqual(['snippet'])
   })
 
-  /*
-   * The empty case is the one that renders the muted dot and no footer icons —
-   * `Resources & Links` in the seeded vault.
-   */
+  // This is the case with the muted dot and no icons
   it('reports no dominant type for a collection with no members', () => {
     const result = toDashboardCollection(collection, NOW, [])
 

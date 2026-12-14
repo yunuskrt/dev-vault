@@ -30,12 +30,7 @@ export const metadata: Metadata = {
   description: 'Your developer knowledge, versioned.',
 }
 
-/*
- * The vault is read from disk on every render, so nothing here can be
- * prerendered at build time — a build-time snapshot is exactly what this spec
- * exists to stop. Declared on the root layout, so it also covers any route
- * added later.
- */
+// The vault can change at any time, so never render at build time
 export const dynamic = 'force-dynamic'
 
 export default async function RootLayout({
@@ -43,8 +38,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  // Derived on the server: the sidebar is a client component and must never
-  // reach into the vault itself.
+  // The sidebar is a client component and can't read the vault
   let nav: SidebarNav
   let git: GitPanelState
   let alerts: VaultAlerts
@@ -55,17 +49,11 @@ export default async function RootLayout({
       types: await getTypeNav(),
       collections: await getCollectionNav(),
     }
-    // `loadGitStatus` swallows every Git failure into a state the panel can
-    // render, so a vault without a repository — or without Git at all — still
-    // shows every item. Only a missing vault reaches the catch below.
+    // Never throws for a Git error, so the items show without Git too
     git = toGitPanelState(await loadGitStatus())
-    // Conflicted files and files that would not parse. Both read from the
-    // already-cached vault and Git status, so this adds no second disk read.
     alerts = await loadVaultAlerts()
   } catch (error) {
-    // The layout is the first thing to touch the vault, so it is where a
-    // missing one surfaces. Returning the setup screen here means `children`
-    // never render and no page gets a second chance to throw the same error.
+    // Returned here, so no page below tries to read the missing vault
     if (error instanceof VaultError) {
       return (
         <html

@@ -13,18 +13,14 @@ type Props = {
 }
 
 const CollectionCard = ({ collection }: Props) => {
-  /** The dot takes the colour of the first dominant type, so it matches the leftmost footer icon. */
+  // The same colour as the first icon in the footer
   const dotColor = colorForType(collection.dominantTypes[0])
 
   return (
     <Card className="relative h-full gap-0 p-4 transition-shadow hover:ring-ring/40">
       <div className="flex items-center gap-2">
         <ColorDot color={dotColor} size="md" />
-        {/*
-         * The title is the only anchor; its ::after covers the whole card so
-         * the card is clickable without nesting the menu's button inside an
-         * <a>. The menu sits above that overlay to stay clickable itself.
-         */}
+        {/* The link covers the card through ::after. The menu sits above it */}
         <h3 className="min-w-0 flex-1 truncate text-sm font-medium">
           <Link
             href={`/collections/${collection.id}`}
@@ -42,7 +38,7 @@ const CollectionCard = ({ collection }: Props) => {
         {pluralize(collection.count, 'item')}
       </p>
 
-      {/* Fixed height so cards stay the same size whether or not the collection has a description. */}
+      {/* A fixed height, so cards match with or without a description */}
       <p className="mt-2 line-clamp-2 h-10 text-xs leading-5 text-muted-foreground">
         {collection.description}
       </p>

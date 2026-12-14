@@ -40,16 +40,16 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: [
-      'src/actions/**/*.ts',
-      'src/lib/{filesystem,git,markdown,vault}/**/*.ts',
-    ],
+    files: ['**/*.{ts,tsx,mts,mjs}'],
     plugins: { devvault },
     rules: { 'devvault/short-comments': 'error' },
   },
   {
     files: ['src/components/ui/**'],
-    rules: { 'react/no-multi-comp': 'off' },
+    rules: {
+      'devvault/short-comments': 'off',
+      'react/no-multi-comp': 'off',
+    },
   },
   prettier,
   globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts']),

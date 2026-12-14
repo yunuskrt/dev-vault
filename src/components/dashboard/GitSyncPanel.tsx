@@ -14,14 +14,9 @@ import { cn } from '@/lib/utils'
 import type { GitPanelState, GitPanelTone } from '@/types/dashboard'
 
 type Props = {
-  /**
-   * Derived on the server from a real `git status`. This component renders it
-   * and derives nothing — the panel must not reach for Git itself, and the
-   * server owns the clock behind `detail`'s relative time.
-   */
+  // From the server. Nothing here may read Git
   git: GitPanelState
   collapsed: boolean
-  /** Opens the conflict dialog, which lives in `DashboardShell`. */
   onOpenConflicts: () => void
 }
 
@@ -35,29 +30,13 @@ const TONE_CLASS: Record<GitPanelTone, string> = {
 const GitSyncPanel = ({ git, collapsed, onOpenConflicts }: Props) => {
   const StateIcon = GIT_PANEL_ICONS[git.icon]
 
-  /*
-   * The commit control. In most other states there is either nothing to commit
-   * or something that has to be dealt with first — a missing repository, an
-   * unset identity — so the summary stays the plain text it was.
-   */
+  // In other states there is nothing to commit, or something comes first
   const canCommit = git.icon === 'uncommitted'
 
-  /*
-   * The two states that now have somewhere to go. Until this spec they were
-   * dead text describing a situation the user could only escape from a
-   * terminal; the summary is the affordance, so the count the panel already
-   * showed is the thing you click.
-   */
   const canResolve = git.icon === 'conflict' || git.icon === 'paused'
 
   if (collapsed) {
-    /*
-     * One control fits the rail, so the more urgent of the two wins: pending
-     * edits are lost work until they are committed, whereas an unsynced commit
-     * is already safe on this machine. Either way the button keeps rendering
-     * the state icon, which collapsed is the only thing distinguishing synced
-     * from conflicted.
-     */
+    // The collapsed sidebar has room for one control, so the urgent one wins
     const collapsedTooltip = canResolve
       ? `Resolve conflicts. ${git.description}`
       : canCommit
@@ -71,11 +50,7 @@ const GitSyncPanel = ({ git, collapsed, onOpenConflicts }: Props) => {
         <Tooltip>
           <TooltipTrigger asChild>
             {canResolve ? (
-              /*
-               * Ahead of Commit and Sync: a conflicted vault can do neither
-               * until it is resolved, so the rail's one control has to be the
-               * one that leads somewhere.
-               */
+              // First, because a conflict blocks both Commit and Sync
               <button
                 type="button"
                 onClick={onOpenConflicts}
@@ -131,7 +106,6 @@ const GitSyncPanel = ({ git, collapsed, onOpenConflicts }: Props) => {
         <Tooltip>
           <TooltipTrigger asChild>
             {canResolve ? (
-              /* The conflict count is the way into the conflict dialog. */
               <button
                 type="button"
                 onClick={onOpenConflicts}
@@ -146,7 +120,6 @@ const GitSyncPanel = ({ git, collapsed, onOpenConflicts }: Props) => {
                 <span className="sr-only">. Resolve. {git.description}</span>
               </button>
             ) : canCommit ? (
-              /* The dirty count is the commit control (§7.2). */
               <CommitButton
                 label={git.summary}
                 description={git.description}
@@ -154,11 +127,7 @@ const GitSyncPanel = ({ git, collapsed, onOpenConflicts }: Props) => {
                 toneClass={TONE_CLASS[git.tone]}
               />
             ) : (
-              /*
-               * The full §7.6 sentence does not fit a 256px footer, so the
-               * summary carries the state and the tooltip carries the fix. The
-               * `sr-only` copy means the sentence is not hover-only.
-               */
+              // The full sentence doesn't fit, so it is in the tooltip
               <span
                 className={cn(
                   'flex shrink-0 items-center gap-1',

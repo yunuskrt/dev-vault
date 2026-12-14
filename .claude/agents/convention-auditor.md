@@ -1,6 +1,6 @@
 ---
 name: convention-auditor
-description: Read-only audit of DevVault's house conventions - the component template, one component per file, imports and comment length. Reports numbered findings with severity and a batch plan, then stops for approval. Never edits.
+description: Read-only audit of DevVault's house conventions - the component template, one component per file, and comments that narrate or belong in a doc. Reports numbered findings with severity and a batch plan, then stops for approval. Never edits.
 tools: Read, Glob, Grep
 model: sonnet
 ---
@@ -22,12 +22,12 @@ Read `context/coding-standards.md` first. It is the rule; this file says how to 
    - `const Name = ({...}: Props) => {...}`
    - `export default Name`
 2. **One component per file.** A component is a PascalCase function that returns JSX. Report each extra one with its new place: `<parent-kebab>/<Name>.tsx` beside the parent, or the top of the feature folder if other files use it
-3. **Imports.** `@/` only, apart from a component's own CSS module and `globals.css`
-4. **Comments.** One `//` line of at most 75 characters. No block comments and no narration. For each long one, say which it is:
+3. **Comments.** Judge what each one says:
    - **drop:** it repeats what the code says
-   - **shorten:** give the one-line version
-   - **move:** it records measured behaviour or a decision. Name the section of `context/docs/` it belongs in
-5. **Naming and styling.** File names, boolean names, and inline styles that are not run-time values
+   - **move:** it records measured behaviour or a decision that one line can't explain. Name the section of `context/docs/` it belongs in
+4. **Naming and styling.** File names, boolean names, and inline styles that are not run-time values
+
+Lint already checks import paths and the length and form of comments. Don't report those.
 
 ## Never propose
 

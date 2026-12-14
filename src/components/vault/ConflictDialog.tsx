@@ -19,24 +19,12 @@ import { pluralize } from '@/lib/format'
 import type { VaultAlerts } from '@/types/dashboard'
 
 type Props = {
-  /** Derived on the server; this component renders it and derives nothing. */
   alerts: VaultAlerts
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-/**
- * Resolving a merge conflict without leaving DevVault (§7.4).
- *
- * Until this shipped, a conflicted vault was a state the app could describe but
- * not exit — `coding-standards.md` requires conflicts to be handled explicitly,
- * and the only way out was a terminal.
- *
- * The list re-renders from the server after every action: each Server Action
- * revalidates layout-scoped, so `alerts` arrives with one fewer conflict rather
- * than this component tracking its own copy. That is what keeps the footer's
- * enabled state honest — it reflects the repository, not a click count.
- */
+// Shows the server's list after each action, and keeps no copy of its own
 const ConflictDialog = ({ alerts, open, onOpenChange }: Props) => {
   const [isPending, startTransition] = useTransition()
   const { conflicts, operation } = alerts
@@ -55,9 +43,7 @@ const ConflictDialog = ({ alerts, open, onOpenChange }: Props) => {
       toast.success(
         result.data.kind === 'continued'
           ? 'Merge completed'
-          : // A failed autostash restore leaves nothing to continue; the
-            // resolved files are staged and the Commit button takes it from
-            // here. Saying "merge completed" there would be a small lie.
+          : // After a failed autostash restore there is no merge to complete
             'Conflicts resolved — your changes are staged and ready to commit',
       )
       onOpenChange(false)
@@ -84,12 +70,7 @@ const ConflictDialog = ({ alerts, open, onOpenChange }: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/*
-       * Wide and tall rather than the base `sm:max-w-sm`, because every row
-       * carries a path plus three controls. Both overrides have to beat the
-       * component's own classes through `tailwind-merge`, which fails silently
-       * when it does not — verified in the rendered class list.
-       */}
+      {/* Must replace the base width: code-notes.md § UI libraries */}
       <DialogContent className="flex max-h-[85dvh] w-[calc(100%-2rem)] flex-col gap-4 sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -119,12 +100,7 @@ const ConflictDialog = ({ alerts, open, onOpenChange }: Props) => {
         )}
 
         <DialogFooter className="sm:justify-between">
-          {/*
-           * Abort renders only when there is genuinely an operation to abort.
-           * After a failed autostash restore there is none, and the only thing
-           * an "abort" could throw away would be the user's own uncommitted
-           * edits — the exact silent overwrite this spec exists to prevent.
-           */}
+          {/* With nothing in progress, an abort would delete the user's own edits */}
           {operation ? (
             <Button
               variant="destructive"

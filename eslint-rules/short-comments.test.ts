@@ -63,15 +63,34 @@ describe('devvault/short-comments', () => {
         'const a = (',
         '  <p>',
         '    {/* Short */}',
+        '',
         '    {/* Two',
         '        lines */}',
+        '',
         `    {/* ${'x'.repeat(75)} */}`,
+        '',
         "    <b title={/* Not a child */ 'x'} />",
         '  </p>',
         ')',
         'const b = {/* An object */}',
       ),
-    ).toEqual(['4 block', '6 long', '7 block', '10 block'])
+    ).toEqual(['5 block', '8 long', '10 block', '13 block'])
+  })
+
+  it('reports a second JSX comment straight after another', () => {
+    expect(
+      report(
+        'const a = (',
+        '  <p>',
+        '    {/* One */}',
+        '    {/* Two */}',
+        '    <b />',
+        '    {/* Three */}',
+        '    <b /> {/* Four */}',
+        '  </p>',
+        ')',
+      ),
+    ).toEqual(['4 stacked'])
   })
 
   it('skips instructions for other tools', () => {

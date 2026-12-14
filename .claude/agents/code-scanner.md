@@ -37,7 +37,7 @@ Scan the codebase and report any issues you find. If no folder is specified, sca
 
 - Unused variables or imports
 - Console.log statements left in code
-- Comments longer than one line or 75 characters, and block comments
+- Comments that repeat what the code says
 - Missing error handling, and Git conflicts or sync failures that are ignored
 - Inconsistent naming conventions
 - TypeScript `any` types

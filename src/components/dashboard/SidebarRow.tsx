@@ -18,7 +18,6 @@ type Props = {
   active?: boolean
   icon?: React.ReactNode
   iconColor?: string
-  /** Render a colour dot instead of an icon, for collection rows. */
   dot?: boolean
   dotColor?: string
   onNavigate?: () => void

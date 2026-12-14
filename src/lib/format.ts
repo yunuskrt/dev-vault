@@ -1,7 +1,4 @@
-/**
- * Count followed by its noun, e.g. "1 item" or "6 collections". Pass `plural`
- * only for a noun that does not simply take an "s".
- */
+// Pass `plural` only when adding an "s" is wrong
 export const pluralize = (
   count: number,
   singular: string,
@@ -14,13 +11,7 @@ const DAY = 24 * HOUR
 const MONTH = 30 * DAY
 const YEAR = 365 * DAY
 
-/**
- * Compact relative timestamp, e.g. "2d ago" or "3mo ago".
- *
- * Call this on the server and pass the result down as a string. Computing it
- * inside a client component would read a different clock at hydration than at
- * build time and trip a hydration mismatch on statically prerendered routes.
- */
+// Server only: the browser's clock differs and would break hydration
 export const formatRelativeTime = (
   isoDate: string,
   now: number = Date.now(),

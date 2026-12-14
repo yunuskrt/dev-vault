@@ -18,10 +18,7 @@ import SortSelect from '@/components/dashboard/SortSelect'
 type Props = {
   items: DashboardItem[]
   emptyMessage: string
-  /**
-   * Full text of the create button, e.g. "New Snippet". Omitted on views that
-   * list a subset of the vault rather than a place items are created.
-   */
+  // Left out on pages where items aren't created
   createLabel?: string
 }
 

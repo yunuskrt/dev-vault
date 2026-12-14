@@ -6,17 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { GET } from '@/app/api/assets/[...path]/route'
 
-/*
- * The asset endpoint, exercised as an endpoint.
- *
- * `assets.test.ts` covers `resolveAssetPath`, which is where the path checks
- * live — but the handler owns two things that module cannot: the response
- * headers a browser acts on, and the promise that every failure is
- * indistinguishable. The second is the one worth pinning, because the natural
- * implementation (pass the `VaultError` message through) quietly breaks it:
- * `PATH_ESCAPE` names the boundary it hit and echoes the requested path, which
- * turns a 404 into a probe for what the vault contains.
- */
+// Checks the headers, and that every failure gives the same answer
 
 const temporaryDirs: string[] = []
 
@@ -35,7 +25,6 @@ const makeVault = async (): Promise<string> => {
   return root
 }
 
-/** The handler takes its route params as a promise, as Next 16 hands them over. */
 const get = (segments: string[]): Promise<Response> =>
   GET(new Request('http://localhost/api/assets'), {
     params: Promise.resolve({ path: segments }),
@@ -54,8 +43,7 @@ afterEach(async () => {
 
 describe('GET /api/assets/[...path]', () => {
   it('serves a vault binary with the headers a browser needs', async () => {
-    // Vault assets live outside `public/`, so this endpoint is the only way an
-    // `<img src>` can reach one (§6.2).
+    // Vault files aren't in `public/`, so images load only through this
     await makeVault()
 
     const response = await get(['images', 'diagram.png'])
@@ -67,10 +55,7 @@ describe('GET /api/assets/[...path]', () => {
   })
 
   it('sends headers that stop an uploaded file executing', async () => {
-    /*
-     * An uploaded SVG or HTML file is script the user did not write, served
-     * from the app's own origin. Without these it would run against it.
-     */
+    // An uploaded SVG or HTML file could run scripts without these
     await makeVault()
 
     const response = await get(['images', 'diagram.png'])
@@ -96,11 +81,7 @@ describe('GET /api/assets/[...path]', () => {
   })
 
   it('answers every failure identically, so it cannot be used to probe', async () => {
-    /*
-     * The property that has to hold across *causes*: traversal, a file outside
-     * the asset directories, a directory, and a plain miss all look the same.
-     * Anything that distinguishes them tells an attacker what exists.
-     */
+    // A difference between these would tell an attacker what exists
     await makeVault()
 
     const cases: string[][] = [
@@ -130,8 +111,7 @@ describe('GET /api/assets/[...path]', () => {
   })
 
   it('does not serve a file a symlink points at outside the vault', async () => {
-    // The check no textual comparison can make: `images/escape.txt` is a
-    // perfectly in-vault path until the file is opened.
+    // The path looks fine until the link is followed
     const root = await makeVault()
     const outside = await fs.mkdtemp(
       path.join(os.tmpdir(), 'devvault-outside-'),

@@ -31,11 +31,7 @@ const ItemCard = ({ item, view }: Props) => {
 
   const markers = (
     <>
-      {/*
-       * role="img" is load-bearing: lucide only drops its default aria-hidden
-       * when a label is present, and a bare aria-label on an svg is not
-       * reliably exposed. Without it the marker is silent. Matches CollectionCard.
-       */}
+      {/* Without role="img" a screen reader may skip the label of an svg */}
       {item.pinned && (
         <Pin
           role="img"
@@ -53,11 +49,7 @@ const ItemCard = ({ item, view }: Props) => {
     </>
   )
 
-  /**
-   * Tags are clipped rather than wrapped so every card keeps the same height.
-   * The mask fades the cut edge instead of slicing a badge in half; it covers
-   * empty space and so is invisible when the tags already fit.
-   */
+  // Cut off, not wrapped, so every card has the same height
   const tags = (
     <div className="flex min-w-0 items-center gap-2 overflow-hidden [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)]">
       {item.tags.map((tag) => (
@@ -71,11 +63,7 @@ const ItemCard = ({ item, view }: Props) => {
   const copyButton = <CopyButton text={item.copyText} label={item.title} />
 
   if (isList) {
-    /**
-     * Every column is fixed-width so titles, markers, tags, dates and copy
-     * buttons line up from row to row. The description sits under the title
-     * on a reserved line, keeping rows equal height when it is missing.
-     */
+    // Fixed widths, so the columns line up from row to row
     return (
       <Card className="relative flex-row items-center gap-3 py-3 pr-4 pl-5 transition-shadow hover:ring-ring/40">
         {accent}
@@ -114,7 +102,7 @@ const ItemCard = ({ item, view }: Props) => {
         </div>
       </div>
 
-      {/* Fixed height so cards stay the same size whether or not the item has a description. */}
+      {/* A fixed height, so cards match with or without a description */}
       <p className="line-clamp-2 h-10 text-xs leading-5 text-muted-foreground">
         {item.description}
       </p>

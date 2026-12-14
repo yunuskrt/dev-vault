@@ -24,6 +24,13 @@ The test follows the imports of every `'use client'` file and fails if one reach
 - **Type imports don't count.** They are gone after compiling
 - **`server-only` is replaced in tests.** The package throws when imported, unless the bundler sets the `react-server` condition. Vitest runs in plain Node, so every vault module would throw. The config points to the package's own `empty.js`, which is what Next.js loads on the server
 
+**What this means for the app:**
+
+- A module that client components use imports nothing from the vault: the sort modules, `item-types.ts`, `nav-icons.ts`, `ui-classes.ts`
+- The server reads the vault and passes plain data down as props. An icon is a function and can't be passed, so the server sends its key and `nav-icons.ts` looks it up
+- Labels such as "2d ago" are made on the server. The browser's clock differs, and React reports text that doesn't match
+- The server sorts a list the way the browser's sort menu starts. Otherwise the list jumps when the page loads
+
 ## Slugs
 
 Code: `uniqueSlug` in `src/lib/vault/writer.ts`, `createItem` in `src/lib/vault/mutations.ts`. Tests: `writer.test.ts`, `mutations.test.ts`.
@@ -59,7 +66,12 @@ Three checks, because each one alone leaves a gap:
 
 An unknown file type is sent as `application/octet-stream`, so the browser downloads it instead of showing it.
 
+**Every failure gets the same 404 with the same text.** A `VaultError` would name the reason, and the answers would then tell "outside the vault" apart from "no such file", which shows what exists. Code: `src/app/api/assets/[...path]/route.ts`.
+
+**An SVG or HTML file can hold scripts.** They would run as part of DevVault, so the response turns them off with `Content-Security-Policy` and `X-Content-Type-Options`.
+
 ## UI libraries
 
+- **An icon with a label needs `role="img"`.** lucide hides an icon from screen readers unless it has a label, and a label on an `<svg>` alone isn't read reliably. Code: `TypeIcon.tsx`, `ItemCard.tsx`
 - **Radix `SelectValue` is empty in server HTML.** It learns the label only when the list opens, so the button is blank until the page loads its JavaScript. Passing the label as a child fixes it. Code: `SortSelect.tsx`. Checked again with `radix-ui` 1.8.4 on 2026-12-14
 - **`tailwind-merge` replaces a class only under the same prefix.** `max-w-3xl` doesn't replace the base `sm:max-w-sm`: both stay, the base one wins on a wide screen, and nothing warns. Write `sm:max-w-3xl`. Code: `ConflictDialog.tsx`. Checked again with 3.7.3 on 2026-12-14

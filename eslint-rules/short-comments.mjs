@@ -10,10 +10,13 @@ const isJsxComment = (comment, sourceCode) => {
   return node?.type === 'JSXEmptyExpression'
 }
 
-const isAlone = (comment, sourceCode) =>
-  !sourceCode.lines[comment.loc.start.line - 1]
+const isAlone = (comment, sourceCode, isJsx) => {
+  const before = sourceCode.lines[comment.loc.start.line - 1]
     .slice(0, comment.loc.start.column)
     .trim()
+
+  return before === (isJsx ? '{' : '')
+}
 
 const shortComments = {
   meta: {
@@ -40,11 +43,10 @@ const shortComments = {
 
         const { start, end } = comment.loc
         const length = sourceCode.getText(comment).length
+        const isJsx =
+          comment.type === 'Block' && isJsxComment(comment, sourceCode)
 
-        if (
-          comment.type === 'Block' &&
-          (start.line !== end.line || !isJsxComment(comment, sourceCode))
-        ) {
+        if (comment.type === 'Block' && (start.line !== end.line || !isJsx)) {
           context.report({ loc: comment.loc, messageId: 'block' })
         } else if (length > MAX_LENGTH) {
           context.report({
@@ -54,11 +56,14 @@ const shortComments = {
           })
         }
 
-        const isLine = comment.type === 'Line' && isAlone(comment, sourceCode)
-        if (isLine && previous?.loc.end.line === start.line - 1) {
+        const isStackable =
+          (comment.type === 'Line' || isJsx) &&
+          isAlone(comment, sourceCode, isJsx)
+
+        if (isStackable && previous?.loc.end.line === start.line - 1) {
           context.report({ loc: comment.loc, messageId: 'stacked' })
         }
-        previous = isLine ? comment : null
+        previous = isStackable ? comment : null
       }
     },
   }),

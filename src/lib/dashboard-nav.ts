@@ -1,12 +1,4 @@
-/**
- * Derives the sidebar's three nav lists from the vault.
- *
- * These are functions rather than module-scope constants because the sidebar
- * is a client component: the data has to be produced on the server and handed
- * down as props, never imported across the boundary. They are async because
- * the vault is read from disk — `loadVault` dedupes within a request, so the
- * layout and the page share one read.
- */
+// Built on the server, because the sidebar is a client component
 
 import {
   ITEM_TYPE_IDS,
@@ -20,7 +12,6 @@ import type {
   TypeNavEntry,
 } from '@/types/dashboard'
 
-/** How many collections the sidebar lists before "View all collections". */
 export const SIDEBAR_COLLECTION_LIMIT = 3
 
 export const getPrimaryNav = async (): Promise<PrimaryNavEntry[]> => {
@@ -72,11 +63,7 @@ export const getTypeNav = async (): Promise<TypeNavEntry[]> => {
   }))
 }
 
-/**
- * Self-contained rather than taking the nav array, so `/items/[type]` stays a
- * single call for its 404 check and its header. The second `getTypeNav()` this
- * costs the page is free: both resolve against the same cached vault read.
- */
+// Costs no second read: the vault is cached for the request
 export const getTypeNavEntry = async (
   id: string,
 ): Promise<TypeNavEntry | undefined> =>

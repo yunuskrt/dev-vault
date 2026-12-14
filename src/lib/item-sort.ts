@@ -1,14 +1,9 @@
-/**
- * Item ordering, kept free of any vault import so client components can pull it
- * in. `lib/vault/` is `server-only`, so reaching it from here would turn every
- * client component that sorts into a build error.
- */
+// No vault imports: client components use this file
 
 import { byTextAsc, byUpdatedAtDesc } from '@/lib/sort-utils'
 
-/** The minimum an item needs to be sortable; `DashboardItem` satisfies it. */
 type SortableItem = {
-  /** Only ever read as `byUpdatedAtDesc`'s tie-break, never sorted on alone. */
+  // Only to settle equal dates
   id: string
   title: string
   updatedAt: string
@@ -31,10 +26,7 @@ export const DEFAULT_ITEM_SORT: ItemSortId = 'recent'
 const byTitleAsc = (a: SortableItem, b: SortableItem) =>
   byTextAsc(a.title, b.title)
 
-/**
- * "Pinned first" and "Favorites first" are orderings, not filters: flagged
- * items float to the top and everything else follows, newest first.
- */
+// Moves flagged items to the top, and filters nothing out
 const byFlag =
   (flag: 'pinned' | 'favorite') => (a: SortableItem, b: SortableItem) =>
     Number(b[flag]) - Number(a[flag]) || byUpdatedAtDesc(a, b)

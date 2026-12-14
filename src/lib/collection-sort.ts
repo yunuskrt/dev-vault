@@ -1,15 +1,9 @@
-/**
- * Collection ordering. Sibling of `item-sort.ts` and kept free of any vault
- * import for the same reason: client components pull it in.
- *
- * Note `count` — a collection's item count is derived by filtering `items`,
- * not stored on `Collection`, so the sortable shape is `DashboardCollection`.
- */
+// No vault imports: client components use this file
 
 import { byTextAsc, byUpdatedAtDesc } from '@/lib/sort-utils'
 
 type SortableCollection = {
-  /** Only ever read as `byUpdatedAtDesc`'s tie-break, never sorted on alone. */
+  // Only to settle equal dates
   id: string
   name: string
   updatedAt: string
@@ -31,7 +25,7 @@ export const DEFAULT_COLLECTION_SORT: CollectionSortId = 'recent'
 const byNameAsc = (a: SortableCollection, b: SortableCollection) =>
   byTextAsc(a.name, b.name)
 
-/** Equal counts fall back to recency, so the order stays meaningful. */
+// Equal counts are ordered by date
 const byCountDesc = (a: SortableCollection, b: SortableCollection) =>
   b.count - a.count || byUpdatedAtDesc(a, b)
 

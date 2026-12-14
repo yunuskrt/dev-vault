@@ -135,6 +135,24 @@ The number of commits to push is normally "ours minus `origin/<branch>`". On the
 - **What DevVault does:** it then counts the commits that are in none of the remote's branches (`--not --remotes=origin`). Counting the whole branch once reported "Pushed 12 commits" for one new note. For an empty remote the whole history is the right answer
 - **Test:** `sync.test.ts`, "counts only what the remote lacks when pushing a new branch"
 
+## Sidebar states
+
+Code: `src/lib/git-panel.ts`, `src/lib/vault-alerts.ts`. Tests: `git-panel.test.ts`, `vault-alerts.test.ts`.
+
+Several states can be true at once: a branch can have uncommitted changes and be ahead and behind. The panel shows the first one that applies:
+
+1. **Paused,** before conflicts: until the rebase or merge ends, nothing can be committed. Abort is the way out
+2. **Conflicts**
+3. **Uncommitted changes**
+4. Ahead and behind, ahead, behind, no upstream, or up to date
+
+Four details are easy to get wrong:
+
+- **The count must be what Commit commits.** `git status` also lists files that DevVault doesn't manage, such as `.DS_Store`. Counting them once showed "1 uncommitted", and Commit then said there was nothing to commit. Both use `isVaultManagedPath` now. For the same reason the panel doesn't ask whether Git is clean
+- **During a rebase the branch is called `HEAD`,** because no branch is checked out. The panel never shows that name
+- **"No remote" and "never pushed" look the same in `git status`:** neither has an upstream. The first needs `git remote add`, the second only a click on Sync. `hasRemote` tells them apart
+- **A rebase stays paused after its last conflict is resolved.** The operation has to be reported even when no file is in conflict, or the Abort button disappears
+
 ## Reading errors
 
 `simple-git` passes on Git's text and no error code, so `errors.ts` matches the text. Anything it doesn't know gets a general message, never Git's own text.

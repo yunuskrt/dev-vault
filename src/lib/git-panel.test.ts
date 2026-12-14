@@ -4,12 +4,7 @@ import { toGitPanelState } from '@/lib/git-panel'
 import { GIT_PANEL_ICONS } from '@/lib/nav-icons'
 import type { GitOperation, GitStatus, GitStatusResult } from '@/lib/git/types'
 
-/*
- * `toGitPanelState` is the §7.1 table. It takes a `GitStatusResult` and returns
- * finished strings, so it needs no repository, no subprocess and no clock —
- * which is exactly why the table lives in a pure function rather than in the
- * component.
- */
+// A fixed time, so labels like "4m ago" never change
 
 const NOW = Date.parse('2026-08-07T12:00:00Z')
 
@@ -38,14 +33,7 @@ const ok = (
   lastCommit: lastCommit
     ? { hash: 'abc', message: 'm', author: 'a', date: lastCommit.date }
     : null,
-  /*
-   * A tracked branch implies a remote; the interesting case is a remote with
-   * *no* upstream, which the tests below pass explicitly.
-   *
-   * `in` rather than `??` on `overrides.tracking`: the whole point of most of
-   * these cases is `tracking: null`, and `??` would read that as "not
-   * overridden" and fall back to the tracked default.
-   */
+  // `in`, not `??`: these tests pass null on purpose
   hasRemote:
     extras.hasRemote ??
     ('tracking' in overrides ? overrides.tracking : clean.tracking) !== null,
@@ -75,13 +63,7 @@ describe('toGitPanelState — repository states', () => {
   })
 
   it('distinguishes "no remote" from "never pushed" (§5.5)', () => {
-    /*
-     * `git status` reports these identically — no upstream either way — but one
-     * needs `git remote add` and the other needs a click. Telling a user with a
-     * perfectly good `origin` that their branch "has no remote" sends them to
-     * fix something that is not broken. Caught in the browser on a fresh
-     * branch, where the panel said exactly that.
-     */
+    // One needs a remote, the other only a click on Sync
     const noRemote = toGitPanelState(ok({ tracking: null }), NOW)
     const neverPushed = toGitPanelState(
       ok({ branch: 'scratch', tracking: null }, null, { hasRemote: true }),
@@ -100,12 +82,7 @@ describe('toGitPanelState — repository states', () => {
     expect(toGitPanelState(ok({}), NOW).canSync).toBe(true)
     expect(toGitPanelState(ok({ tracking: null }), NOW).canSync).toBe(false)
 
-    /*
-     * The case a `tracking !== null` test would get wrong. A vault with a
-     * remote whose branch has never been pushed has no upstream — and that is
-     * exactly the state `push -u` exists to fix (§5.5), so hiding Sync here
-     * would leave the user no way to perform the first push at all.
-     */
+    // Without Sync here, the first push would be impossible
     expect(
       toGitPanelState(ok({ tracking: null }, null, { hasRemote: true }), NOW)
         .canSync,
@@ -113,8 +90,7 @@ describe('toGitPanelState — repository states', () => {
   })
 
   it('withholds sync while an operation is suspended', () => {
-    // Sync refuses outright mid-rebase (`OPERATION_IN_PROGRESS`), so offering
-    // the control and then rejecting the click would be worse than hiding it.
+    // DevVault refuses a sync now, so the button must not be there
     const state = toGitPanelState(ok({}, null, { operation: 'rebase' }), NOW)
 
     expect(state.canSync).toBe(false)
@@ -157,8 +133,7 @@ describe('toGitPanelState — repository states', () => {
   })
 
   it('falls back to a readable branch label on a detached HEAD', () => {
-    // simple-git reports `current: null` when HEAD is detached, which maps to
-    // an empty string. Rendering "Branch  is up to date" would be a bug.
+    // Without this the text would be "Branch  is up to date"
     const state = toGitPanelState(ok({ branch: '' }), NOW)
 
     expect(state.branch).toBe('detached HEAD')
@@ -166,21 +141,10 @@ describe('toGitPanelState — repository states', () => {
 })
 
 describe('toGitPanelState — precedence', () => {
-  /*
-   * The §7.1 conditions overlap: a branch can be dirty *and* ahead *and*
-   * behind at the same time, and a conflicted repository is always dirty too.
-   * The table is therefore an ordered list, and these tests pin the order —
-   * without them, a reordering of the `if` chain would silently change what
-   * the panel reports on a real repository mid-merge.
-   */
+  // Several can be true at once, so these tests fix the order
 
   it('puts a suspended operation above everything else, including conflicts', () => {
-    /*
-     * A conflicted file inside a rebase needs different advice than a
-     * conflicted file on its own: committing is not available until the rebase
-     * ends, and `git rebase --abort` undoes the whole sync. Reporting the plain
-     * conflict state here would send the user to a control that cannot help.
-     */
+    // Committing is impossible until the rebase ends
     const state = toGitPanelState(
       ok(
         {
@@ -229,16 +193,13 @@ describe('toGitPanelState — precedence', () => {
   })
 
   it('puts ahead and behind above local-only when a branch has both', () => {
-    // An untracked branch cannot be ahead, but this pins that the tracking
-    // check runs last rather than short-circuiting a real count.
     const state = toGitPanelState(ok({ ahead: 2 }), NOW)
 
     expect(state.summary).toBe('2 to push')
   })
 
   it('describes a suspended merge without conflicts, and names its own abort', () => {
-    // A rebase stopped after the user staged their resolutions but before
-    // `--continue`: nothing is conflicted, and the vault is still suspended.
+    // All conflicts are resolved, but the merge isn't finished yet
     const state = toGitPanelState(ok({}, null, { operation: 'merge' }), NOW)
 
     expect(state.summary).toBe('Merge paused')
@@ -248,12 +209,7 @@ describe('toGitPanelState — precedence', () => {
   })
 
   it('does not call a suspended rebase’s detached HEAD a branch', () => {
-    /*
-     * Git checks out a detached HEAD for the duration of a rebase and reports
-     * the branch as the literal string `HEAD` — not the empty string the
-     * fallback was written for. Caught in the browser, where the panel read
-     * "1 file in conflict on HEAD".
-     */
+    // During a rebase Git reports the branch as "HEAD"
     const state = toGitPanelState(
       ok({ branch: 'HEAD', conflicted: ['notes/a.md'], isClean: false }, null, {
         operation: 'rebase',
@@ -271,12 +227,7 @@ describe('toGitPanelState — precedence', () => {
 
 describe('toGitPanelState — uncommitted file count', () => {
   it('counts untracked files, which are all a fresh repository has', () => {
-    /*
-     * The reason `GitStatus` carries `untracked` at all. Straight after
-     * `git init` every file is untracked and every other array is empty, so
-     * without it the panel reports "0 uncommitted" while claiming the vault is
-     * dirty. Verified against a real repository at 20 files.
-     */
+    // After `git init` every file is here and in no other list
     const state = toGitPanelState(
       ok({
         untracked: ['notes/a.md', 'notes/b.md', 'snippets/c.md'],
@@ -292,16 +243,7 @@ describe('toGitPanelState — uncommitted file count', () => {
   })
 
   it('ignores files DevVault does not manage', () => {
-    /*
-     * The bug this fixes, reported from a real vault: macOS wrote a `.DS_Store`
-     * into it, the panel counted it and offered "1 uncommitted", and clicking
-     * Commit answered "there is nothing to commit".
-     *
-     * §5.4 forbids staging files DevVault did not put there, so `commitAll`
-     * had always filtered them — the count simply did not. The count and the
-     * action have to describe the same set, and `isVaultManagedPath` is now
-     * the single definition of it.
-     */
+    // Once counted a `.DS_Store` that Commit then refused to commit
     const state = toGitPanelState(
       ok({
         untracked: ['.DS_Store', 'scratch.txt', 'vendor/thing.md'],
@@ -328,11 +270,7 @@ describe('toGitPanelState — uncommitted file count', () => {
   })
 
   it('reads as clean when only unmanaged files are dirty', () => {
-    /*
-     * Git calls the repository dirty; DevVault has nothing to commit. Falling
-     * through to the ordinary states is what stops the button appearing with
-     * no work to do — keying on `isClean` would have shown "0 uncommitted".
-     */
+    // Git isn't clean here, but DevVault has nothing to commit
     const state = toGitPanelState(
       ok({ untracked: ['.DS_Store'], isClean: false }),
       NOW,
@@ -343,13 +281,7 @@ describe('toGitPanelState — uncommitted file count', () => {
   })
 
   it('counts a renamed file, which lands in no other array', () => {
-    /*
-     * The same class of bug as `untracked` above, and §3.2 makes it routine:
-     * editing an item's title renames its file. The engine parses `R from ->
-     * to` into a `renamed` array and into neither `staged`, `created` nor
-     * `deleted`, so a vault whose only pending change is a renamed item would
-     * otherwise offer to commit "0 files" while reporting itself dirty.
-     */
+    // A new title renames the file, and no other list holds it
     const state = toGitPanelState(
       ok({
         renamed: [{ from: 'notes/old.md', to: 'notes/new.md' }],
@@ -416,8 +348,7 @@ describe('toGitPanelState — last commit', () => {
   })
 
   it('says so when the repository has no commits yet', () => {
-    // Real state: `git init` with nothing committed, where `git log` exits
-    // non-zero and the service returns an empty array.
+    // `git log` fails without commits, so the list is empty
     expect(
       toGitPanelState(ok({ isClean: false, untracked: ['notes/a.md'] }), NOW)
         .detail,
@@ -431,8 +362,7 @@ describe('toGitPanelState — failures', () => {
   ): GitStatusResult => ({ ok: false, code, message: `message for ${code}` })
 
   it('passes the service message through untouched as the description', () => {
-    // The §7.6 sentences are written once, in `errors.ts`. This mapper must not
-    // paraphrase them — the tooltip is the only place the fix is spelled out.
+    // The tooltip is the only place that tells the user the fix
     const state = toGitPanelState(failure('IDENTITY_UNSET'), NOW)
 
     expect(state.description).toBe('message for IDENTITY_UNSET')
@@ -440,8 +370,7 @@ describe('toGitPanelState — failures', () => {
   })
 
   it('treats a missing repository as a prompt rather than an error', () => {
-    // Normal for a vault that was seeded but never `git init`ed, so it gets its
-    // own icon instead of the alarming one.
+    // Normal for a seeded vault, so it isn't shown as an error
     const state = toGitPanelState(failure('NOT_A_REPOSITORY'), NOW)
 
     expect(state.icon).toBe('no-repo')
@@ -479,8 +408,7 @@ describe('toGitPanelState — failures', () => {
 
 describe('toGitPanelState — output contract', () => {
   it('only ever names an icon the sidebar can resolve', () => {
-    // The icon crosses to the client as a key, so an unmapped one renders
-    // nothing at all rather than failing loudly.
+    // A missing icon would show nothing, without an error
     const states = [
       toGitPanelState(ok({}), NOW),
       toGitPanelState(ok({ tracking: null }), NOW),
@@ -508,12 +436,7 @@ describe('toGitPanelState — output contract', () => {
   })
 
   it('returns something Next.js can serialize into a client prop', () => {
-    /*
-     * The panel is a client component, so this object crosses the boundary.
-     * Next.js catches a bad prop only at build time; this catches it in a unit
-     * run and names the field. A `Date` or a `LucideIcon` slipping in here is
-     * the realistic regression.
-     */
+    // Next.js reports this only when a page is opened, not in the build
     const state = toGitPanelState(
       ok({ ahead: 1 }, { date: '2026-08-07T10:00:00Z' }),
       NOW,

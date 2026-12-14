@@ -22,19 +22,7 @@ type Props = {
   onOpenChange: (open: boolean) => void
 }
 
-/**
- * Files the vault could not load (§7.6).
- *
- * `VaultLoadResult.errors` has been populated since spec 1 and logged to the
- * server console since spec 3, where nobody using the app could see it. This is
- * its user-facing surface.
- *
- * **Persistent, never a toast.** Every entry here is a file the user has to go
- * and fix by hand in an editor, and a message that disappears after four
- * seconds is useless for that. There is nothing to click to make these go away
- * — the count drops on its own once the file parses, which is why the list is
- * read-only apart from the shortcut into an editor.
- */
+// Not a toast: each file has to be fixed by hand, so the list stays
 const VaultIssuesDialog = ({ issues, open, onOpenChange }: Props) => {
   const [isPending, startTransition] = useTransition()
 
@@ -68,11 +56,7 @@ const VaultIssuesDialog = ({ issues, open, onOpenChange }: Props) => {
                 <span className="truncate font-mono text-xs text-muted-foreground">
                   {issue.path}
                 </span>
-                {/*
-                 * The reader writes these to be acted on — "`type` is missing",
-                 * not a Zod dump — and they are already free of absolute paths
-                 * and stack traces by construction (`readErrorMessage`).
-                 */}
+                {/* Written for users by the reader, without full paths */}
                 <span className="text-sm">{issue.message}</span>
               </span>
               <Button

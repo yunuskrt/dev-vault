@@ -12,29 +12,15 @@ import type { SyncOutcome } from '@/lib/git/types'
 import type { GitPanelIcon } from '@/types/dashboard'
 
 type Props = {
-  /** The panel's sentence, so the accessible name says what state we are in. */
+  // For the accessible name
   description: string
-  /**
-   * The panel's state icon, used only on the collapsed rail. Collapsed, this
-   * button *is* the whole panel, so it has to keep showing which state the
-   * vault is in — a bare refresh icon would make synced and behind identical.
-   */
+  // Collapsed, this button is the only sign of the vault's state
   icon: GitPanelIcon
-  /** Tone class from the panel, matching the icon it replaces. */
   toneClass?: string
-  /** Icon-only on the collapsed rail. */
   collapsed?: boolean
 }
 
-/**
- * Fetch, then pull or push (§7.3).
- *
- * **Deliberately not optimistic** (§7.5). Nothing is reported until the Server
- * Action has come back, because a push that "succeeded" in the UI and failed on
- * disk is precisely the lie that makes a sync tool untrustworthy. `useTransition`
- * keeps `isPending` true until the layout-scoped revalidation has landed, so the
- * panel never shows a stale ahead/behind count next to a success toast.
- */
+// Reports only what the server confirmed, never a success in advance
 const SyncButton = ({
   description,
   icon,
@@ -43,12 +29,7 @@ const SyncButton = ({
 }: Props) => {
   const [isPending, startTransition] = useTransition()
 
-  /**
-   * `conflict` returns nothing on purpose. A toast vanishes, and a vault left
-   * mid-rebase is a state the user has to keep being told about until they deal
-   * with it — the revalidation above drops the panel into its paused state,
-   * which persists across navigations and says how to get out.
-   */
+  // No toast for a conflict: the sidebar shows it until it is resolved
   const announce = (outcome: SyncOutcome): void => {
     switch (outcome.kind) {
       case 'up-to-date':
@@ -89,8 +70,6 @@ const SyncButton = ({
   }
 
   const label = isPending ? 'Syncing…' : 'Sync'
-  // Expanded, the refresh icon labels the control. Collapsed, the state icon
-  // does double duty as the panel's only readout — see the `icon` prop.
   const Idle = collapsed ? GIT_PANEL_ICONS[icon] : RefreshCw
   const Icon = isPending ? Loader2 : Idle
 
@@ -99,8 +78,7 @@ const SyncButton = ({
       type="button"
       onClick={handleSync}
       disabled={isPending}
-      // "Sync" alone does not say what it would do; the panel's sentence
-      // carries the ahead/behind state that decides the outcome.
+      // "Sync" alone doesn't say what it would do
       aria-label={`Sync with the remote. ${description}`}
       className={cn(
         '-mx-1 flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 transition-colors',
