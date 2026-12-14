@@ -1,3 +1,4 @@
+import type { FieldAria } from '@/lib/field-aria'
 import type { ItemTypeId } from '@/types/vault'
 
 // Images and files come with an upload, in phase 21
@@ -54,3 +55,14 @@ export type ItemFormPatch = Partial<ItemFormData>
 export type ItemEditCheck =
   | { success: true; patch: ItemFormPatch }
   | { success: false; errors: ItemFormErrors }
+
+// The code editor and the plain text box that stands in for it
+export type CodeFieldProps = {
+  id: string
+  value: string
+  language: string
+  isReadOnly: boolean
+  // From `fieldAria`, so messages under the field belong to it
+  aria: FieldAria
+  onChange: (value: string) => void
+}

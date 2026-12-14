@@ -167,8 +167,8 @@ No `User`, `Item`, `Tag`, or `Collection` database models are required for the l
 | CLI         | Node.js + Commander.js                       |
 | Search      | MiniSearch / FlexSearch                      |
 | CSS/UI      | Tailwind CSS v4 + ShadCN                     |
-| Editor      | Markdown editor / Tiptap (phase 20 decides)  |
-| Code Editor | Monaco Editor (phase 20 decides)             |
+| Editor      | Text box with a Markdown preview             |
+| Code Editor | CodeMirror 6, loaded when a form opens       |
 | AI          | OpenAI gpt-6-luna                            |
 | Deployment  | npm package: CLI + local app                 |
 | Monitoring  | Sentry (later, optional)                     |

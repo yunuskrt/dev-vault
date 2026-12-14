@@ -58,7 +58,15 @@ const ItemForm = ({
       case 'language':
         return <LanguageField key={field} {...props} />
       case 'content':
-        return <ContentField key={field} {...props} isCode={isCode} />
+        return (
+          <ContentField
+            key={field}
+            {...props}
+            isCode={isCode}
+            language={values.language}
+            isDisabled={isDisabled}
+          />
+        )
       case 'url':
         return <UrlField key={field} {...props} />
       case 'tags':

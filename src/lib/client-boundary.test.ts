@@ -186,6 +186,7 @@ describe('client/server boundary', () => {
       ),
     ).toEqual([
       `${drawer}/ItemContent.tsx`,
+      `${drawer}/MarkdownContent.tsx`,
       `${drawer}/MarkdownView.tsx`,
       `${drawer}/markdown-view/MarkdownTable.tsx`,
     ])

@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -48,11 +48,11 @@ Answered on 2026-12-14, before the specs were written:
 - Which code editor? **CodeMirror 6**. It works on phones, needs no web workers, and is about an eighth of the size. Numbers are in Notes
 - Which Markdown editor? **A text box with a preview**. Tiptap can rewrite the Markdown on save, which adds noise to every diff
 
-Defaults stand unless changed at load:
+Answered at load on 2026-12-14. One default changed:
 
 - What does Tab do in the code editor? **It indents**. Escape followed by Tab leaves the editor, so nobody gets stuck. A short line under the editor says so. In the Markdown text box Tab moves on, as in every text box
 - Wrap long lines in the code editor? **No**, the same as in the drawer. Phase 37 makes it a setting
-- Suggestions while typing? **Off**. They get in the way in short snippets
+- Suggestions while typing? **On**, changed at load. The default was off, as they get in the way in short snippets. Escape first closes an open list of suggestions
 - Buttons for bold, lists and links above the Markdown text? **No**. They aren't in the roadmap
 
 ## Out of Scope
@@ -83,3 +83,13 @@ Defaults stand unless changed at load:
   - Open and save items with tabs, empty first lines and long lines, without a change: `git diff` is empty
   - Paste 200,000 characters of code and of Markdown: typing stays smooth
   - Keyboard only, also leaving the code editor with Escape and Tab. 1280px and 375px with touch, light and dark, no console errors. `npm run check` passes
+
+**Deviations recorded during implementation:**
+
+- Two more direct packages: `@codemirror/autocomplete` for suggestions, and `@lezer/highlight` for the colour roles. Both came with `codemirror` already
+- Words in the text are suggested in every language, next to what the language suggests itself. That is simpler than adding them only where a language has none
+- Escape is caught by the editor on `window`, not in `onEscapeKeyDown`: preventing it there makes CodeMirror ignore the key (code-notes.md § Escape in the code editor)
+- The colours are the drawer's GitHub palette, mapped onto CodeMirror's kinds of token. A few kinds, such as object properties, can differ from the drawer
+- Cmd/Ctrl+Enter in the code editor saves, as elsewhere in the form, instead of adding a blank line
+- The drawer's Markdown limit and fallback moved into `item-drawer/MarkdownContent.tsx`, used by the drawer and by Preview. The client-boundary test's expected chain gained that file
+- A language from a hand-written file is kept on offer in the list for as long as the form is open

@@ -53,3 +53,4 @@ Not Started
 - 19b Delete and Commit: from the drawer, which no longer waits for a save.
 - 20a New Item: one dialog for five types, safe links, asks before loss.
 - 20b Edit Item: edit in the drawer, keeps hand-written keys and text.
+- 20c Editors: CodeMirror for code, Write and Preview tabs for Markdown.
