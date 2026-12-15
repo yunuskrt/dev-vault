@@ -1314,16 +1314,20 @@ describe('a file that DevVault could not read is never replaced', () => {
     },
   )
 
-  it('leaves the target of a link alone', async () => {
-    const root = await makeVault()
-    await addOwnFile(root, 'notes/mine.txt')
-    await fs.symlink('mine.txt', path.join(root, 'notes/docker.md'))
+  // Windows makes links only in Developer Mode
+  it.skipIf(process.platform === 'win32')(
+    'leaves the target of a link alone',
+    async () => {
+      const root = await makeVault()
+      await addOwnFile(root, 'notes/mine.txt')
+      await fs.symlink('mine.txt', path.join(root, 'notes/docker.md'))
 
-    const { paths } = await createItem(note('Docker'))
+      const { paths } = await createItem(note('Docker'))
 
-    expect(paths).toEqual(['notes/docker-2.md'])
-    expect(await read(root, 'notes/mine.txt')).toBe(MINE)
-  })
+      expect(paths).toEqual(['notes/docker-2.md'])
+      expect(await read(root, 'notes/mine.txt')).toBe(MINE)
+    },
+  )
 
   it('tries the next name when a file appears after the look', async () => {
     const root = await makeVault()

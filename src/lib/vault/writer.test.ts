@@ -127,16 +127,20 @@ describe('newItemPath', () => {
 })
 
 describe('takenNames', () => {
-  it('lists everything in the folder in lower case', async () => {
-    const root = await makeVault()
-    await fs.mkdir(path.join(root, 'notes/Sub'), { recursive: true })
-    await fs.writeFile(path.join(root, 'notes/A.md'), '')
-    await fs.symlink('nowhere', path.join(root, 'notes/Link.md'))
+  // Windows makes links only in Developer Mode
+  it.skipIf(process.platform === 'win32')(
+    'lists everything in the folder in lower case',
+    async () => {
+      const root = await makeVault()
+      await fs.mkdir(path.join(root, 'notes/Sub'), { recursive: true })
+      await fs.writeFile(path.join(root, 'notes/A.md'), '')
+      await fs.symlink('nowhere', path.join(root, 'notes/Link.md'))
 
-    expect(await takenNames(root, 'notes')).toEqual(
-      new Set(['a.md', 'link.md', 'sub']),
-    )
-  })
+      expect(await takenNames(root, 'notes')).toEqual(
+        new Set(['a.md', 'link.md', 'sub']),
+      )
+    },
+  )
 
   it('leaves out the file that gets a new name', async () => {
     const root = await makeVault()

@@ -306,28 +306,32 @@ describe('error mapping', () => {
     expect(result.error).not.toContain(os.tmpdir())
   })
 
-  it('replaces an unexpected error rather than passing it through', async () => {
-    // Node's message for this holds the full path, which must not get out
-    const root = await makeVault()
-    await fs.chmod(root, 0o000)
+  // Windows ignores chmod, so nothing fails
+  it.skipIf(process.platform === 'win32')(
+    'replaces an unexpected error rather than passing it through',
+    async () => {
+      // Node's message for this holds the full path, which must not get out
+      const root = await makeVault()
+      await fs.chmod(root, 0o000)
 
-    try {
-      const result = await deleteItem({ id: 'whatever' })
+      try {
+        const result = await deleteItem({ id: 'whatever' })
 
-      expect(result.success).toBe(false)
-      expect(result.error).toBe(
-        'Something went wrong saving to your vault. Check the server log for details.',
-      )
-      expect(result.error).not.toContain(root)
-      expect(result.error).not.toContain('EACCES')
-      // No stack frame — `\n    at …` is what one looks like.
-      expect(result.error).not.toMatch(/\n\s*at /)
-      expect(result.error).not.toMatch(/\.ts:\d+/)
-    } finally {
-      // Restore, or the afterEach cleanup cannot remove the directory.
-      await fs.chmod(root, 0o755)
-    }
-  })
+        expect(result.success).toBe(false)
+        expect(result.error).toBe(
+          'Something went wrong saving to your vault. Check the server log for details.',
+        )
+        expect(result.error).not.toContain(root)
+        expect(result.error).not.toContain('EACCES')
+        // No stack frame — `\n    at …` is what one looks like.
+        expect(result.error).not.toMatch(/\n\s*at /)
+        expect(result.error).not.toMatch(/\.ts:\d+/)
+      } finally {
+        // Restore, or the afterEach cleanup cannot remove the directory.
+        await fs.chmod(root, 0o755)
+      }
+    },
+  )
 })
 
 describe('commitChanges', () => {
