@@ -8,9 +8,11 @@ import { useItemEdit } from '@/hooks/useItemEdit'
 import { cardLinkSelector, useItemParam } from '@/hooks/useItemParam'
 import { useKeepScroll } from '@/hooks/useKeepScroll'
 import { useLeaveWarning } from '@/hooks/useLeaveWarning'
+import { aiTextKey } from '@/lib/ai-item'
 import { focusMain } from '@/lib/focus-main'
 import type { DashboardItem } from '@/types/dashboard'
 import DiscardDialog from '@/components/dashboard/DiscardDialog'
+import AiSuggestions from '@/components/dashboard/item-drawer/AiSuggestions'
 import CommitFooter from '@/components/dashboard/item-drawer/CommitFooter'
 import ItemActions from '@/components/dashboard/item-drawer/ItemActions'
 import ItemContent from '@/components/dashboard/item-drawer/ItemContent'
@@ -189,6 +191,12 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
               )}
               <ItemContent item={item} />
               <ItemTags tags={item.tags} />
+              {/* New text drops the suggestions; a save or Pin keeps them */}
+              <AiSuggestions
+                key={aiTextKey(item)}
+                item={item}
+                idPrefix={`${formId}-ai`}
+              />
               <ItemDetails item={item} />
             </div>
             <CommitFooter />

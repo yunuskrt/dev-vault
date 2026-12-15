@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -47,6 +47,7 @@ Defaults stand unless changed at load:
 
 ## Notes
 
+- Answered at load (2026-12-15): both defaults stand
 - Depends on: 26a
 - Constraints:
   - One component per file; parts of the AI part go in `item-drawer/ai-suggestions/`
@@ -58,3 +59,14 @@ Defaults stand unless changed at load:
   - A save after the file changed on disk; another item opened mid-request; no key
   - 375px with touch, 1280px, light mode, keyboard only, no console errors, on a build and on `next dev` from a repo copy
   - `npm run check` passes
+- **Deviations recorded during implementation:**
+  - The layout reads the key; `HasAiKeyContext` gives `hasAiKey` to the drawer
+  - `AI_NO_KEY_MESSAGE` moved to `src/lib/messages.ts`, for server and browser
+  - No description: **Dismiss** beside **Use as description**, to clear it
+  - **Try again** only for failures a retry can mend (`AI_RETRY_CODES`)
+  - A changed item: "Reload the page to see the change"; no Save anyway
+  - Review: keyed by the item's text (`aiTextKey`), not its revision
+  - So a save, Pin or Favorite keeps the other suggestion; an edit drops it
+  - Review: no key shows each button's message; `TOUCH_SIZE` in `lib/touch.ts`
+  - `AiSuggestions.tsx` in `item-drawer/`; `TagChip` in `tag-suggestions/`
+  - Accept is a toggle (`aria-pressed`); `aiInputFromItem`, `mergeTags` in `lib/ai-item.ts`

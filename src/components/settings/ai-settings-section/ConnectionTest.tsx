@@ -4,10 +4,9 @@ import React, { useEffect, useRef } from 'react'
 import { LoaderCircle, PlugZap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAiRequest } from '@/hooks/useAiRequest'
+import { TOUCH_SIZE } from '@/lib/touch'
 import { cn } from '@/lib/utils'
 import type { AiConnection, AiRequestState } from '@/types/ai'
-
-const TOUCH_SIZE = 'pointer-coarse:h-11 pointer-coarse:px-4'
 
 const messageFor = (state: AiRequestState<AiConnection>): string => {
   if (state.status === 'running') return 'Testing…'
