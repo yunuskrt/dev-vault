@@ -4,6 +4,7 @@ import './globals.css'
 import DashboardShell from '@/components/dashboard/DashboardShell'
 import VaultSetup from '@/components/vault/VaultSetup'
 import { Toaster } from '@/components/ui/sonner'
+import { readApiKey } from '@/lib/ai/config'
 import { VaultError } from '@/lib/errors'
 import {
   getCollectionNav,
@@ -89,6 +90,7 @@ export default async function RootLayout({
           collections={collections}
           git={git}
           alerts={alerts}
+          hasAiKey={readApiKey() !== null}
         >
           {children}
         </DashboardShell>

@@ -12,11 +12,11 @@ import {
 } from 'openai'
 import { z } from 'zod'
 import { AI_INPUT_LIMIT, AI_MODEL } from '@/lib/ai/config'
+import { AI_NO_KEY_MESSAGE } from '@/lib/messages'
 import type { AiErrorCode } from '@/types/ai'
 
 const AI_MESSAGES: Record<AiErrorCode, string> = {
-  NO_KEY:
-    "AI isn't set up. Add OPENAI_API_KEY to .env.local and restart DevVault.",
+  NO_KEY: AI_NO_KEY_MESSAGE,
   KEY_REFUSED:
     'OpenAI refused the key. Check OPENAI_API_KEY in .env.local; a key set in the terminal wins over the file.',
   NOT_ALLOWED: "This key, or this country, isn't allowed to use OpenAI.",

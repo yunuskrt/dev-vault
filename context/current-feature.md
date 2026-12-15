@@ -77,3 +77,4 @@ Not Started
 - Fix Boundary Imports: bare imports and comments no longer hide imports.
 - 25b AI Settings: AI section, Test connection with Cancel, fake server.
 - 26a AI Suggestions Server: tag and summary routes, vault tags, cleaning.
+- 26b AI Suggestions in the Drawer: suggest tags and summary, then save.

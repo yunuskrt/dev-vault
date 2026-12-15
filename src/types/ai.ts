@@ -52,3 +52,14 @@ export type AiItemInput = {
 export type AiTags = { tags: string[] }
 
 export type AiSummary = { summary: string }
+
+// Failures a second try can mend; others say what to change first
+export const AI_RETRY_CODES: readonly AiErrorCode[] = [
+  'RATE_LIMITED',
+  'TIMEOUT',
+  'OFFLINE',
+  'OPENAI_DOWN',
+  'INCOMPLETE',
+  'BAD_ANSWER',
+  'UNKNOWN',
+]
