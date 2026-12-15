@@ -89,6 +89,9 @@ export const resetGitCaches = (): void => {
   resetGitQueue()
 }
 
+// Or a `*`, `?` or `[` in a file name would match other files
+const literalPath = (path: string): string => `:(literal)${path}`
+
 export const createGitService = (root: string): GitService => {
   const git = gitFor(root)
 
@@ -356,8 +359,7 @@ export const createGitService = (root: string): GitService => {
           'status',
           '--porcelain',
           '--',
-          // Or a `*` in a file name would match other files
-          `:(literal)${path}`,
+          literalPath(path),
         ])
         return raw !== ''
       } catch (error) {
@@ -400,7 +402,7 @@ export const createGitService = (root: string): GitService => {
     remove(paths: string[]): Promise<void> {
       return write(async () => {
         if (paths.length === 0) return
-        await git.rm(paths)
+        await git.rm(paths.map(literalPath))
       })
     },
 
