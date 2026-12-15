@@ -61,3 +61,4 @@ Not Started
 - 21b Upload Form: images and files in the New Item form, with progress.
 - 21c Show Files: image gallery, file rows, text previews, downloads.
 - 21d Import Files: many files at once, checked in a list, then saved.
+- 22a Collection Dialogs: new, edit and delete; odd ids open their page.

@@ -5,6 +5,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { collectionHref } from '@/lib/collection-href'
 import type { DashboardItem } from '@/types/dashboard'
 import TypeIcon from '@/components/dashboard/TypeIcon'
 
@@ -25,7 +26,7 @@ const ItemHeader = ({ item }: Props) => {
               <Fragment key={id}>
                 {index === 0 ? ' · ' : ', '}
                 <Link
-                  href={`/collections/${encodeURIComponent(id)}`}
+                  href={collectionHref(id)}
                   className="hover:text-foreground hover:underline"
                 >
                   {name}

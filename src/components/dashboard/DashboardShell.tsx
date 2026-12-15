@@ -7,14 +7,18 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import Sidebar from '@/components/dashboard/Sidebar'
 import MainArea from '@/components/dashboard/MainArea'
 import NewItemDialog from '@/components/dashboard/NewItemDialog'
+import CollectionDialog from '@/components/dashboard/CollectionDialog'
+import DeleteCollectionDialog from '@/components/dashboard/DeleteCollectionDialog'
 import ConflictDialog from '@/components/vault/ConflictDialog'
 import VaultIssuesDialog from '@/components/vault/VaultIssuesDialog'
 // Loaded with every page, so its Back listener comes before Next.js's
 import '@/hooks/useBackGuard'
+import { CollectionDialogsContext } from '@/hooks/useCollectionDialogs'
 import { useCommit } from '@/hooks/useCommit'
 import { GitPanelContext } from '@/hooks/useGitPanel'
 import { NewItemContext } from '@/hooks/useNewItem'
 import { focusMain } from '@/lib/focus-main'
+import type { CollectionTarget } from '@/types/collection-form'
 import type { GitPanelState, SidebarNav, VaultAlerts } from '@/types/dashboard'
 import type { ItemTypeId } from '@/types/vault'
 
@@ -32,6 +36,16 @@ type NewItemState = {
   open: boolean
 }
 
+type CollectionDialogState = {
+  // A new key each time, so the form starts from the collection
+  key: number
+  // The name dialog for new and edit, or the delete dialog
+  kind: 'form' | 'delete'
+  // Null for a new collection
+  collection: CollectionTarget | null
+  open: boolean
+}
+
 // The sidebar is on the page twice, so its dialogs live here, once
 const DashboardShell = ({ nav, git, alerts, children }: Props) => {
   const [collapsed, setCollapsed] = useState(false)
@@ -44,7 +58,14 @@ const DashboardShell = ({ nav, git, alerts, children }: Props) => {
     type: 'snippet',
     open: false,
   })
-  const newItemOpener = useRef<HTMLElement | null>(null)
+  const [collectionDialog, setCollectionDialog] =
+    useState<CollectionDialogState>({
+      key: 0,
+      kind: 'form',
+      collection: null,
+      open: false,
+    })
+  const openerRef = useRef<HTMLElement | null>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
 
   const openNewItem = ({
@@ -56,15 +77,32 @@ const DashboardShell = ({ nav, git, alerts, children }: Props) => {
   }) => {
     // Two dialogs at once would fight for the focus
     setMobileOpen(false)
-    newItemOpener.current = opener
+    openerRef.current = opener
     setNewItem((current) =>
       current.open ? current : { key: current.key + 1, type, open: true },
     )
   }
 
+  const openCollectionDialog = (
+    kind: CollectionDialogState['kind'],
+    opener: HTMLElement,
+    collection: CollectionTarget | null,
+  ) => {
+    setMobileOpen(false)
+    openerRef.current = opener
+    setCollectionDialog((current) =>
+      current.open
+        ? current
+        : { key: current.key + 1, kind, collection, open: true },
+    )
+  }
+
+  const closeCollectionDialog = () =>
+    setCollectionDialog((current) => ({ ...current, open: false }))
+
   // On a phone the opener was in the closed sidebar, so the menu is next
-  const returnNewItemFocus = () => {
-    const target = [newItemOpener.current, menuButton.current].find(
+  const returnFocus = () => {
+    const target = [openerRef.current, menuButton.current].find(
       // No boxes when hidden or removed. `checkVisibility` needs Safari 17.4
       (element) => element !== null && element.getClientRects().length > 0,
     )
@@ -83,68 +121,98 @@ const DashboardShell = ({ nav, git, alerts, children }: Props) => {
       }}
     >
       <NewItemContext value={{ openNewItem }}>
-        <TooltipProvider>
-          <div className="flex h-dvh overflow-hidden">
-            <Sidebar
-              nav={nav}
-              git={git}
-              alerts={alerts}
-              collapsed={collapsed}
-              mobileOpen={mobileOpen}
-              onToggle={() => setCollapsed((value) => !value)}
-              onMobileOpenChange={setMobileOpen}
-              onOpenConflicts={() => {
-                // The drawer is a dialog too, and two at once would fight for the focus
-                setMobileOpen(false)
-                setConflictsOpen(true)
-              }}
-              onOpenIssues={() => {
-                setMobileOpen(false)
-                setIssuesOpen(true)
-              }}
-            />
+        <CollectionDialogsContext
+          value={{
+            openNewCollection: ({ opener }) =>
+              openCollectionDialog('form', opener, null),
+            openEditCollection: ({ opener, collection }) =>
+              openCollectionDialog('form', opener, collection),
+            openDeleteCollection: ({ opener, collection }) =>
+              openCollectionDialog('delete', opener, collection),
+          }}
+        >
+          <TooltipProvider>
+            <div className="flex h-dvh overflow-hidden">
+              <Sidebar
+                nav={nav}
+                git={git}
+                alerts={alerts}
+                collapsed={collapsed}
+                mobileOpen={mobileOpen}
+                onToggle={() => setCollapsed((value) => !value)}
+                onMobileOpenChange={setMobileOpen}
+                onOpenConflicts={() => {
+                  // The drawer is a dialog too, and two at once would fight for the focus
+                  setMobileOpen(false)
+                  setConflictsOpen(true)
+                }}
+                onOpenIssues={() => {
+                  setMobileOpen(false)
+                  setIssuesOpen(true)
+                }}
+              />
 
-            <div className="flex min-w-0 flex-1 flex-col">
-              <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-3 md:hidden">
-                <Button
-                  ref={menuButton}
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => setMobileOpen(true)}
-                  aria-label="Open navigation"
-                >
-                  <Menu className="size-4" />
-                </Button>
-                <span className="flex items-center gap-2 text-sm font-semibold">
-                  <Vault className="size-4 text-primary" />
-                  DevVault
-                </span>
-              </header>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-3 md:hidden">
+                  <Button
+                    ref={menuButton}
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setMobileOpen(true)}
+                    aria-label="Open navigation"
+                  >
+                    <Menu className="size-4" />
+                  </Button>
+                  <span className="flex items-center gap-2 text-sm font-semibold">
+                    <Vault className="size-4 text-primary" />
+                    DevVault
+                  </span>
+                </header>
 
-              <MainArea>{children}</MainArea>
+                <MainArea>{children}</MainArea>
+              </div>
             </div>
-          </div>
 
-          <ConflictDialog
-            alerts={alerts}
-            open={conflictsOpen}
-            onOpenChange={setConflictsOpen}
-          />
-          <VaultIssuesDialog
-            issues={alerts.issues}
-            open={issuesOpen}
-            onOpenChange={setIssuesOpen}
-          />
-          <NewItemDialog
-            key={newItem.key}
-            initialType={newItem.type}
-            open={newItem.open}
-            onClose={() =>
-              setNewItem((current) => ({ ...current, open: false }))
-            }
-            returnFocus={returnNewItemFocus}
-          />
-        </TooltipProvider>
+            <ConflictDialog
+              alerts={alerts}
+              open={conflictsOpen}
+              onOpenChange={setConflictsOpen}
+            />
+            <VaultIssuesDialog
+              issues={alerts.issues}
+              open={issuesOpen}
+              onOpenChange={setIssuesOpen}
+            />
+            <NewItemDialog
+              key={newItem.key}
+              initialType={newItem.type}
+              open={newItem.open}
+              onClose={() =>
+                setNewItem((current) => ({ ...current, open: false }))
+              }
+              returnFocus={returnFocus}
+            />
+            {collectionDialog.kind === 'form' && (
+              <CollectionDialog
+                key={collectionDialog.key}
+                collection={collectionDialog.collection}
+                open={collectionDialog.open}
+                onClose={closeCollectionDialog}
+                returnFocus={returnFocus}
+              />
+            )}
+            {collectionDialog.kind === 'delete' &&
+              collectionDialog.collection && (
+                <DeleteCollectionDialog
+                  key={collectionDialog.key}
+                  collection={collectionDialog.collection}
+                  open={collectionDialog.open}
+                  onClose={closeCollectionDialog}
+                  returnFocus={returnFocus}
+                />
+              )}
+          </TooltipProvider>
+        </CollectionDialogsContext>
       </NewItemContext>
     </GitPanelContext>
   )

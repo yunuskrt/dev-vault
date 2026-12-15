@@ -5,6 +5,7 @@ import {
   ITEM_TYPE_META,
   getDominantTypeColor,
 } from '@/lib/item-types'
+import { collectionHref } from '@/lib/collection-href'
 import { loadVault, loadVaultIndex, topCollectionsByRecency } from '@/lib/vault'
 import type {
   CollectionNavEntry,
@@ -47,7 +48,7 @@ export const getCollectionNav = async (): Promise<CollectionNavEntry[]> => {
       name: collection.name,
       color: getDominantTypeColor(collectionItems),
       count: collectionItems.length,
-      href: `/collections/${collection.id}`,
+      href: collectionHref(collection.id),
     }
   })
 }
