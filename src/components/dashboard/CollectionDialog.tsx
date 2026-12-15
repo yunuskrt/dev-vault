@@ -14,7 +14,9 @@ import { Input } from '@/components/ui/input'
 import { useCollectionForm } from '@/hooks/useCollectionForm'
 import { useLeaveWarning } from '@/hooks/useLeaveWarning'
 import { fieldAria } from '@/lib/field-aria'
+import { saveOnShortcut } from '@/lib/save-shortcut'
 import type { CollectionTarget } from '@/types/collection-form'
+import AlertText from '@/components/dashboard/AlertText'
 import DiscardDialog from '@/components/dashboard/DiscardDialog'
 import DescriptionField from '@/components/dashboard/item-form/DescriptionField'
 import FormField from '@/components/dashboard/item-form/FormField'
@@ -68,12 +70,7 @@ const CollectionDialog = ({
             event.preventDefault()
             returnFocus()
           }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault()
-              form.save()
-            }
-          }}
+          onKeyDown={(event) => saveOnShortcut(event, form.save)}
         >
           <DialogHeader className="shrink-0 border-b border-border p-4 pr-12">
             <DialogTitle>
@@ -109,14 +106,7 @@ const CollectionDialog = ({
             <button type="submit" hidden />
           </form>
 
-          {form.error && (
-            <p
-              role="alert"
-              className="shrink-0 border-t border-border px-4 py-3 text-sm wrap-anywhere text-destructive"
-            >
-              {form.error}
-            </p>
-          )}
+          {form.error && <AlertText isBar>{form.error}</AlertText>}
 
           <DialogFooter className="m-0 shrink-0">
             <Button

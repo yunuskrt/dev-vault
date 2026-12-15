@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { focusedElement } from '@/lib/focus'
 
 type Props = {
   title: string
@@ -29,10 +30,7 @@ const DiscardDialog = ({ title, open, onOpenChange, onDiscard }: Props) => {
         onOpenAutoFocus={() => {
           isDiscarding.current = false
           // Still the form's field: Radix moves the focus after this
-          returnTo.current =
-            document.activeElement instanceof HTMLElement
-              ? document.activeElement
-              : null
+          returnTo.current = focusedElement()
         }}
         onCloseAutoFocus={(event) => {
           // Radix returns the focus only to a trigger, and this has none

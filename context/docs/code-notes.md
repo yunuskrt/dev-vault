@@ -34,7 +34,7 @@ The test follows the imports of every `'use client'` file and fails if one reach
 
 ## Slugs
 
-Code: `uniqueSlug` in `src/lib/vault/writer.ts`, `createItem` in `src/lib/vault/mutations.ts`. Tests: `writer.test.ts`, `mutations.test.ts`.
+Code: `uniqueSlug` in `src/lib/vault/writer.ts`, `createItem` in `src/lib/vault/mutations/items.ts`. Tests: `writer.test.ts`, `mutations.test.ts`.
 
 `uniqueSlug(title, taken)` tries `name`, `name-2`, `name-3` until `taken` says no. **The answer must depend on the name it is given.** If `taken` is always true the loop never ends, and because it isn't async it stops the whole server, not one request.
 

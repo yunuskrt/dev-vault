@@ -16,10 +16,11 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { isItemOpen } from '@/hooks/useItemParam'
-import { UNREACHABLE_MESSAGE } from '@/lib/messages'
+import { callAction } from '@/lib/call-action'
 import { cn } from '@/lib/utils'
 import type { DashboardItem } from '@/types/dashboard'
 import type { ItemGitState } from '@/types/items'
+import AlertText from '@/components/dashboard/AlertText'
 
 type Props = {
   item: DashboardItem
@@ -85,18 +86,14 @@ const DeleteButton = ({ item, isCompact, onDelete, onDeleted }: Props) => {
     setError(null)
 
     startTransition(async () => {
-      try {
-        const result = await deleteItem({ id: item.id })
+      const result = await callAction(() => deleteItem({ id: item.id }))
 
-        if (result.success) {
-          toast.success(`Deleted "${item.title}"`)
-          setIsOpen(false)
-          onDeleted()
-        } else {
-          showError(result.error)
-        }
-      } catch {
-        showError(UNREACHABLE_MESSAGE)
+      if (result.success) {
+        toast.success(`Deleted "${item.title}"`)
+        setIsOpen(false)
+        onDeleted()
+      } else {
+        showError(result.error)
       }
     })
   }
@@ -137,11 +134,7 @@ const DeleteButton = ({ item, isCompact, onDelete, onDeleted }: Props) => {
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {error && (
-          <p role="alert" className="text-sm wrap-anywhere text-destructive">
-            {error}
-          </p>
-        )}
+        {error && <AlertText>{error}</AlertText>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
           <Button

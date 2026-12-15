@@ -16,6 +16,7 @@ import {
   openItem,
   pushItem,
 } from '@/hooks/useItemParam'
+import { focusedElement, focusFormField } from '@/lib/focus'
 import {
   checkFile,
   checkFileSize,
@@ -100,7 +101,7 @@ export const useItemCreate = ({
   }, [isSaving, router])
 
   const focusField = (field: ItemErrorField) => {
-    document.getElementById(`${idPrefix}-${field}`)?.focus()
+    focusFormField(idPrefix, field)
   }
 
   const update = (
@@ -205,10 +206,7 @@ export const useItemCreate = ({
 
     setErrors({})
     setPercent(isUploadType(values.type) ? 0 : null)
-    focusBeforeSave.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null
+    focusBeforeSave.current = focusedElement()
 
     startSaving(async () => {
       try {

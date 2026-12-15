@@ -10,13 +10,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { callAction } from '@/lib/call-action'
 import {
   PAGE_SIZES,
   parsePageSize,
   withPage,
   type PageSize,
 } from '@/lib/item-list-params'
-import { UNREACHABLE_MESSAGE } from '@/lib/messages'
 
 type Props = {
   size: PageSize
@@ -35,10 +35,7 @@ const PageSizeSelect = ({ size }: Props) => {
       // First, as the action draws the page that the address asks for
       window.history.replaceState(null, '', firstPage)
 
-      const error = await setPageSize(next).then(
-        (result) => result.error,
-        () => UNREACHABLE_MESSAGE,
-      )
+      const { error } = await callAction(() => setPageSize(next))
       if (!error) return
 
       toast.error(error)

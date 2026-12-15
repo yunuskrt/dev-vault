@@ -3,8 +3,11 @@
 import React, { useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { focusFormField } from '@/lib/focus'
 import { ITEM_CHANGED_MESSAGE } from '@/lib/messages'
+import { saveOnShortcut } from '@/lib/save-shortcut'
 import type { ItemEdit } from '@/hooks/useItemEdit'
+import AlertText from '@/components/dashboard/AlertText'
 import ItemForm from '@/components/dashboard/item-form/ItemForm'
 
 type Props = {
@@ -17,7 +20,7 @@ const ItemEditor = ({ idPrefix, edit, onCancel }: Props) => {
   const { session, isSaving } = edit
 
   useEffect(() => {
-    document.getElementById(`${idPrefix}-title`)?.focus()
+    focusFormField(idPrefix, 'title')
   }, [idPrefix])
 
   if (!session) return null
@@ -25,12 +28,7 @@ const ItemEditor = ({ idPrefix, edit, onCancel }: Props) => {
   return (
     <div
       className="flex min-h-0 flex-1 flex-col"
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-          event.preventDefault()
-          edit.save()
-        }
-      }}
+      onKeyDown={(event) => saveOnShortcut(event, edit.save)}
     >
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <ItemForm
@@ -43,14 +41,7 @@ const ItemEditor = ({ idPrefix, edit, onCancel }: Props) => {
         />
       </div>
 
-      {session.error && (
-        <p
-          role="alert"
-          className="shrink-0 border-t border-border px-4 py-3 text-sm wrap-anywhere text-destructive"
-        >
-          {session.error}
-        </p>
-      )}
+      {session.error && <AlertText isBar>{session.error}</AlertText>}
 
       {session.isChangedElsewhere && (
         <div
