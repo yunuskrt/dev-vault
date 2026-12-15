@@ -105,4 +105,6 @@ export type GitErrorCode =
   // Normal for a file the user added by hand
   | 'UNTRACKED_PATH'
   | 'NOTHING_TO_COMMIT'
+  // The list on the page was out of date
+  | 'NOT_IN_CONFLICT'
   | 'GIT_FAILED'

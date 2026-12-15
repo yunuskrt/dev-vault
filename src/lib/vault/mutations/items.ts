@@ -11,7 +11,6 @@ import { scheduleCommitFor } from '@/lib/vault/mutations/auto-commit'
 import {
   definedOnly,
   nowIso,
-  openVaultForWriting,
   queued,
   saveWithFreeId,
   validated,
@@ -256,10 +255,10 @@ export const updateItem = async (
   queued((vault) => changeItem(vault, id, patch, revision))
 
 // Deletes an image or file together with its `.md` file
-export const deleteItem = async (
+const removeItem = async (
+  { root, git, autoCommit }: OpenVault,
   id: string,
 ): Promise<MutationResult<{ id: string }>> => {
-  const { root, git, autoCommit } = await openVaultForWriting()
   const vault = await readVault(root)
 
   const item = vault.items.find((entry) => entry.id === id)
@@ -281,6 +280,12 @@ export const deleteItem = async (
 
   return { data: { id }, paths, commit: null }
 }
+
+// Queued, or a save that has read the item already would write it back
+export const deleteItem = async (
+  id: string,
+): Promise<MutationResult<{ id: string }>> =>
+  queued((vault) => removeItem(vault, id))
 
 // Takes the value, so two quick clicks end on the last one
 export const setItemFlag = async (

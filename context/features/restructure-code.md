@@ -77,7 +77,7 @@ From the `code-scanner` report, each checked in the code, except the last one, w
 | Minor | A failed search logs the whole error, with paths | `src/app/api/search/route.ts:22` |
 | Minor | After a collection is deleted on `/collections`, the focus is sometimes on the page body instead of the main area, so Tab starts at the top. Seen in one of two recordings of the old code. Probably the button that opened the menu gets the focus just before its card goes | `src/components/dashboard/DashboardShell.tsx:130` |
 
-The first three belong together in one fix, right after this and before phase 25.
+The first three belong together in one fix, right after this and before phase 25. They are fixed in Fix Lost Changes (2026-12-15).
 
 ## Open Questions
 

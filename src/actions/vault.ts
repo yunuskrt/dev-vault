@@ -278,8 +278,8 @@ export const syncVault = async (
 // `side` is the user's word. Only `conflict-sides.ts` turns it into a flag
 export const resolveConflict = async (
   input: unknown,
-): Promise<ActionResult<{ remaining: number }>> =>
-  action(
+): Promise<ActionResult<{ remaining: number }>> => {
+  const result = await action(
     'resolveConflict',
     resolveConflictSchema,
     input,
@@ -291,6 +291,12 @@ export const resolveConflict = async (
       return { remaining: (await git.status()).conflicted.length }
     },
   )
+
+  // Refused when the list on the page is out of date, so it is read again
+  if (!result.success) revalidateVault()
+
+  return result
+}
 
 // `nothing-to-continue` is a success: the files are ready for Commit
 export const completeMerge = async (

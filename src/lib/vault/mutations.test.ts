@@ -1115,6 +1115,30 @@ describe('concurrent mutations', () => {
     expect(items[0]).toMatchObject({ favorite: true, pinned: true })
   })
 
+  it.each([true, false])(
+    'does not bring an item back after its delete, with Git: %s',
+    async (repo) => {
+      const root = await makeVault({ repo })
+      const { data } = await createItem(note('Docker'))
+      if (repo) commitEverything(root)
+
+      const [deleted, ...others] = await Promise.allSettled([
+        deleteItem(data.id),
+        setItemFlag(data.id, 'favorite', true),
+        updateItem(data.id, { title: 'Docker again' }),
+      ])
+
+      // Any of the three can be first, so the others may be saved before it
+      expect(deleted.status).toBe('fulfilled')
+      for (const result of others) {
+        if (result.status === 'fulfilled') continue
+        expect(result.reason).toMatchObject({ code: 'ITEM_NOT_FOUND' })
+      }
+      const { items, errors } = await readVault(root)
+      expect({ items, errors }).toEqual({ items: [], errors: [] })
+    },
+  )
+
   it('both succeed rather than colliding on index.lock (verification item 5)', async () => {
     // Without the queue these fail now and then on Git's lock
     const root = await makeVault()

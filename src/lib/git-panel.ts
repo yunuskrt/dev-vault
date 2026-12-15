@@ -33,9 +33,10 @@ const FAILURE_SUMMARY: Record<GitErrorCode, string> = {
   AUTH_FAILED: 'Auth failed',
   REMOTE_UNREACHABLE: 'Remote unreachable',
   OPERATION_IN_PROGRESS: 'Rebase paused',
-  // `status` and `log` never give these two, but the type needs a label
+  // `status` and `log` never give these three, but the type needs a label
   UNTRACKED_PATH: 'Untracked',
   NOTHING_TO_COMMIT: 'Nothing to commit',
+  NOT_IN_CONFLICT: 'Not in conflict',
   GIT_FAILED: 'Git error',
 }
 

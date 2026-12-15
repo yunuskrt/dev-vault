@@ -80,6 +80,16 @@ describe('stage', () => {
     expect(porcelain(root)).toEqual(['D  notes/a.md'])
   })
 
+  it('stages only the file with square brackets in its name', async () => {
+    const root = await makeRepo()
+    await write(root, 'notes/[ab].md', 'mine')
+    await write(root, 'notes/a.md', 'other')
+
+    await createGitService(root).stage(['notes/[ab].md'])
+
+    expect(porcelain(root)).toEqual(['A  notes/[ab].md', '?? notes/a.md'])
+  })
+
   it('does nothing when handed no paths', async () => {
     // A bare `git add` could stage the whole folder
     const root = await makeRepo()
@@ -291,6 +301,21 @@ describe('discard', () => {
     expect(await fs.readFile(path.join(root, 'notes/b.md'), 'utf8')).toBe(
       'edited',
     )
+  })
+
+  it('leaves files alone that the name matches as a pattern', async () => {
+    const root = await makeRepo()
+    await write(root, 'notes/[ab].md', 'original')
+    await write(root, 'notes/a.md', 'original')
+    git(root, 'add', '-A')
+    git(root, 'commit', '-m', 'first')
+
+    await write(root, 'notes/[ab].md', 'edited')
+    await write(root, 'notes/a.md', 'edited')
+
+    await createGitService(root).discard(['notes/[ab].md'])
+
+    expect(git(root, 'diff', '--name-only').trim()).toBe('notes/a.md')
   })
 })
 

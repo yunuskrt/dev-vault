@@ -428,6 +428,79 @@ describe('the spawn environment', () => {
   })
 })
 
+describe('resolve — only a file that is in conflict', () => {
+  const OTHER = 'notes/other.md'
+
+  // One file in conflict, and one with an edit that isn't committed
+  const makeWithEdit = async (): Promise<string> => {
+    const { local } = await makeMergeConflict()
+    await write(local, OTHER, 'staged\n')
+    git(local, 'add', OTHER)
+    await write(local, OTHER, 'not committed\n')
+    return local
+  }
+
+  it.each([OTHER, '.', 'notes', 'notes/../notes/other.md', 'notes/gone.md'])(
+    'refuses `%s` and changes nothing',
+    async (target) => {
+      const root = await makeWithEdit()
+      const conflicted = await read(root, NOTE)
+      const status = git(root, 'status', '--porcelain')
+
+      for (const side of ['mine', 'theirs'] as const) {
+        await expect(
+          createGitService(root).resolve(target, side),
+        ).rejects.toMatchObject({ code: 'NOT_IN_CONFLICT' })
+      }
+
+      expect(await read(root, OTHER)).toBe('not committed\n')
+      expect(await read(root, NOTE)).toBe(conflicted)
+      expect(git(root, 'status', '--porcelain')).toBe(status)
+    },
+  )
+
+  it('refuses the second of two answers for one file', async () => {
+    const { local } = await makeMergeConflict()
+    const service = createGitService(local)
+
+    const results = await Promise.allSettled([
+      service.resolve(NOTE, 'mine'),
+      service.resolve(NOTE, 'theirs'),
+    ])
+
+    expect(results.map((result) => result.status)).toEqual([
+      'fulfilled',
+      'rejected',
+    ])
+    expect(await read(local, NOTE)).toBe(MINE)
+  })
+
+  it('leaves files alone that the name matches as a pattern', async () => {
+    const { local } = await makeWorld()
+    const named = 'notes/[ab].md'
+    const matched = 'notes/a.md'
+
+    await write(local, named, 'base\n')
+    await write(local, matched, 'base\n')
+    git(local, 'add', '-A')
+    git(local, 'commit', '-m', 'two files')
+    git(local, 'checkout', '-b', 'side')
+    await write(local, named, THEIRS)
+    git(local, 'commit', '-am', 'side edit')
+    git(local, 'checkout', 'main')
+    await write(local, named, MINE)
+    git(local, 'commit', '-am', 'main edit')
+    expect(() => git(local, 'merge', 'side')).toThrow()
+    await write(local, matched, 'not committed\n')
+
+    await createGitService(local).resolve(named, 'theirs')
+
+    expect(await read(local, named)).toBe(THEIRS)
+    expect(await read(local, matched)).toBe('not committed\n')
+    expect(git(local, 'diff', '--name-only').trim()).toBe(matched)
+  })
+})
+
 describe('safety', () => {
   it('classifies a resolve on a non-repository rather than leaking stderr', async () => {
     const bare = await temp('not-a-repo')

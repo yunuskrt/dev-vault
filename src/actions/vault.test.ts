@@ -628,6 +628,23 @@ describe('conflict actions', () => {
     expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
   })
 
+  it('refuses a file that is no longer in conflict, and refreshes the list', async () => {
+    const root = await makeVault()
+    const file = await conflictAnItem(root)
+    await resolveConflict({ path: file, side: 'mine' })
+    revalidatePath.mockClear()
+
+    // As from a second tab that still shows the conflict
+    const result = await resolveConflict({ path: file, side: 'theirs' })
+
+    expect(result.success).toBe(false)
+    expect(result.error).toMatch(/no longer in conflict/)
+    expect(await fs.readFile(path.join(root, file), 'utf8')).toContain(
+      'from this computer',
+    )
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
+  })
+
   it('rejects a side that is not one of the two', async () => {
     const root = await makeVault()
     const file = await conflictAnItem(root)
