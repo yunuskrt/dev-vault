@@ -9,15 +9,34 @@ type Props = {
   error?: string
   // Shown until there is an error, which takes its place
   hint?: string
+  // Beside the label, such as an AI button
+  action?: React.ReactNode
+  // Under the field and its message, such as AI suggestions
+  footer?: React.ReactNode
   children: React.ReactNode
 }
 
-const FormField = ({ id, label, error, hint, children }: Props) => {
+const FormField = ({
+  id,
+  label,
+  error,
+  hint,
+  action,
+  footer,
+  children,
+}: Props) => {
   const message = error ?? hint
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      {action ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Label htmlFor={id}>{label}</Label>
+          {action}
+        </div>
+      ) : (
+        <Label htmlFor={id}>{label}</Label>
+      )}
       {children}
       {message && (
         <p
@@ -30,6 +49,7 @@ const FormField = ({ id, label, error, hint, children }: Props) => {
           {message}
         </p>
       )}
+      {footer}
     </div>
   )
 }

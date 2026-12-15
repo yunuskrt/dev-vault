@@ -8,11 +8,26 @@ type Props = {
   value: string
   error?: string
   onChange: (value: string) => void
+  action?: React.ReactNode
+  footer?: React.ReactNode
 }
 
-const DescriptionField = ({ id, value, error, onChange }: Props) => {
+const DescriptionField = ({
+  id,
+  value,
+  error,
+  onChange,
+  action,
+  footer,
+}: Props) => {
   return (
-    <FormField id={id} label="Description" error={error}>
+    <FormField
+      id={id}
+      label="Description"
+      error={error}
+      action={action}
+      footer={footer}
+    >
       <Textarea
         id={id}
         value={value}

@@ -33,7 +33,7 @@ const AiRequestStatus = ({
     <div
       className={cn(
         'flex flex-wrap items-center gap-x-3 gap-y-2',
-        state.status === 'idle' || isMessageHidden ? 'sr-only' : 'mt-3',
+        (state.status === 'idle' || isMessageHidden) && 'sr-only',
       )}
     >
       <p
@@ -47,6 +47,7 @@ const AiRequestStatus = ({
       </p>
       {state.status === 'running' && (
         <Button
+          type="button"
           id={cancelId}
           variant="ghost"
           size="sm"
@@ -58,6 +59,7 @@ const AiRequestStatus = ({
       )}
       {canRetry && (
         <Button
+          type="button"
           variant="outline"
           size="sm"
           className={TOUCH_SIZE}

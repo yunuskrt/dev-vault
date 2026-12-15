@@ -1,5 +1,11 @@
-import type { AiItemInput } from '@/types/ai'
-import type { Item } from '@/types/vault'
+import { parseTags } from '@/lib/item-form'
+import { AI_ITEM_TYPES } from '@/types/ai'
+import type { AiItemInput, AiItemType } from '@/types/ai'
+import type { ItemFormValues } from '@/types/item-form'
+import type { Item, ItemTypeId } from '@/types/vault'
+
+const isAiItemType = (type: ItemTypeId): type is AiItemType =>
+  (AI_ITEM_TYPES as readonly string[]).includes(type)
 
 // What the AI routes read: null for a link, an image or a file
 export const aiInputFromItem = (item: Item): AiItemInput | null => {
@@ -17,6 +23,23 @@ export const aiInputFromItem = (item: Item): AiItemInput | null => {
   }
 }
 
+// The form's text as typed, so a suggestion fits what isn't saved yet
+export const aiInputFromForm = (values: ItemFormValues): AiItemInput | null => {
+  if (!isAiItemType(values.type)) return null
+
+  return {
+    type: values.type,
+    title: values.title.trim(),
+    description: values.description.trim(),
+    content: values.content,
+    language:
+      values.type === 'snippet' || values.type === 'command'
+        ? values.language.trim()
+        : '',
+    tags: parseTags(values.tags),
+  }
+}
+
 // Kept in the order the user accepted them, after the item's own
 export const mergeTags = (own: string[], accepted: string[]): string[] => {
   const seen = new Set(own.map((tag) => tag.toLowerCase()))
@@ -27,6 +50,15 @@ export const mergeTags = (own: string[], accepted: string[]): string[] => {
     return true
   })
   return [...own, ...added]
+}
+
+// Onto the Tags field's text, unless a spelling of it is there already
+export const addTagToText = (text: string, tag: string): string => {
+  const key = tag.toLowerCase()
+  if (parseTags(text).some((entry) => entry.toLowerCase() === key)) return text
+
+  const kept = text.replace(/[\s,]+$/, '')
+  return kept ? `${kept}, ${tag}` : tag
 }
 
 // FNV-1a: short enough for a React key, and changes with any character
