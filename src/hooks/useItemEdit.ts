@@ -10,10 +10,10 @@ import {
 import { toast } from 'sonner'
 import { updateItem } from '@/actions/vault'
 import {
-  changedFields,
   checkItemEdit,
   clearChangedErrors,
   firstErrorField,
+  isItemEditChanged,
   itemFormValues,
 } from '@/lib/item-form'
 import { UNREACHABLE_MESSAGE } from '@/lib/messages'
@@ -59,8 +59,7 @@ export const useItemEdit = ({ idPrefix, onDone }: Options): ItemEdit => {
   const focusBeforeSave = useRef<HTMLElement | null>(null)
 
   const isDirty =
-    session !== null &&
-    changedFields(session.initial, session.values).length > 0
+    session !== null && isItemEditChanged(session.initial, session.values)
   const hasFailed =
     session !== null && (session.error !== null || session.isChangedElsewhere)
 

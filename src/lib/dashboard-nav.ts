@@ -6,9 +6,11 @@ import {
   getDominantTypeColor,
 } from '@/lib/item-types'
 import { collectionHref } from '@/lib/collection-href'
+import { sortCollectionOptions } from '@/lib/collection-search'
 import { loadVault, loadVaultIndex, topCollectionsByRecency } from '@/lib/vault'
 import type {
   CollectionNavEntry,
+  CollectionOption,
   PrimaryNavEntry,
   TypeNavEntry,
 } from '@/types/dashboard'
@@ -69,3 +71,11 @@ export const getTypeNavEntry = async (
   id: string,
 ): Promise<TypeNavEntry | undefined> =>
   (await getTypeNav()).find((entry) => entry.id === id)
+
+// Every collection, for the item forms. Only what they show is sent
+export const getCollectionOptions = async (): Promise<CollectionOption[]> => {
+  const { collections } = await loadVault()
+  return sortCollectionOptions(
+    collections.map(({ id, name }) => ({ id, name })),
+  )
+}

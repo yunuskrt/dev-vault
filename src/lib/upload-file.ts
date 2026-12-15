@@ -8,7 +8,10 @@ const UNREADABLE_ANSWER = 'The upload could not be saved to your vault.'
 
 const FILE_GONE = 'That file was changed or moved. Choose it again.'
 
-type UploadInput = Pick<ItemFormInput, 'title' | 'description' | 'tags'> & {
+type UploadInput = Pick<
+  ItemFormInput,
+  'title' | 'description' | 'tags' | 'collectionIds'
+> & {
   type: UploadItemType
   file: File
 }
@@ -29,6 +32,8 @@ const uploadForm = (input: UploadInput): FormData => {
   form.set('title', input.title)
   if (input.description) form.set('description', input.description)
   form.set('tags', input.tags.join(','))
+  // One entry each, as an id written by hand may hold a comma
+  for (const id of input.collectionIds ?? []) form.append('collectionIds', id)
   form.set('file', input.file)
 
   return form

@@ -130,3 +130,9 @@ export type VaultAlerts = {
   operation: GitOperation | null
   issues: VaultIssue[]
 }
+
+// For choosing an item's collections: plain data, sorted by name
+export type CollectionOption = {
+  id: string
+  name: string
+}

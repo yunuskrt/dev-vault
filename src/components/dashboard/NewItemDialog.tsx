@@ -27,6 +27,7 @@ import UploadProgress from '@/components/dashboard/new-item-dialog/UploadProgres
 type Props = {
   // Read once: the shell gives each opening a new key
   initialType: ItemTypeId
+  initialCollectionIds: string[]
   open: boolean
   onClose: () => void
   returnFocus: () => void
@@ -34,11 +35,22 @@ type Props = {
 
 type Mode = 'item' | 'import'
 
-const NewItemDialog = ({ initialType, open, onClose, returnFocus }: Props) => {
+const NewItemDialog = ({
+  initialType,
+  initialCollectionIds,
+  open,
+  onClose,
+  returnFocus,
+}: Props) => {
   const idPrefix = useId()
   const [mode, setMode] = useState<Mode>('item')
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
-  const form = useItemCreate({ idPrefix, initialType, onDone: onClose })
+  const form = useItemCreate({
+    idPrefix,
+    initialType,
+    initialCollectionIds,
+    onDone: onClose,
+  })
   const importer = useFileImport({ onDone: onClose })
   const { values, file, isSaving, percent } = form
   const isSending = percent !== null && percent < 100

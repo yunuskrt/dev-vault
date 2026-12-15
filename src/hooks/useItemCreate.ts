@@ -18,7 +18,7 @@ import {
   clearChangedErrors,
   emptyItemForm,
   firstErrorField,
-  hasItemText,
+  hasItemInput,
   isUploadType,
   refusedFileMessage,
   titleForFile,
@@ -37,6 +37,7 @@ type Options = {
   // Each field's id is this, a dash and the field's name
   idPrefix: string
   initialType: ItemTypeId
+  initialCollectionIds: string[]
   onDone: () => void
 }
 
@@ -61,10 +62,13 @@ export type ItemCreate = {
 export const useItemCreate = ({
   idPrefix,
   initialType,
+  initialCollectionIds,
   onDone,
 }: Options): ItemCreate => {
   const router = useRouter()
-  const [values, setValues] = useState(() => emptyItemForm(initialType))
+  const [values, setValues] = useState(() =>
+    emptyItemForm(initialType, initialCollectionIds),
+  )
   const [file, setFile] = useState<File | null>(null)
   const [errors, setErrors] = useState<ItemFormErrors>({})
   const [error, setError] = useState<string | null>(null)
@@ -216,7 +220,7 @@ export const useItemCreate = ({
     file,
     errors,
     error,
-    hasInput: hasItemText(values) || file !== null,
+    hasInput: hasItemInput(values) || file !== null,
     isSaving,
     percent: isSaving ? percent : null,
     focusField,

@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -27,7 +27,7 @@ Not Started
 
 ## Open Questions
 
-Defaults stand unless changed at load:
+Answered at load on 2026-12-15. Every default stood:
 
 - On edit, an id in the item's file that no collection has (written by hand, or a deleted collection on another computer)? Default: **kept, and not shown**, as the edit form already keeps hand-written keys
 - Does choosing a collection count as input, so that closing asks first? Default: **yes**, like a tag
@@ -53,3 +53,14 @@ Defaults stand unless changed at load:
   - Edit one: take one collection away and add another. Check that an id written by hand stays in the file
   - New Item from a collection's page
   - 1280px and 375px with touch, light mode, keyboard only, no console errors. `npm run check` passes
+
+**Deviations recorded during implementation:**
+
+- The field is not in `FORM_FIELDS`, as it has no text and no error. `ItemForm` shows it after the other fields, Tags last among them, for every type
+- The search ignores accents too, so `gor` finds `Görevler` (`foldForSearch`)
+- The upload sends one `collectionIds` entry per id, not a comma list, as an id written by hand may hold a comma. The route reads them with `getAll`
+- `npx shadcn add popover` imported `cn` from an npm package of that name and added it to `package.json`. Reverted; the file imports `@/lib/utils`
+- New Item reads the address to know a collection's page (`collectionIdFromPath`), so the sidebar's button preselects it too, not only one on the page
+- Chips follow the order of the list, by name, not the order in the file. Saving keeps the file's order and adds new ids at the end
+- After a chip is removed, the focus moves to the next chip, or to **Choose**
+- The pop-up is named "Choose collections", as it is a dialog of its own

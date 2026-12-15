@@ -37,7 +37,10 @@ export const FORM_FIELDS: Record<ItemTypeId, readonly ItemFormField[]> = {
 export const isUploadType = (type: ItemTypeId): type is UploadItemType =>
   type === 'image' || type === 'file'
 
-export const emptyItemForm = (type: ItemTypeId): ItemFormValues => ({
+export const emptyItemForm = (
+  type: ItemTypeId,
+  collectionIds: string[] = [],
+): ItemFormValues => ({
   type,
   title: '',
   description: '',
@@ -45,6 +48,7 @@ export const emptyItemForm = (type: ItemTypeId): ItemFormValues => ({
   content: '',
   url: '',
   tags: '',
+  collectionIds,
 })
 
 // What the new type has no field for is emptied, so it isn't sent later
@@ -60,6 +64,7 @@ export const changeItemType = (
     title: values.title,
     description: values.description,
     tags: values.tags,
+    collectionIds: values.collectionIds,
     language: fields.includes('language') ? values.language : empty.language,
     content: fields.includes('content') ? values.content : empty.content,
     url: fields.includes('url') ? values.url : empty.url,
@@ -71,6 +76,10 @@ export const hasItemText = (values: ItemFormValues): boolean =>
   FORM_FIELDS[values.type].some(
     (field) => field !== 'language' && values[field].trim() !== '',
   )
+
+// A chosen collection is input too, like a tag
+export const hasItemInput = (values: ItemFormValues): boolean =>
+  hasItemText(values) || values.collectionIds.length > 0
 
 // Cut, not refused: the user never typed it
 export const titleFromFileName = (name: string): string =>
@@ -253,6 +262,9 @@ export const checkItemForm = (
     ...(has('content') ? { content: data.content } : {}),
     ...(has('url') ? { url: data.url } : {}),
     tags: data.tags,
+    ...(values.collectionIds.length > 0
+      ? { collectionIds: values.collectionIds }
+      : {}),
   }
 
   return { success: true, data: input }
@@ -267,6 +279,7 @@ export const itemFormValues = (item: Item): ItemFormValues => ({
   content: ('content' in item && item.content) || '',
   url: item.type === 'url' ? item.url : '',
   tags: item.tags.join(', '),
+  collectionIds: item.collectionIds,
 })
 
 const sameData = (
@@ -290,6 +303,17 @@ export const changedFields = (
   )
 }
 
+// The order they were chosen in doesn't count
+const sameCollections = (before: string[], after: string[]): boolean =>
+  before.length === after.length && after.every((id) => before.includes(id))
+
+export const isItemEditChanged = (
+  initial: ItemFormValues,
+  values: ItemFormValues,
+): boolean =>
+  changedFields(initial, values).length > 0 ||
+  !sameCollections(initial.collectionIds, values.collectionIds)
+
 // Only what changed is checked, so an old fault elsewhere doesn't block
 export const checkItemEdit = (
   initial: ItemFormValues,
@@ -304,6 +328,9 @@ export const checkItemEdit = (
   const patch: ItemFormPatch = Object.fromEntries(
     fields.map((field) => [field, data[field]]),
   )
+  if (!sameCollections(initial.collectionIds, values.collectionIds)) {
+    patch.collectionIds = values.collectionIds
+  }
 
   return { success: true, patch }
 }

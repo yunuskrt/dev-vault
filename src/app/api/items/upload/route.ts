@@ -14,10 +14,11 @@ const field = (form: FormData, name: string): string | undefined => {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
 }
 
-const list = (form: FormData, name: string): string[] | undefined =>
-  field(form, name)
-    ?.split(',')
-    .map((entry) => entry.trim())
+// One entry each, as an id may hold a comma
+const ids = (form: FormData, name: string): string[] =>
+  form
+    .getAll(name)
+    .flatMap((entry) => (typeof entry === 'string' ? [entry.trim()] : []))
     .filter(Boolean)
 
 export const POST = async (request: Request): Promise<Response> => {
@@ -45,7 +46,7 @@ export const POST = async (request: Request): Promise<Response> => {
     title: field(form, 'title') ?? titleFromFileName(upload.name),
     description: field(form, 'description'),
     tags: parseTags(field(form, 'tags') ?? ''),
-    collectionIds: list(form, 'collectionIds'),
+    collectionIds: ids(form, 'collectionIds'),
   })
   if (!fields.success) return jsonError(firstIssue(fields.error), 400)
 

@@ -11,7 +11,9 @@ import {
   emptyItemForm,
   FORM_FIELDS,
   firstErrorField,
+  hasItemInput,
   hasItemText,
+  isItemEditChanged,
   isUploadType,
   itemFormValues,
   parseTags,
@@ -269,6 +271,17 @@ describe('checkItemForm', () => {
     expect(check.success && check.data.tags).toEqual(['same'])
   })
 
+  it('sends the chosen collections, and none when none were chosen', () => {
+    const note = form('note', { title: 'T', collectionIds: ['a', 'b'] })
+    const check = checkItemForm(note)
+
+    expect(check.success && check.data.collectionIds).toEqual(['a', 'b'])
+    expect(checkItemForm(form('note', { title: 'T' }))).toEqual({
+      success: true,
+      data: { type: 'note', title: 'T', content: '', tags: [] },
+    })
+  })
+
   it('requires a language for code', () => {
     const check = checkItemForm(form('snippet', { title: 'x', language: '' }))
 
@@ -299,6 +312,12 @@ describe('changeItemType', () => {
       content: 'C',
       tags: 'a',
     })
+  })
+
+  it('keeps the chosen collections, which every type has', () => {
+    const snippet = form('snippet', { collectionIds: ['a'] })
+
+    expect(changeItemType(snippet, 'url').collectionIds).toEqual(['a'])
   })
 
   it('empties what the new type has no field for', () => {
@@ -344,6 +363,17 @@ describe('hasItemText', () => {
 
   it('is true with an address on a link', () => {
     expect(hasItemText(form('url', { url: 'a' }))).toBe(true)
+  })
+})
+
+describe('hasItemInput', () => {
+  it('is false for an empty form', () => {
+    expect(hasItemInput(emptyItemForm('note'))).toBe(false)
+  })
+
+  it('is true with text, or with a collection chosen', () => {
+    expect(hasItemInput(form('note', { title: 'x' }))).toBe(true)
+    expect(hasItemInput(emptyItemForm('note', ['a']))).toBe(true)
   })
 })
 
@@ -425,6 +455,13 @@ describe('the file of a new item', () => {
         tags: ['a', 'b'],
       },
     })
+  })
+
+  it('sends the collections of an upload', () => {
+    const values = form('file', { title: 'Doc', collectionIds: ['a'] })
+    const check = checkItemForm(values, PHOTO)
+
+    expect(check.success && check.data.collectionIds).toEqual(['a'])
   })
 
   it('must be an image for the type Image, and can be anything for File', () => {
@@ -543,7 +580,13 @@ describe('itemFormValues', () => {
       content: 'const x = 1  \n',
       url: '',
       tags: 'react, hooks',
+      collectionIds: [],
     })
+  })
+
+  it('holds the collections of the item', () => {
+    const item = { ...snippet, collectionIds: ['a', 'gone'] }
+    expect(itemFormValues(item).collectionIds).toEqual(['a', 'gone'])
   })
 
   it('gives an image only the fields it has, and plain text', () => {
@@ -666,5 +709,40 @@ describe('checkItemEdit', () => {
       success: true,
       patch: { url: 'https://b.dev' },
     })
+  })
+})
+
+describe('collections on edit', () => {
+  const initial = itemFormValues({ ...snippet, collectionIds: ['a', 'gone'] })
+
+  it('is unchanged when only the order changed', () => {
+    const values = { ...initial, collectionIds: ['gone', 'a'] }
+
+    expect(isItemEditChanged(initial, values)).toBe(false)
+    expect(checkItemEdit(initial, values)).toEqual({ success: true, patch: {} })
+  })
+
+  it('keeps an id no collection has when another is added', () => {
+    const values = { ...initial, collectionIds: ['a', 'gone', 'b'] }
+
+    expect(isItemEditChanged(initial, values)).toBe(true)
+    expect(checkItemEdit(initial, values)).toEqual({
+      success: true,
+      patch: { collectionIds: ['a', 'gone', 'b'] },
+    })
+  })
+
+  it('sends an empty list when the last one is taken away', () => {
+    const values = { ...initial, collectionIds: [] }
+
+    expect(checkItemEdit(initial, values)).toEqual({
+      success: true,
+      patch: { collectionIds: [] },
+    })
+  })
+
+  it('counts a changed text field as a change too', () => {
+    expect(isItemEditChanged(initial, initial)).toBe(false)
+    expect(isItemEditChanged(initial, { ...initial, title: 'X' })).toBe(true)
   })
 })

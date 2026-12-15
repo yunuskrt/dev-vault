@@ -511,6 +511,28 @@ describe('POST /api/items/upload', () => {
     expect((await readVault(root)).items[0].tags).toEqual(['React', 'b'])
   })
 
+  it('saves every collection sent, a comma in an id included', async () => {
+    const root = await makeVault()
+    const form = new FormData()
+    form.set('file', new File(['PNG'], 'a.png', { type: 'image/png' }))
+    for (const id of ['notes', 'a,b', ' ', 'q&a'])
+      form.append('collectionIds', id)
+
+    const response = await POST(
+      new Request('http://localhost/api/items/upload', {
+        method: 'POST',
+        body: form,
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    expect((await readVault(root)).items[0].collectionIds).toEqual([
+      'notes',
+      'a,b',
+      'q&a',
+    ])
+  })
+
   it('cuts a title that comes from a long file name', async () => {
     const root = await makeVault()
 
