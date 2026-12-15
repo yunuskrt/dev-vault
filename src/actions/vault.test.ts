@@ -16,6 +16,7 @@ const {
   completeMerge,
   createCollection,
   createItem,
+  createItems,
   deleteItem,
   openInEditor,
   resolveConflict,
@@ -92,6 +93,43 @@ describe('the action contract', () => {
     expect(result.success).toBe(false)
     expect(result.error).toBe('A title is required.')
     expect(result.data).toBeUndefined()
+  })
+
+  it('saves a list item by item, a bad one failing alone', async () => {
+    const root = await makeVault()
+
+    const result = await createItems([
+      { type: 'note', title: 'One' },
+      { type: 'note', title: '   ' },
+      { type: 'snippet', title: 'Two', language: 'ts', content: 'x' },
+    ])
+
+    expect(result.data?.map((outcome) => outcome.success)).toEqual([
+      true,
+      false,
+      true,
+    ])
+    expect(result.data?.[1]).toEqual({
+      success: false,
+      error: 'A title is required.',
+    })
+    expect(
+      result.data?.map((outcome) => outcome.success && outcome.data.title),
+    ).toEqual(['One', false, 'Two'])
+    expect((await readVault(root)).items).toHaveLength(2)
+    expect(revalidatePath).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses an empty list, or one over the limit of an import', async () => {
+    await makeVault()
+
+    expect((await createItems([])).success).toBe(false)
+    const many = Array.from({ length: 51 }, () => ({
+      type: 'note',
+      title: 'x',
+    }))
+    expect((await createItems(many)).success).toBe(false)
+    expect(revalidatePath).not.toHaveBeenCalled()
   })
 
   it('does not revalidate when the mutation failed', async () => {

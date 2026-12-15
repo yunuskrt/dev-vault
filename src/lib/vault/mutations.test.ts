@@ -13,6 +13,7 @@ import {
   commitAll,
   createCollection,
   createItem,
+  createItems,
   deleteCollection,
   deleteItem,
   setItemFlag,
@@ -83,6 +84,81 @@ afterEach(async () => {
       .splice(0)
       .map((dir) => fs.rm(dir, { recursive: true, force: true })),
   )
+})
+
+describe('createItems', () => {
+  it('gives files of one title their own id, all from one read', async () => {
+    const root = await makeVault()
+
+    const outcomes = await createItems([note('Docker'), note('Docker')])
+
+    expect(
+      outcomes.map((outcome) => 'item' in outcome && outcome.item.id),
+    ).toEqual(['docker', 'docker-2'])
+    const { items, errors } = await readVault(root)
+    expect(errors).toEqual([])
+    expect(items).toHaveLength(2)
+  })
+
+  it('gives two images of one title their own id', async () => {
+    await makeVault()
+    const image = (fileName: string): NewItemInput => ({
+      type: 'image',
+      title: 'Diagram',
+      fileName,
+    })
+
+    const outcomes = await createItems([image('a.png'), image('b.png')])
+
+    expect(
+      outcomes.map((outcome) => 'item' in outcome && outcome.item.id),
+    ).toEqual(['diagram', 'diagram-2'])
+  })
+
+  it('never takes the name of a file it could not read', async () => {
+    const root = await makeVault()
+    await fs.mkdir(path.join(root, 'notes'))
+    await fs.writeFile(path.join(root, 'notes', 'docker.md'), '---\n: [\n')
+
+    const [outcome] = await createItems([note('Docker')])
+
+    expect(outcome && 'item' in outcome && outcome.item.id).toBe('docker-2')
+    expect(
+      await fs.readFile(path.join(root, 'notes', 'docker.md'), 'utf8'),
+    ).toBe('---\n: [\n')
+  })
+
+  it('fails one item alone and saves the rest, in order', async () => {
+    await makeVault()
+    const image: NewItemInput = {
+      type: 'image',
+      title: 'Diagram',
+      fileName: 'diagram.png',
+    }
+
+    const outcomes = await createItems([note('A'), image, image, note('B')])
+
+    expect(outcomes.map((outcome) => 'item' in outcome)).toEqual([
+      true,
+      true,
+      false,
+      true,
+    ])
+    const failed = outcomes[2]
+    expect(failed && 'error' in failed && failed.error).toBeInstanceOf(
+      VaultError,
+    )
+  })
+
+  it('stages every file it saved', async () => {
+    const root = await makeVault()
+
+    await createItems([note('A'), note('B')])
+
+    expect(
+      git(root, 'diff', '--cached', '--name-only').trim().split('\n'),
+    ).toEqual(['notes/a.md', 'notes/b.md'])
+  })
 })
 
 describe('createItem', () => {

@@ -37,7 +37,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 - [x] **Phase 19 — Item Actions**: Copy, favorite, pin, delete and commit from the drawer.
 - [x] **Phase 20 — Create & Edit Items**: New Item and edit forms with Markdown and code editors, tags.
 - [x] **Phase 37 — Editor Settings**: Font size, tab size, word wrap and theme for the code editor.
-- [ ] **Phase 21 — Files & Images**: Upload form, image previews, download, import from files.
+- [x] **Phase 21 — Files & Images**: Upload form, image previews, download, import from files.
 - [ ] **Phase 22 — Collection Management**: Create, edit and delete collections; assign items to them.
 - [ ] **Phase 39 — Pagination**: 25, 50 or 100 items per page on every item list.
 
@@ -79,7 +79,6 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 21 | Gap | An upload hidden by the user's Git ignore rules reports success but is never committed; refuse it first |
 | 22 | Gap | New Collection and the card menu's Edit and Delete do nothing on click |
 | 22 | Gap | A collection's description is missing from its own page |
 | 22 | Gap | A collection whose id has a space or a letter such as `ö` gives 404 on its own page; only hand-written ids can |
@@ -89,6 +88,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 | 28 | Gap | An idle page keeps old Git status until the next navigation |
 | 29 | Gap | The mobile header logo differs from the sidebar logo |
 | 29 | Gap | A toast covers the drawer's Commit button for a few seconds, and all of it on a phone |
+| 29 | Gap | Dialog icon buttons (Close, Back, an import row's Remove) are 28px high, small for touch |
 | 30 | Gap | A rejected Git login has only been tested by matching its error text |
 | 31 | Decide | CLI folder, and how it shares `src/lib/` with the app |
 | 31 | Gap | In a vault inside a bigger repository Commit finds nothing to commit; support it, or refuse it at setup |

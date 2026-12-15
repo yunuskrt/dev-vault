@@ -359,17 +359,45 @@ const saveWithFreeId = async <T>(
   }
 }
 
-const addItem = async (
-  { root, git, autoCommit }: OpenVault,
-  input: NewItemInput,
-): Promise<MutationResult<Item>> => {
+// What new items know of the vault, kept up to date as each is saved
+type KnownNames = {
+  ids: Set<string>
+  // On disk, in lower case, per directory. Read when first needed
+  names: Map<string, Set<string>>
+}
+
+const readKnownNames = async (root: string): Promise<KnownNames> => {
   const { items } = await readVault(root)
+  return { ids: new Set(items.map(({ id }) => id)), names: new Map() }
+}
+
+const namesIn = async (
+  root: string,
+  known: KnownNames,
+  directory: string,
+): Promise<Set<string>> => {
+  const cached = known.names.get(directory)
+  if (cached) return cached
+
+  const names = await takenNames(root, directory)
+  known.names.set(directory, names)
+  return names
+}
+
+// Writes the file only. The caller stages it and schedules the commit
+const writeItemFile = async (
+  { root, git }: OpenVault,
+  input: NewItemInput,
+  known: KnownNames,
+): Promise<{ item: Item; path: string }> => {
   const { type, title, fileName } = input
   const directory = TYPE_DIRECTORIES[type]
 
   // Has no next name to try: context/docs/code-notes.md § Slugs
   const isBinary = isAssetDirectory(directory)
-  const names = isBinary ? new Set<string>() : await takenNames(root, directory)
+  const names = isBinary
+    ? new Set<string>()
+    : await namesIn(root, known, directory)
 
   const timestamp = nowIso()
 
@@ -402,16 +430,28 @@ const addItem = async (
     )
   }
 
-  const { item, path } = await saveWithFreeId(
-    title,
-    new Set(items.map(({ id }) => id)),
-    names,
-    saveAs,
-  )
-  await stage(git, [path])
+  const saved = await saveWithFreeId(title, known.ids, names, saveAs)
+  known.ids.add(saved.item.id)
+  if (!isBinary) names.add(`${saved.item.id}.md`)
 
-  const message = buildCommitMessage('Add', item.type, item.title)
-  if (autoCommit) scheduleAutoCommit(root, message)
+  return saved
+}
+
+const scheduleAdd = ({ root, autoCommit }: OpenVault, item: Item): void => {
+  if (autoCommit) {
+    scheduleAutoCommit(root, buildCommitMessage('Add', item.type, item.title))
+  }
+}
+
+const addItem = async (
+  vault: OpenVault,
+  input: NewItemInput,
+): Promise<MutationResult<Item>> => {
+  const known = await readKnownNames(vault.root)
+  const { item, path } = await writeItemFile(vault, input, known)
+
+  await stage(vault.git, [path])
+  scheduleAdd(vault, item)
 
   return { data: item, paths: [path], commit: null }
 }
@@ -421,6 +461,35 @@ export const createItem = async (
 ): Promise<MutationResult<Item>> => {
   const vault = await openVaultForWriting()
   return saving.enqueue(vault.root, () => addItem(vault, input))
+}
+
+export type ItemsOutcome = { item: Item } | { error: unknown }
+
+// Reads the vault once, so a batch costs little more than one item
+export const createItems = async (
+  inputs: readonly NewItemInput[],
+): Promise<ItemsOutcome[]> => {
+  const vault = await openVaultForWriting()
+
+  return saving.enqueue(vault.root, async () => {
+    const known = await readKnownNames(vault.root)
+    const outcomes: ItemsOutcome[] = []
+    const paths: string[] = []
+
+    for (const input of inputs) {
+      try {
+        const { item, path } = await writeItemFile(vault, input, known)
+        outcomes.push({ item })
+        paths.push(path)
+        scheduleAdd(vault, item)
+      } catch (error) {
+        outcomes.push({ error })
+      }
+    }
+
+    await stage(vault.git, paths)
+    return outcomes
+  })
 }
 
 const assertNotIgnored = async (
