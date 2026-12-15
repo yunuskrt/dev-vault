@@ -5,6 +5,8 @@ import {
   aiInputFromItem,
   aiTextKey,
   canExplain,
+  canOptimize,
+  isSameText,
   mergeTags,
 } from '@/lib/ai-item'
 import { emptyItemForm } from '@/lib/item-form'
@@ -64,16 +66,16 @@ describe('aiInputFromItem', () => {
   })
 })
 
-describe('canExplain', () => {
-  const input: AiItemInput = {
-    type: 'snippet',
-    title: 'Debounce',
-    description: '',
-    content: 'const x = 1',
-    language: '',
-    tags: [],
-  }
+const input: AiItemInput = {
+  type: 'snippet',
+  title: 'Debounce',
+  description: '',
+  content: 'const x = 1',
+  language: '',
+  tags: [],
+}
 
+describe('canExplain', () => {
   it('takes snippets and commands, not prompts or notes', () => {
     const taken = AI_ITEM_TYPES.filter((type) => canExplain({ ...input, type }))
 
@@ -82,6 +84,32 @@ describe('canExplain', () => {
 
   it('needs content, as a title alone has no code', () => {
     expect(canExplain({ ...input, content: ' \n' })).toBe(false)
+  })
+})
+
+describe('canOptimize', () => {
+  it('takes prompts only, and only with content', () => {
+    const taken = AI_ITEM_TYPES.filter((type) =>
+      canOptimize({ ...input, type }),
+    )
+
+    expect(taken).toEqual(['prompt'])
+    expect(canOptimize({ ...input, type: 'prompt', content: ' \n' })).toBe(
+      false,
+    )
+  })
+})
+
+describe('isSameText', () => {
+  it('looks past line ends and the space around the text', () => {
+    expect(isSameText('Rate it.\n\nNow.', '\nRate it.\r\n\r\nNow.\n')).toBe(
+      true,
+    )
+  })
+
+  it('sees a change inside the text, even of one space', () => {
+    expect(isSameText('Rate it.', 'Rate  it.')).toBe(false)
+    expect(isSameText('Rate it.', 'rate it.')).toBe(false)
   })
 })
 

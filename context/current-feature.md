@@ -81,3 +81,4 @@ Not Started
 - 26c AI Suggestions in the Forms: tags and summary fill the form fields.
 - 27a AI Answers Server: explain, optimize and ask routes; own limits.
 - 27b Explain and Ask: explain code or ask one question, in the drawer.
+- 27c Optimize a Prompt: compare two versions in the drawer, then save.

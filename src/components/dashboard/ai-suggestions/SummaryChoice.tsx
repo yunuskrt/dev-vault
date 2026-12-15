@@ -4,7 +4,7 @@ import React from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TOUCH_SIZE } from '@/lib/touch'
-import { cn } from '@/lib/utils'
+import SaveStatus from '@/components/dashboard/ai-suggestions/SaveStatus'
 
 type Props = {
   summary: string
@@ -64,15 +64,7 @@ const SummaryChoice = ({
         >
           {hasCurrent ? 'Keep current' : 'Dismiss'}
         </Button>
-        <p
-          role="status"
-          className={cn(
-            'text-sm wrap-anywhere',
-            error ? 'text-destructive' : 'text-muted-foreground',
-          )}
-        >
-          {isSaving ? 'Saving…' : error}
-        </p>
+        <SaveStatus isSaving={isSaving} error={error} />
       </div>
     </div>
   )
