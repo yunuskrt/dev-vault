@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { itemHref, openItem } from '@/hooks/useItemParam'
+import { itemHref, openItem, pushItem } from '@/hooks/useItemParam'
 
 // The browser's history, reduced to what `openItem` uses
 const stubWindow = (search: string, state: unknown = null) => {
   const history = { state, pushState: vi.fn(), replaceState: vi.fn() }
-  vi.stubGlobal('window', { location: { search }, history })
+  const location = { pathname: '/items/note', search }
+  vi.stubGlobal('window', { location, history })
   return history
 }
 
@@ -86,5 +87,31 @@ describe('openItem', () => {
       '',
       '?item=b',
     )
+  })
+})
+
+describe('pushItem', () => {
+  const href = '/items/note?page=2&item=a'
+
+  it('asks the server for the same page with the item', () => {
+    stubWindow('?page=2')
+    const router = { push: vi.fn(), replace: vi.fn() }
+    pushItem(router, 'a')
+
+    expect(router.push).toHaveBeenCalledExactlyOnceWith(href, {
+      scroll: false,
+    })
+    expect(router.replace).not.toHaveBeenCalled()
+  })
+
+  it('replaces the entry when an item is already open', () => {
+    stubWindow('?page=2&item=b')
+    const router = { push: vi.fn(), replace: vi.fn() }
+    pushItem(router, 'a')
+
+    expect(router.replace).toHaveBeenCalledExactlyOnceWith(href, {
+      scroll: false,
+    })
+    expect(router.push).not.toHaveBeenCalled()
   })
 })

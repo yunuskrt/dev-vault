@@ -8,19 +8,21 @@ import { useNewItem } from '@/hooks/useNewItem'
 import { ITEM_TYPE_META } from '@/lib/item-types'
 import type { DashboardItem } from '@/types/dashboard'
 import type { ItemTypeId } from '@/types/vault'
-import { withItemSort } from '@/lib/item-list-params'
+import { withItemSort, type Page, type PageSize } from '@/lib/item-list-params'
 import { ITEM_SORT_OPTIONS, type ItemSortId } from '@/lib/item-sort'
 import type { ItemView } from '@/types/items'
 import ItemDrawer from '@/components/dashboard/ItemDrawer'
 import ItemGrid from '@/components/dashboard/ItemGrid'
+import ItemPagination from '@/components/dashboard/ItemPagination'
 import ViewToggle from '@/components/dashboard/ViewToggle'
 import SortSelect from '@/components/dashboard/SortSelect'
 
 type Props = {
-  // Already in the order of `sort`
-  items: DashboardItem[]
+  // One page, already in the order of `sort`
+  list: Page<DashboardItem>
   sort: ItemSortId
-  // The item in the address, which may not be in `items`
+  pageSize: PageSize
+  // The item in the address, which may not be on this page
   linkedItem?: DashboardItem
   emptyMessage: string
   // Left out on a page with items of several types
@@ -28,8 +30,9 @@ type Props = {
 }
 
 const ItemBrowser = ({
-  items,
+  list,
   sort,
+  pageSize,
   linkedItem,
   emptyMessage,
   type,
@@ -78,12 +81,13 @@ const ItemBrowser = ({
       </div>
 
       <ItemGrid
-        items={items}
+        items={list.items}
         view={view}
         type={type}
         emptyMessage={emptyMessage}
       />
-      <ItemDrawer items={items} linkedItem={linkedItem} />
+      <ItemPagination list={list} pageSize={pageSize} />
+      <ItemDrawer items={list.items} linkedItem={linkedItem} />
     </div>
   )
 }

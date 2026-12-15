@@ -39,7 +39,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 - [x] **Phase 37 — Editor Settings**: Font size, tab size, word wrap and theme for the code editor.
 - [x] **Phase 21 — Files & Images**: Upload form, image previews, download, import from files.
 - [x] **Phase 22 — Collection Management**: Create, edit and delete collections; assign items to them.
-- [ ] **Phase 39 — Pagination**: 25, 50 or 100 items per page on every item list.
+- [x] **Phase 39 — Pagination**: 25, 50 or 100 items per page on every item list.
 
 ## Part 4 — Search
 
@@ -83,15 +83,17 @@ This file is for developer-side use and is edited only through `/todo` or on req
 | 23 | Decide | MiniSearch or FlexSearch; index on the server or in the browser |
 | 26 | Decide | Where an accepted summary is saved: `description`, a new field, or not at all |
 | 28 | Gap | An idle page keeps old Git status until the next navigation |
+| 28 | Gap | Choosing a sort while the server is stopped shows the browser's own error page |
+| 28 | Gap | Opening a card while a slow sort still loads drops the new sort |
 | 29 | Gap | The mobile header logo differs from the sidebar logo |
 | 29 | Gap | A toast covers the drawer's Commit button for a few seconds, and all of it on a phone |
 | 29 | Gap | Dialog icon buttons (Close, Back, an import row's Remove) are 28px high, a collection chip's Remove 32px on touch: small |
+| 29 | Gap | After **Open** in the "Created" toast the focus stays behind the drawer, so Tab moves through the hidden page |
 | 30 | Gap | A rejected Git login has only been tested by matching its error text |
 | 31 | Decide | CLI folder, and how it shares `src/lib/` with the app |
 | 31 | Gap | In a vault inside a bigger repository Commit finds nothing to commit; support it, or refuse it at setup |
 | 34 | Decide | ESLint 9 gets no more updates; move to 10 once the plugins in `eslint-config-next` support it |
 | 34 | Decide | npm package name (check it is free) and license |
-| 39 | Decide | Sorting moves from the browser to the server; keep the chosen sort in the URL or a cookie |
 | 40 | Decide | Which actions AI tools get; may they delete, commit and sync |
 
 ## Deferred
