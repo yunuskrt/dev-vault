@@ -7,6 +7,7 @@ import {
   pushItem,
   subscribe,
 } from '@/hooks/useItemParam'
+import { startNavigation } from '@/lib/latest-navigation'
 
 // The browser's history, reduced to what `openItem` uses
 const stubWindow = (search: string, state: unknown = null) => {
@@ -49,6 +50,15 @@ describe('itemHref', () => {
 })
 
 describe('openItem', () => {
+  // Its page would replace the list, and the drawer with it
+  it('wins over a page that still loads', () => {
+    stubWindow('')
+    const signal = startNavigation()
+    openItem('a')
+
+    expect(signal.aborted).toBe(true)
+  })
+
   it('adds one history entry, marked as ours', () => {
     const history = stubWindow('')
     openItem('a')

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { usePathname, useSearchParams, type useRouter } from 'next/navigation'
+import { cancelNavigation } from '@/lib/latest-navigation'
 
 const ITEM_PARAM = 'item'
 
@@ -50,6 +51,8 @@ const isItemEntry = (): boolean =>
   Boolean((window.history.state as ItemHistoryState)?.isItemEntry)
 
 export const openItem = (id: string): void => {
+  // A page that still loads would take the drawer away
+  cancelNavigation()
   const href = itemHref(id, window.location.search)
 
   // A double click opens twice, and closing must not land on the first
@@ -76,6 +79,8 @@ export const pushItem = (
 
   // As in `openItem`: closing must not land on the item before
   if (readItemId() !== null) {
+    // Left by a push that never came, as DevVault wasn't running
+    pushedItemId = null
     router.replace(href, { scroll: false })
     return
   }

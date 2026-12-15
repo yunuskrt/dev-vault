@@ -1,13 +1,13 @@
 'use client'
 
 import React from 'react'
-import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import AppLink from '@/components/dashboard/AppLink'
 import ColorDot from '@/components/dashboard/ColorDot'
 
 type Props = {
@@ -37,7 +37,7 @@ const SidebarRow = ({
 }: Props) => {
   const className = cn(
     'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
-    collapsed && 'justify-center px-0',
+    collapsed && 'relative justify-center px-0',
     active
       ? 'bg-sidebar-accent text-sidebar-accent-foreground'
       : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
@@ -70,16 +70,18 @@ const SidebarRow = ({
   )
 
   const row = href ? (
-    <Link
+    <AppLink
       href={href}
       className={className}
       aria-current={active ? 'page' : undefined}
       // Only an icon is left then, and a tooltip doesn't name a link
       aria-label={collapsed ? label : undefined}
       onClick={onNavigate}
+      // Beside the icon, which stays in its place
+      spinnerClassName={collapsed ? 'absolute right-0.5 size-3' : undefined}
     >
       {body}
-    </Link>
+    </AppLink>
   ) : (
     <div className={className}>{body}</div>
   )

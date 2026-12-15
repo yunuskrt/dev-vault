@@ -1,6 +1,6 @@
 import React from 'react'
-import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import AppLink from '@/components/dashboard/AppLink'
 
 type Props = {
   label: string
@@ -21,7 +21,7 @@ const PageLink = ({ label, href }: Props) => {
 
   return (
     <Button asChild variant="outline" size="sm" className={CLASS_NAME}>
-      <Link href={href}>{label}</Link>
+      <AppLink href={href}>{label}</AppLink>
     </Button>
   )
 }

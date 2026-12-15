@@ -1,6 +1,6 @@
 import React from 'react'
-import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import AppLink from '@/components/dashboard/AppLink'
 import MainHeader from '@/components/dashboard/MainHeader'
 import { TOUCH_SIZE } from '@/lib/touch'
 
@@ -25,7 +25,7 @@ const SystemPage = ({ title, message, link, action }: Props) => {
             variant={action ? 'outline' : 'default'}
             className={TOUCH_SIZE}
           >
-            <Link href={link.href}>{link.label}</Link>
+            <AppLink href={link.href}>{link.label}</AppLink>
           </Button>
         )}
       </div>

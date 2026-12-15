@@ -1,10 +1,10 @@
 import React from 'react'
-import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { collectionHref } from '@/lib/collection-href'
 import { pluralize } from '@/lib/format'
 import { colorForType } from '@/lib/item-types'
 import type { DashboardCollection } from '@/types/dashboard'
+import AppLink from '@/components/dashboard/AppLink'
 import CollectionMenu from '@/components/dashboard/CollectionMenu'
 import ColorDot from '@/components/dashboard/ColorDot'
 import TypeIcon from '@/components/dashboard/TypeIcon'
@@ -22,13 +22,13 @@ const CollectionCard = ({ collection }: Props) => {
       <div className="flex items-center gap-2">
         <ColorDot color={dotColor} size="md" />
         {/* The link covers the card through ::after. The menu sits above it */}
-        <h3 className="min-w-0 flex-1 truncate text-sm font-medium">
-          <Link
+        <h3 className="min-w-0 flex-1 text-sm font-medium">
+          <AppLink
             href={collectionHref(collection.id)}
-            className="after:absolute after:inset-0 after:rounded-[inherit] hover:underline"
+            className="flex items-center after:absolute after:inset-0 after:rounded-[inherit] hover:underline"
           >
-            {collection.name}
-          </Link>
+            <span className="truncate">{collection.name}</span>
+          </AppLink>
         </h3>
         <div className="relative z-10">
           <CollectionMenu collection={collection} className="-my-1 -mr-1" />
