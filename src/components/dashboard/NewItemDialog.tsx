@@ -15,8 +15,11 @@ import { useFileImport } from '@/hooks/useFileImport'
 import { useItemCreate } from '@/hooks/useItemCreate'
 import { useLeaveWarning } from '@/hooks/useLeaveWarning'
 import type { DroppedEntry } from '@/lib/dropped-file'
+import { focusFormField } from '@/lib/focus'
 import { isUploadType } from '@/lib/item-form'
+import { saveOnShortcut } from '@/lib/save-shortcut'
 import type { ItemTypeId } from '@/types/vault'
+import AlertText from '@/components/dashboard/AlertText'
 import DiscardDialog from '@/components/dashboard/DiscardDialog'
 import FileField from '@/components/dashboard/item-form/FileField'
 import ItemForm from '@/components/dashboard/item-form/ItemForm'
@@ -66,8 +69,7 @@ const NewItemDialog = ({
     if (!hasSwitched.current) return
 
     hasSwitched.current = false
-    const target = mode === 'import' ? 'import' : 'import-button'
-    document.getElementById(`${idPrefix}-${target}`)?.focus()
+    focusFormField(idPrefix, mode === 'import' ? 'import' : 'import-button')
   }, [mode, idPrefix])
 
   const switchTo = (next: Mode) => {
@@ -108,11 +110,10 @@ const NewItemDialog = ({
             returnFocus()
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault()
-              if (mode === 'import') importer.start()
-              else form.save()
-            }
+            saveOnShortcut(
+              event,
+              mode === 'import' ? importer.start : form.save,
+            )
           }}
         >
           <DialogHeader className="shrink-0 flex-row items-center gap-2 border-b border-border p-4 pr-12">
@@ -176,12 +177,7 @@ const NewItemDialog = ({
           </div>
 
           {mode === 'item' && form.error && (
-            <p
-              role="alert"
-              className="shrink-0 border-t border-border px-4 py-3 text-sm wrap-anywhere text-destructive"
-            >
-              {form.error}
-            </p>
+            <AlertText isBar>{form.error}</AlertText>
           )}
 
           {mode === 'item' && file && percent !== null && (

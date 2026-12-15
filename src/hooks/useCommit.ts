@@ -3,8 +3,8 @@
 import { useTransition } from 'react'
 import { toast } from 'sonner'
 import { commitChanges } from '@/actions/vault'
+import { callAction } from '@/lib/call-action'
 import { pluralize } from '@/lib/format'
-import { UNREACHABLE_MESSAGE } from '@/lib/messages'
 
 type Commit = {
   // Stays true until the new count is on screen
@@ -17,16 +17,12 @@ export const useCommit = (): Commit => {
 
   const commit = () => {
     startTransition(async () => {
-      try {
-        const result = await commitChanges({})
+      const result = await callAction(() => commitChanges({}))
 
-        if (result.success) {
-          toast.success(`Committed ${pluralize(result.data.files, 'file')}`)
-        } else {
-          toast.error(result.error)
-        }
-      } catch {
-        toast.error(UNREACHABLE_MESSAGE)
+      if (result.success) {
+        toast.success(`Committed ${pluralize(result.data.files, 'file')}`)
+      } else {
+        toast.error(result.error)
       }
     })
   }

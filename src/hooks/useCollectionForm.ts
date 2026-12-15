@@ -5,12 +5,13 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { createCollection, updateCollection } from '@/actions/vault'
 import { collectionHref } from '@/lib/collection-href'
+import { callAction } from '@/lib/call-action'
 import {
   checkCollectionForm,
   emptyCollectionForm,
   firstCollectionError,
 } from '@/lib/collection-input'
-import { UNREACHABLE_MESSAGE } from '@/lib/messages'
+import { focusFormField } from '@/lib/focus'
 import type {
   CollectionFormErrors,
   CollectionFormField,
@@ -88,19 +89,15 @@ export const useCollectionForm = ({
     if (!check.success) {
       setErrors(check.errors)
       const field = firstCollectionError(check.errors)
-      if (field) document.getElementById(`${idPrefix}-${field}`)?.focus()
+      if (field) focusFormField(idPrefix, field)
       return
     }
 
     setErrors({})
     startSaving(async () => {
-      try {
-        const result = await send(check.data)
-        if (result.success) finish(result.data.id, result.data.name)
-        else setError(result.error)
-      } catch {
-        setError(UNREACHABLE_MESSAGE)
-      }
+      const result = await callAction(() => send(check.data))
+      if (result.success) finish(result.data.id, result.data.name)
+      else setError(result.error)
     })
   }
 

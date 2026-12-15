@@ -165,7 +165,7 @@ No `User`, `Item`, `Tag`, or `Collection` database models are required for the l
 | Data Format | Markdown + YAML frontmatter                  |
 | Git         | simple-git (wraps the system `git` binary)   |
 | CLI         | Node.js + Commander.js                       |
-| Search      | MiniSearch / FlexSearch                      |
+| Search      | MiniSearch                                   |
 | CSS/UI      | Tailwind CSS v4 + ShadCN                     |
 | Editor      | Text box with a Markdown preview             |
 | Code Editor | CodeMirror 6, loaded when a form opens       |

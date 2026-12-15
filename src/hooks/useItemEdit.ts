@@ -9,6 +9,8 @@ import {
 } from 'react'
 import { toast } from 'sonner'
 import { updateItem } from '@/actions/vault'
+import { callAction } from '@/lib/call-action'
+import { focusedElement, focusFormField } from '@/lib/focus'
 import {
   checkItemEdit,
   clearChangedErrors,
@@ -16,7 +18,6 @@ import {
   isItemEditChanged,
   itemFormValues,
 } from '@/lib/item-form'
-import { UNREACHABLE_MESSAGE } from '@/lib/messages'
 import type { DashboardItem } from '@/types/dashboard'
 import type {
   ItemFormErrors,
@@ -72,41 +73,36 @@ export const useItemEdit = ({ idPrefix, onDone }: Options): ItemEdit => {
   }, [isSaving, hasFailed])
 
   const focusField = (field: string) => {
-    document.getElementById(`${idPrefix}-${field}`)?.focus()
+    focusFormField(idPrefix, field)
   }
 
   const update = (patch: Partial<EditSession>) =>
     setSession((current) => current && { ...current, ...patch })
 
   const send = (current: EditSession, patch: ItemFormPatch, check: boolean) => {
-    focusBeforeSave.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null
+    focusBeforeSave.current = focusedElement()
 
     startSaving(async () => {
-      try {
-        const result = await updateItem({
+      const result = await callAction(() =>
+        updateItem({
           id: current.item.id,
           ...(check ? { revision: current.item.revision } : {}),
           ...patch,
-        })
+        }),
+      )
 
-        // A transition, so the form leaves with the refreshed page
-        startTransition(() => {
-          if (result.success) {
-            toast.success(`Saved "${result.data.title}"`)
-            setSession(null)
-            onDone()
-          } else if (result.code === 'ITEM_CHANGED') {
-            update({ isChangedElsewhere: true })
-          } else {
-            update({ error: result.error })
-          }
-        })
-      } catch {
-        startTransition(() => update({ error: UNREACHABLE_MESSAGE }))
-      }
+      // A transition, so the form leaves with the refreshed page
+      startTransition(() => {
+        if (result.success) {
+          toast.success(`Saved "${result.data.title}"`)
+          setSession(null)
+          onDone()
+        } else if (result.code === 'ITEM_CHANGED') {
+          update({ isChangedElsewhere: true })
+        } else {
+          update({ error: result.error })
+        }
+      })
     })
   }
 

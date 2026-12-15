@@ -73,7 +73,7 @@ const ready = (
   text: string | null,
 ): FileGuess => ({ status: 'ready', type, types, title, language, text })
 
-// See the spec's § Contract
+// Why: context/features/phase-21d-import-files.md § Contract
 export const guessImport = (
   file: Pick<File, 'name' | 'size'>,
   text: string | null,
@@ -123,7 +123,7 @@ export const readImportFile = async (file: File): Promise<FileGuess> => {
   }
 }
 
-// Text files are saved in batches, measured in the spec's § Notes
+// Measured: context/features/phase-21d-import-files.md § Notes
 export const IMPORT_BATCH_SIZE = 10
 
 // The action's body limit holds one item at its longest, so a batch too

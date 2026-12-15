@@ -15,9 +15,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { callAction } from '@/lib/call-action'
 import { isCollectionPage } from '@/lib/collection-href'
-import { UNREACHABLE_MESSAGE } from '@/lib/messages'
 import type { CollectionTarget } from '@/types/collection-form'
+import AlertText from '@/components/dashboard/AlertText'
 
 type Props = {
   collection: CollectionTarget
@@ -61,13 +62,11 @@ const DeleteCollectionDialog = ({
   const handleDelete = () => {
     setError(null)
     startDeleting(async () => {
-      try {
-        const result = await deleteCollection({ id: collection.id })
-        if (result.success) finish()
-        else setError(result.error)
-      } catch {
-        setError(UNREACHABLE_MESSAGE)
-      }
+      const result = await callAction(() =>
+        deleteCollection({ id: collection.id }),
+      )
+      if (result.success) finish()
+      else setError(result.error)
     })
   }
 
@@ -93,11 +92,7 @@ const DeleteCollectionDialog = ({
             {keptItems(collection.count)}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {error && (
-          <p role="alert" className="text-sm wrap-anywhere text-destructive">
-            {error}
-          </p>
-        )}
+        {error && <AlertText>{error}</AlertText>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
           <Button

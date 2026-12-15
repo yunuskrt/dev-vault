@@ -71,3 +71,4 @@ Not Started
 - 23b Search Drop-Down: header search list, keyboard, opens the drawer.
 - 24 Command Palette: Cmd+K finds items and pages, and runs actions.
 - Fix Delete Wildcards: deleting an item never deletes other files.
+- Restructure Code: mutations.ts split in seven, shared action helpers.

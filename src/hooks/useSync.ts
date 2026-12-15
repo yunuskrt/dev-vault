@@ -3,9 +3,9 @@
 import { useTransition } from 'react'
 import { toast } from 'sonner'
 import { syncVault } from '@/actions/vault'
+import { callAction } from '@/lib/call-action'
 import { pluralize } from '@/lib/format'
 import type { SyncOutcome } from '@/lib/git/types'
-import { UNREACHABLE_MESSAGE } from '@/lib/messages'
 
 type Sync = {
   // Stays true until the new state is on screen
@@ -47,16 +47,12 @@ export const useSync = (): Sync => {
 
   const sync = () => {
     startTransition(async () => {
-      try {
-        const result = await syncVault({})
+      const result = await callAction(() => syncVault({}))
 
-        if (result.success) {
-          announce(result.data)
-        } else {
-          toast.error(result.error)
-        }
-      } catch {
-        toast.error(UNREACHABLE_MESSAGE)
+      if (result.success) {
+        announce(result.data)
+      } else {
+        toast.error(result.error)
       }
     })
   }
