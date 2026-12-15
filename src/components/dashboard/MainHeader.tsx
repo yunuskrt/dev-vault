@@ -7,17 +7,9 @@ type Props = {
   description?: string
   // Next to the title, such as a menu or a button
   actions?: React.ReactNode
-  // A page with an item drawer opens a search result in it
-  hasItemDrawer?: boolean
 }
 
-const MainHeader = ({
-  title,
-  subtitle,
-  description,
-  actions,
-  hasItemDrawer = false,
-}: Props) => {
+const MainHeader = ({ title, subtitle, description, actions }: Props) => {
   return (
     <div className="border-b border-border px-6 py-4">
       <div className="flex items-start gap-3">
@@ -32,7 +24,7 @@ const MainHeader = ({
           {description}
         </p>
       )}
-      <HeaderSearch hasItemDrawer={hasItemDrawer} />
+      <HeaderSearch />
     </div>
   )
 }

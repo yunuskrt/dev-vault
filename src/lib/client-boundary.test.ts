@@ -209,21 +209,14 @@ describe('client/server boundary', () => {
   it('a client component reaches the vault only through a Server Action', () => {
     // This chain is fine only because it goes through a `'use server'` file
     expect(
-      findChain(
-        graph,
-        'src/components/dashboard/SyncButton.tsx',
-        'src/actions/vault.ts',
-      ),
-    ).toEqual([
-      'src/components/dashboard/SyncButton.tsx',
-      'src/actions/vault.ts',
-    ])
+      findChain(graph, 'src/hooks/useSync.ts', 'src/actions/vault.ts'),
+    ).toEqual(['src/hooks/useSync.ts', 'src/actions/vault.ts'])
 
     const withoutBoundary = { ...graph, serverActions: new Set<string>() }
     expect(
       findChain(
         withoutBoundary,
-        'src/components/dashboard/SyncButton.tsx',
+        'src/hooks/useSync.ts',
         'src/lib/git/simple-git-service.ts',
       ),
     ).toBeDefined()

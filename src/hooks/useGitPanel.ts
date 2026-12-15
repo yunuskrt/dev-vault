@@ -7,9 +7,11 @@ type GitPanel = {
   git: GitPanelState
   // In other states there is nothing to commit, or something comes first
   canCommit: boolean
-  // Shared, so both commit buttons are busy at the same time
+  // Shared, so every Commit and Sync is busy at the same time
   isCommitting: boolean
   commit: () => void
+  isSyncing: boolean
+  sync: () => void
 }
 
 export const GitPanelContext = createContext<GitPanel | null>(null)

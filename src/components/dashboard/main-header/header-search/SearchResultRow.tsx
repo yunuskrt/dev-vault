@@ -2,7 +2,7 @@ import React from 'react'
 import { cn } from '@/lib/utils'
 import type { SearchResult } from '@/types/search'
 import TypeIcon from '@/components/dashboard/TypeIcon'
-import MarkedText from '@/components/dashboard/main-header/header-search/MarkedText'
+import MarkedText from '@/components/dashboard/MarkedText'
 
 type Props = {
   id: string
