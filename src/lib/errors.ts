@@ -6,6 +6,8 @@ export type VaultErrorCode =
   | 'CONFIG_INVALID'
   | 'ITEM_NOT_FOUND'
   | 'COLLECTION_NOT_FOUND'
+  // Two collections of one name can't be told apart in a list
+  | 'COLLECTION_EXISTS'
   | 'ITEM_INVALID'
   // Only for an image or file: `createItem` never picks a new name for it
   | 'ITEM_EXISTS'

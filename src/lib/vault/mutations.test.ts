@@ -774,6 +774,83 @@ describe('collections', () => {
     expect(git(root, 'status', '--porcelain').trim()).toBe('')
   })
 
+  it('refuses a name that another collection has, in any letter case', async () => {
+    const root = await makeVault()
+    await createCollection({ name: 'React Patterns' })
+    await createCollection({ name: 'DevOps' })
+
+    await expect(
+      createCollection({ name: ' react patterns ' }),
+    ).rejects.toMatchObject({ code: 'COLLECTION_EXISTS' })
+    await expect(
+      updateCollection('devops', { name: 'REACT PATTERNS' }),
+    ).rejects.toMatchObject({ code: 'COLLECTION_EXISTS' })
+    expect((await readVault(root)).collections).toHaveLength(2)
+  })
+
+  it('clears a description, and writes nothing when it had none', async () => {
+    const root = await makeVault()
+    await createCollection({ name: 'DevOps', description: 'Servers' })
+    await createCollection({ name: 'Python' })
+    commitEverything(root)
+
+    const cleared = await updateCollection('devops', { description: '' })
+    const unchanged = await updateCollection('python', { description: '' })
+
+    expect(cleared.data.description).toBeUndefined()
+    expect(unchanged.paths).toEqual([])
+    const vault = await readVault(root)
+    expect(vault.collections.map((entry) => entry.description)).toEqual([
+      undefined,
+      undefined,
+    ])
+  })
+
+  it('saves one of two collections of one name created at once', async () => {
+    const root = await makeVault()
+
+    const attempts = await Promise.allSettled([
+      createCollection({ name: 'DevOps' }),
+      createCollection({ name: 'devops' }),
+    ])
+
+    expect(attempts.map(({ status }) => status).sort()).toEqual([
+      'fulfilled',
+      'rejected',
+    ])
+    expect((await readVault(root)).collections).toHaveLength(1)
+  })
+
+  it('edits one of two collections that share a name', async () => {
+    const root = await makeVault()
+    await fs.mkdir(path.join(root, 'collections'))
+    for (const id of ['devops', 'devops-old']) {
+      await fs.writeFile(
+        path.join(root, 'collections', `${id}.md`),
+        `---\nid: ${id}\nname: DevOps\n---\n`,
+      )
+    }
+
+    const { data } = await updateCollection('devops', {
+      name: 'DevOps',
+      description: 'Servers',
+    })
+
+    expect(data.description).toBe('Servers')
+    await expect(
+      updateCollection('devops-old', { name: 'devops' }),
+    ).resolves.toMatchObject({ data: { name: 'devops' } })
+  })
+
+  it('lets a collection change the letter case of its own name', async () => {
+    await makeVault()
+    await createCollection({ name: 'Devops' })
+
+    const { data } = await updateCollection('devops', { name: 'DevOps' })
+
+    expect(data).toMatchObject({ id: 'devops', name: 'DevOps' })
+  })
+
   it('drops the collection from every member item when deleted', async () => {
     // Or the items would point to a collection that is gone
     const root = await makeVault()

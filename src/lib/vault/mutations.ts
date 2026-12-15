@@ -723,11 +723,38 @@ export const setItemFlag = async (
 
 export type NewCollectionInput = { name: string; description?: string }
 
+const COLLECTION_EXISTS_MESSAGE = 'A collection with that name already exists.'
+
+// Letter case doesn't count, accents do
+const isSameName = (a: string, b: string): boolean =>
+  a.trim().localeCompare(b.trim(), 'en', { sensitivity: 'accent' }) === 0
+
+const assertFreeName = (
+  collections: readonly Collection[],
+  name: string,
+  exceptId?: string,
+): void => {
+  const taken = collections.some(
+    (collection) =>
+      collection.id !== exceptId && isSameName(collection.name, name),
+  )
+  if (taken)
+    throw new VaultError('COLLECTION_EXISTS', COLLECTION_EXISTS_MESSAGE)
+}
+
 export const createCollection = async (
   input: NewCollectionInput,
 ): Promise<MutationResult<Collection>> => {
-  const { root, git, autoCommit } = await openVaultForWriting()
+  const vault = await openVaultForWriting()
+  return saving.enqueue(vault.root, () => addCollection(vault, input))
+}
+
+const addCollection = async (
+  { root, git, autoCommit }: OpenVault,
+  input: NewCollectionInput,
+): Promise<MutationResult<Collection>> => {
   const vault = await readVault(root)
+  assertFreeName(vault.collections, input.name)
 
   const saveAs = async (
     id: string,
@@ -762,11 +789,21 @@ export const createCollection = async (
   return { data: collection, paths: [path], commit: null }
 }
 
+type CollectionPatch = { name?: string; description?: string }
+
 export const updateCollection = async (
   id: string,
-  patch: { name?: string; description?: string },
+  patch: CollectionPatch,
 ): Promise<MutationResult<Collection>> => {
-  const { root, git, autoCommit } = await openVaultForWriting()
+  const vault = await openVaultForWriting()
+  return saving.enqueue(vault.root, () => changeCollection(vault, id, patch))
+}
+
+const changeCollection = async (
+  { root, git, autoCommit }: OpenVault,
+  id: string,
+  patch: CollectionPatch,
+): Promise<MutationResult<Collection>> => {
   const vault = await readVault(root)
 
   const current = vault.collections.find((collection) => collection.id === id)
@@ -776,7 +813,16 @@ export const updateCollection = async (
     throw await describeMissing(git, id, 'collection')
   }
 
-  const collection: Collection = { ...current, ...definedOnly(patch) }
+  // Two of one name, written by hand, can still be edited
+  if (patch.name !== undefined && !isSameName(patch.name, current.name)) {
+    assertFreeName(vault.collections, patch.name, id)
+  }
+
+  // An empty description is none, so the form can clear it
+  const { description, ...merged } = { ...current, ...definedOnly(patch) }
+  const collection: Collection = description
+    ? { ...merged, description }
+    : merged
 
   // Named after its id, so a new name never moves the file
   if (
@@ -799,11 +845,21 @@ export const updateCollection = async (
   return { data: collection, paths: [path], commit: null }
 }
 
-// Items hold the membership, so each of them is rewritten too
+type DeletedCollection = { id: string; itemsUpdated: number }
+
+// Queued, or an item saved meanwhile could be written over
 export const deleteCollection = async (
   id: string,
-): Promise<MutationResult<{ id: string; itemsUpdated: number }>> => {
-  const { root, git, autoCommit } = await openVaultForWriting()
+): Promise<MutationResult<DeletedCollection>> => {
+  const vault = await openVaultForWriting()
+  return saving.enqueue(vault.root, () => removeCollection(vault, id))
+}
+
+// Items hold the membership, so each of them is rewritten too
+const removeCollection = async (
+  { root, git, autoCommit }: OpenVault,
+  id: string,
+): Promise<MutationResult<DeletedCollection>> => {
   const vault = await readVault(root)
 
   const collection = vault.collections.find((entry) => entry.id === id)

@@ -271,6 +271,19 @@ describe('error mapping', () => {
     expect(result.error).toBe('That item no longer exists.')
   })
 
+  it('says when a collection of that name exists', async () => {
+    await makeVault()
+    await createCollection({ name: 'React Patterns' })
+
+    const result = await createCollection({ name: 'react patterns' })
+
+    expect(result).toEqual({
+      success: false,
+      error: 'A collection with that name already exists.',
+    })
+    expect(revalidatePath).toHaveBeenCalledTimes(1)
+  })
+
   it('passes through a GitError message', async () => {
     await makeVault({ repo: false })
 

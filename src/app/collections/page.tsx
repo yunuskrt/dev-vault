@@ -1,6 +1,7 @@
 import React from 'react'
 import MainHeader from '@/components/dashboard/MainHeader'
 import CollectionBrowser from '@/components/dashboard/CollectionBrowser'
+import NewCollectionButton from '@/components/dashboard/NewCollectionButton'
 import { getAllCollections } from '@/lib/dashboard-data'
 import { pluralize } from '@/lib/format'
 
@@ -17,6 +18,7 @@ const CollectionsPage = async ({}: Props) => {
       <MainHeader
         title="Collections"
         subtitle={`${pluralize(allCollections.length, 'collection')} in your vault`}
+        actions={<NewCollectionButton />}
       />
       <div className="p-6">
         <CollectionBrowser collections={allCollections} />

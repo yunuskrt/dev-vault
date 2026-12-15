@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { useCollectionDialogs } from '@/hooks/useCollectionDialogs'
 import { useNewItem } from '@/hooks/useNewItem'
 import { cn } from '@/lib/utils'
 import { ITEM_TYPE_META } from '@/lib/item-types'
@@ -48,6 +49,7 @@ const SidebarContent = ({
 }: Props) => {
   const pathname = usePathname()
   const { openNewItem } = useNewItem()
+  const { openNewCollection } = useCollectionDialogs()
   const [typesOpen, setTypesOpen] = useState(true)
   const [collectionsOpen, setCollectionsOpen] = useState(true)
 
@@ -108,6 +110,9 @@ const SidebarContent = ({
             'w-full border-primary/20 bg-primary/5 text-primary/90 hover:bg-primary/10 hover:text-primary dark:border-primary/20 dark:bg-primary/5 dark:hover:bg-primary/10',
             collapsed && 'px-0',
           )}
+          onClick={(event) =>
+            openNewCollection({ opener: event.currentTarget })
+          }
         >
           <FolderPlus className="size-4" />
           <span className={collapsed ? 'sr-only' : undefined}>

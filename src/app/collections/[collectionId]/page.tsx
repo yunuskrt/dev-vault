@@ -1,7 +1,9 @@
 import React from 'react'
 import { notFound } from 'next/navigation'
 import MainHeader from '@/components/dashboard/MainHeader'
+import CollectionMenu from '@/components/dashboard/CollectionMenu'
 import ItemBrowser from '@/components/dashboard/ItemBrowser'
+import { collectionIdFromParam } from '@/lib/collection-href'
 import {
   getCollectionById,
   getItemsByCollection,
@@ -20,7 +22,9 @@ export const dynamic = 'force-dynamic'
 
 const CollectionPage = async ({ params, searchParams }: Props) => {
   const { collectionId } = await params
-  const collection = await getCollectionById(collectionId)
+  const collection = await getCollectionById(
+    collectionIdFromParam(collectionId),
+  )
 
   if (!collection) {
     notFound()
@@ -33,6 +37,13 @@ const CollectionPage = async ({ params, searchParams }: Props) => {
       <MainHeader
         title={collection.name}
         subtitle={`${pluralize(collectionItems.length, 'item')} in this collection`}
+        description={collection.description}
+        actions={
+          <CollectionMenu
+            collection={{ ...collection, count: collectionItems.length }}
+            className="mt-0.5"
+          />
+        }
       />
       <div className="p-6">
         <ItemBrowser

@@ -6,11 +6,11 @@ import { z } from 'zod'
 import { VaultError } from '@/lib/errors'
 import {
   createItemSchema,
-  descriptionSchema,
   firstIssue,
   updateItemSchema,
 } from '@/lib/item-input'
 import { GitError, describeForLog } from '@/lib/git/errors'
+import { collectionFieldsSchema } from '@/lib/collection-input'
 import { MAX_IMPORT_FILES } from '@/lib/import-files'
 import { createGitService } from '@/lib/git/simple-git-service'
 import type {
@@ -48,15 +48,10 @@ const idSchema = z.object({ id: z.string().min(1) })
 
 const flagSchema = z.object({ id: z.string().min(1), value: z.boolean() })
 
-const createCollectionSchema = z.object({
-  name: z.string().trim().min(1, 'A name is required.').max(200),
-  description: descriptionSchema,
-})
+const createCollectionSchema = collectionFieldsSchema
 
-const updateCollectionSchema = z.object({
+const updateCollectionSchema = collectionFieldsSchema.partial().extend({
   id: z.string().min(1),
-  name: z.string().trim().min(1).max(200).optional(),
-  description: descriptionSchema,
 })
 
 const commitSchema = z.object({

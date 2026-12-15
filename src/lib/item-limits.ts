@@ -14,6 +14,7 @@ const atMost = (what: string, limit: number): string =>
 
 export const LIMIT_MESSAGES = {
   title: atMost('The title', ITEM_LIMITS.title),
+  name: atMost('The name', ITEM_LIMITS.title),
   description: atMost('The description', ITEM_LIMITS.description),
   content: 'This is too long to save.',
   language: atMost('The language', ITEM_LIMITS.language),

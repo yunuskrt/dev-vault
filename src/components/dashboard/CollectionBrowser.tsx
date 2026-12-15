@@ -11,6 +11,7 @@ import {
 } from '@/lib/collection-sort'
 import CollectionCard from '@/components/dashboard/CollectionCard'
 import EmptyState from '@/components/dashboard/EmptyState'
+import NewCollectionButton from '@/components/dashboard/NewCollectionButton'
 import SortSelect from '@/components/dashboard/SortSelect'
 
 type Props = {
@@ -35,7 +36,9 @@ const CollectionBrowser = ({ collections }: Props) => {
       />
 
       {sorted.length === 0 ? (
-        <EmptyState message="No collections in your vault yet." />
+        <EmptyState message="No collections in your vault yet.">
+          <NewCollectionButton variant="outline" />
+        </EmptyState>
       ) : (
         <div className={CARD_GRID_CLASS}>
           {sorted.map((collection) => (
