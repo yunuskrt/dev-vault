@@ -60,6 +60,16 @@ describe('resolveVaultPath', () => {
     })
   })
 
+  it('never suggests new content for a vault that may only be away', async () => {
+    await withEnv('/nope/not/a/vault', async () => {
+      const error = await resolveVaultPath().catch((e: unknown) => e)
+      const { message } = error as VaultError
+      expect(message).toMatch(/connect it/)
+      expect(message).not.toMatch(/seed/)
+      expect(message).not.toContain('/nope')
+    })
+  })
+
   it('rejects a path that is a file', async () => {
     const dir = await makeDir()
     const file = path.join(dir, 'vault.txt')

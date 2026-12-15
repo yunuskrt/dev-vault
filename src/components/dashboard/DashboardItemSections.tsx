@@ -1,6 +1,10 @@
 'use client'
 
 import React, { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { useNewItem } from '@/hooks/useNewItem'
+import { TOUCH_SIZE } from '@/lib/touch'
 import type { DashboardItem } from '@/types/dashboard'
 import type { ItemView } from '@/types/items'
 import ItemDrawer from '@/components/dashboard/ItemDrawer'
@@ -19,6 +23,7 @@ const DashboardItemSections = ({
   recentItems,
   linkedItem,
 }: Props) => {
+  const { openNewItem } = useNewItem()
   const [view, setView] = useState<ItemView>('grid')
 
   return (
@@ -28,12 +33,31 @@ const DashboardItemSections = ({
           <h2 className="text-sm font-semibold">Pinned Items</h2>
           <ViewToggle value={view} onChange={setView} />
         </div>
-        <ItemGrid items={pinnedItems} view={view} />
+        <ItemGrid
+          items={pinnedItems}
+          view={view}
+          emptyMessage="Nothing pinned yet. Open an item and choose Pin."
+        />
       </section>
 
       <section>
         <h2 className="mb-3 text-sm font-semibold">Recent Items</h2>
-        <ItemGrid items={recentItems} view={view} />
+        <ItemGrid
+          items={recentItems}
+          view={view}
+          emptyMessage="No items yet. Create your first item."
+          emptyAction={
+            <Button
+              size="sm"
+              variant="outline"
+              className={TOUCH_SIZE}
+              onClick={(event) => openNewItem({ opener: event.currentTarget })}
+            >
+              <Plus className="size-4" />
+              New Item
+            </Button>
+          }
+        />
       </section>
 
       <ItemDrawer

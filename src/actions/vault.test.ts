@@ -301,7 +301,7 @@ describe('error mapping', () => {
 
     expect(result.success).toBe(false)
     // Our own error, so the message is written for the user
-    expect(result.error).toContain('npm run seed')
+    expect(result.error).toContain('directory that does not exist')
     expect(result.error).not.toContain(root)
     expect(result.error).not.toContain(os.tmpdir())
   })

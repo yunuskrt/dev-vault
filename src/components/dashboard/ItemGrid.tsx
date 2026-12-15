@@ -13,12 +13,14 @@ type Props = {
   view: ItemView
   // Set when every item has this type, which can have its own cards
   type?: ItemTypeId
-  emptyMessage?: string
+  emptyMessage: string
+  // Such as a button that fills the empty place
+  emptyAction?: React.ReactNode
 }
 
-const ItemGrid = ({ items, view, type, emptyMessage }: Props) => {
+const ItemGrid = ({ items, view, type, emptyMessage, emptyAction }: Props) => {
   if (items.length === 0) {
-    return emptyMessage ? <EmptyState message={emptyMessage} /> : null
+    return <EmptyState message={emptyMessage}>{emptyAction}</EmptyState>
   }
 
   const renderItem = (item: DashboardItem) => {

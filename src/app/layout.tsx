@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import DashboardShell from '@/components/dashboard/DashboardShell'
 import VaultSetup from '@/components/vault/VaultSetup'
 import { Toaster } from '@/components/ui/sonner'
 import { readApiKey } from '@/lib/ai/config'
 import { VaultError } from '@/lib/errors'
+import { HTML_CLASS } from '@/lib/fonts'
 import {
   getCollectionNav,
   getCollectionOptions,
@@ -21,16 +21,6 @@ import type {
   SidebarNav,
   VaultAlerts,
 } from '@/types/dashboard'
-
-const geistSans = Geist({
-  variable: '--font-sans',
-  subsets: ['latin'],
-})
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-})
 
 export const metadata: Metadata = {
   title: 'DevVault',
@@ -65,12 +55,12 @@ export default async function RootLayout({
     // Returned here, so no page below tries to read the missing vault
     if (error instanceof VaultError) {
       return (
-        <html
-          lang="en"
-          className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-        >
+        <html lang="en" className={HTML_CLASS}>
           <body className="min-h-full">
-            <VaultSetup message={error.message} />
+            <VaultSetup
+              message={error.message}
+              isPathSet={error.code !== 'VAULT_PATH_UNSET'}
+            />
           </body>
         </html>
       )
@@ -80,10 +70,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html
-      lang="en"
-      className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className={HTML_CLASS}>
       <body className="flex min-h-full flex-col">
         <DashboardShell
           nav={nav}

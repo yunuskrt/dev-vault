@@ -30,7 +30,7 @@ const FavoritesPage = async ({ searchParams }: Props) => {
           linkedItem={await getLinkedItem(search)}
           sort={options.sort}
           pageSize={options.size}
-          emptyMessage="No favorite items yet."
+          emptyMessage="No favorites yet. Open an item and choose Favorite."
         />
       </div>
     </>
