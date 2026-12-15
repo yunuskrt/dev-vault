@@ -21,6 +21,7 @@ Code: `src/lib/client-boundary.test.ts`, `vitest.config.mts`.
 The test follows the imports of every `'use client'` file and fails if one reaches vault, filesystem or Git code.
 
 - **It follows `import('…')` too.** A component that loads later still runs in the browser
+- **It follows a bare `import '…'` too.** It binds nothing, but the file still runs in the browser. Before 2026-12-15 the test missed these, and the import after one was misread too
 - **It stops at a `'use server'` file.** The browser gets only a stub that calls the action over the network, so what the action imports stays on the server. Checked again in the Next.js 16.5.1 build on 2026-12-14: `.next/static/` has the stub and no vault code. Without this stop, any component that calls a Server Action would fail
 - **Type imports don't count.** They are gone after compiling
 - **`server-only` is replaced in tests.** The package throws when imported, unless the bundler sets the `react-server` condition. Vitest runs in plain Node, so every vault module would throw. The config points to the package's own `empty.js`, which is what Next.js loads on the server

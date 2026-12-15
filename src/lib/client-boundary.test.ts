@@ -66,11 +66,19 @@ const resolveSpecifier = (spec: string, from: string): string | undefined => {
   return hit ? rel(hit) : undefined
 }
 
+// Only after a space or a line start, so `https://` and `**/*` stay
+const stripComments = (source: string): string =>
+  source
+    .replace(/(^|\s)\/\*[\s\S]*?\*\//g, '$1')
+    .replace(/(^|\s)\/\/.*$/gm, '$1')
+
 // `import type` is skipped, because it is gone after compiling
-const valueImports = (source: string, from: string): string[] => {
+const valueImports = (code: string, from: string): string[] => {
+  const source = stripComments(code)
   const targets: string[] = []
+  // No quote or `;` in the clause, so it can't run on into the next import
   const pattern =
-    /(?:^|\n)\s*(?:import|export)(\s+type)?\s+([\s\S]*?)from\s+['"]([^'"]+)['"]/g
+    /(?:^|\n)\s*(?:import|export)(\s+type)?\s+([^'";]*?)from\s+['"]([^'"]+)['"]/g
 
   for (const match of source.matchAll(pattern)) {
     const [, typeKeyword, clause, specifier] = match
@@ -89,6 +97,14 @@ const valueImports = (source: string, from: string): string[] => {
 
     if (!hasValueBinding) continue
 
+    const resolved = resolveSpecifier(specifier, from)
+    if (resolved) targets.push(resolved)
+  }
+
+  // `import '…'` binds nothing, but the file still runs in the browser
+  for (const [, specifier] of source.matchAll(
+    /(?:^|\n)\s*import\s+['"]([^'"]+)['"]/g,
+  )) {
     const resolved = resolveSpecifier(specifier, from)
     if (resolved) targets.push(resolved)
   }
@@ -193,6 +209,70 @@ describe('client/server boundary', () => {
       `${drawer}/MarkdownView.tsx`,
       `${drawer}/markdown-view/MarkdownTable.tsx`,
     ])
+  })
+
+  describe('reading imports', () => {
+    const from = 'src/components/example.tsx'
+
+    it('follows a bare import', () => {
+      expect(valueImports("import '@/lib/ai/client'\n", from)).toEqual([
+        'src/lib/ai/client.ts',
+      ])
+    })
+
+    it('reads a bare import and the named import after it apart', () => {
+      const source = [
+        "import '@/lib/ai/client'",
+        "import { readApiKey } from '@/lib/ai/config'",
+      ].join('\n')
+
+      expect(valueImports(source, from).sort()).toEqual([
+        'src/lib/ai/client.ts',
+        'src/lib/ai/config.ts',
+      ])
+    })
+
+    it('still skips a type-only import', () => {
+      const source = [
+        "import type { AiError } from '@/lib/ai/errors'",
+        "import { type AiError } from '@/lib/ai/errors'",
+      ].join('\n')
+
+      expect(valueImports(source, from)).toEqual([])
+    })
+
+    it('reads an import whose list holds a comment', () => {
+      const source = [
+        'import {',
+        "  // the client's own copy; never two",
+        '  /* a block, with a quote: " */',
+        '  askForJson,',
+        "} from '@/lib/ai/client'",
+      ].join('\n')
+
+      expect(valueImports(source, from)).toEqual(['src/lib/ai/client.ts'])
+    })
+
+    it('ignores an import that is only in a comment', () => {
+      const source = [
+        "// import { readApiKey } from '@/lib/ai/config'",
+        '/*',
+        "import '@/lib/ai/client'",
+        '*/',
+        "const url = 'https://example.com'",
+      ].join('\n')
+
+      expect(valueImports(source, from)).toEqual([])
+    })
+
+    it('still skips a type-only import that follows a bare import', () => {
+      const source = [
+        "import '@/lib/ai/client'",
+        "import type { AiError } from '@/lib/ai/errors'",
+      ].join('\n')
+
+      expect(valueImports(source, from)).toEqual(['src/lib/ai/client.ts'])
+    })
   })
 
   it.each(SERVER_ONLY_ROOTS)('no client component reaches %s', (target) => {
