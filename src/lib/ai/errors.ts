@@ -31,6 +31,7 @@ const AI_MESSAGES: Record<AiErrorCode, string> = {
   REFUSED: 'The model declined to answer this.',
   BAD_ANSWER: "The answer couldn't be read. Try again.",
   TOO_LONG: `This is too long to send to OpenAI: at most ${AI_INPUT_LIMIT.toLocaleString('en')} characters.`,
+  NOTHING_TO_SEND: 'Add a title or some text first.',
   CANCELLED: 'Cancelled.',
   UNKNOWN: 'The AI request failed. Try again.',
 }
@@ -101,7 +102,12 @@ export const toAiError = (error: unknown): AiError => {
 }
 
 // The user's own doing, not a failure worth a log line
-const QUIET_CODES = new Set<AiErrorCode>(['CANCELLED', 'NO_KEY', 'TOO_LONG'])
+const QUIET_CODES = new Set<AiErrorCode>([
+  'CANCELLED',
+  'NO_KEY',
+  'TOO_LONG',
+  'NOTHING_TO_SEND',
+])
 
 // Never the key, the input or OpenAI's own message
 export const logAiError = (error: AiError): void => {

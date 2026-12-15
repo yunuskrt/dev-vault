@@ -14,6 +14,7 @@ export const AI_ERROR_CODES = [
   'REFUSED',
   'BAD_ANSWER',
   'TOO_LONG',
+  'NOTHING_TO_SEND',
   'CANCELLED',
   'UNKNOWN',
 ] as const
@@ -32,3 +33,22 @@ export type AiRequestState<T> =
   | { status: 'running' }
   | { status: 'done'; data: T }
   | { status: 'failed'; error: AiFailure }
+
+// Only these have text the model can read
+export const AI_ITEM_TYPES = ['snippet', 'command', 'prompt', 'note'] as const
+
+export type AiItemType = (typeof AI_ITEM_TYPES)[number]
+
+// The text a suggestion is made from: the item's, or a form's
+export type AiItemInput = {
+  type: AiItemType
+  title: string
+  description: string
+  content: string
+  language: string
+  tags: string[]
+}
+
+export type AiTags = { tags: string[] }
+
+export type AiSummary = { summary: string }

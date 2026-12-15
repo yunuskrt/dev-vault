@@ -52,11 +52,27 @@ const apiError = (code: string, type: string) => ({
   error: { message: 'Fake OpenAI error', code, type },
 })
 
+// A good answer fits what was asked; `#React` shows the tag cleaning
+const GOOD_TEXT: Record<string, string> = {
+  item_tags: JSON.stringify({
+    tags: ['#React', 'typescript', 'hooks', 'react', 'debounce', 'testing'],
+  }),
+  connection_check: '{"ok":true}',
+}
+const GOOD_PLAIN_TEXT =
+  'A sample summary from the fake OpenAI server. It stands in for the model.'
+
+const goodReply = (format: string | undefined) => ({
+  status: 200,
+  body: modelAnswer(
+    outputText(format ? (GOOD_TEXT[format] ?? '{}') : GOOD_PLAIN_TEXT),
+  ),
+})
+
 const REPLIES: Record<
-  Exclude<Answer, 'no-answer'>,
+  Exclude<Answer, 'no-answer' | 'good'>,
   { status: number; body: unknown }
 > = {
-  good: { status: 200, body: modelAnswer(outputText('{"ok":true}')) },
   'key-refused': {
     status: 401,
     body: apiError('invalid_api_key', 'invalid_request_error'),
@@ -77,6 +93,18 @@ const REPLIES: Record<
     status: 200,
     body: modelAnswer({ type: 'refusal', refusal: 'I cannot help.' }),
   },
+}
+
+// The schema's name, or undefined for a plain text request
+const formatOf = (chunks: Buffer[]): string | undefined => {
+  try {
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+      text?: { format?: { name?: string } }
+    }
+    return body.text?.format?.name
+  } catch {
+    return undefined
+  }
 }
 
 const log = (message: string) =>
@@ -109,15 +137,19 @@ const server = http.createServer((request, response) => {
     }
   })
 
-  request.resume()
-  if (answer === 'no-answer') return
+  const chunks: Buffer[] = []
+  request.on('data', (chunk: Buffer) => chunks.push(chunk))
+  request.on('end', () => {
+    if (answer === 'no-answer') return
 
-  const reply = REPLIES[answer]
-  response.writeHead(reply.status, {
-    'Content-Type': 'application/json',
-    'x-request-id': `req_fake_${number}`,
+    const reply =
+      answer === 'good' ? goodReply(formatOf(chunks)) : REPLIES[answer]
+    response.writeHead(reply.status, {
+      'Content-Type': 'application/json',
+      'x-request-id': `req_fake_${number}`,
+    })
+    response.end(JSON.stringify(reply.body))
   })
-  response.end(JSON.stringify(reply.body))
 })
 
 const port = Number(option('port') ?? 4010)
