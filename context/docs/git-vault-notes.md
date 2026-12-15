@@ -126,9 +126,10 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
 - **A path that `git rm` removed can't be added.** It is in neither the folder nor the index, so `git add` fails with "pathspec did not match any files" and stages nothing. The same goes for the old path after `git mv`. A file deleted by hand is different: there `git add` records the deletion
 - **`git rm` is all or nothing.** One untracked path makes it refuse the whole list. An image and its `.md` file can be such a pair, so DevVault removes one path at a time
 - **`git rm` and `git mv` fail on an untracked file,** each with its own message. That is normal for a file the user added by hand. A file that is staged but not committed is tracked, so both work on it. The code is `UNTRACKED_PATH`, and the file is deleted or renamed without Git
+- **`git rm` reads a path as a pattern.** `git rm 'notes/a*.md'` also removes `notes/ab.md`, and `?` and `[ ]` work the same way. `remove` and `hasChanges` put `:(literal)` before the path. `git mv` takes the name as it is. `git add` and `git checkout` read patterns too, and there DevVault doesn't guard against it yet
 - **A rename is in its own list.** `simple-git` reports it in `renamed`, and in none of `staged`, `created` or `deleted`. Changing a title renames the file, so this is common
 - **`simple-git` doesn't throw on an empty commit.** The result says that nothing was committed, so the code has to look
-- **Tests:** `write-methods.test.ts`, and in `mutations.test.ts` "commits a rename" and "stages the tracked half of a mixed batch"
+- **Tests:** `write-methods.test.ts`, and in `mutations.test.ts` "commits a rename", "stages the tracked half of a mixed batch" and "leaves files alone that the name matches as a pattern"
 
 ## Sync counts
 

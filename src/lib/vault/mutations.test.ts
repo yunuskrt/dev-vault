@@ -625,6 +625,10 @@ describe('setItemFlag', () => {
   })
 })
 
+// Only a file named by hand can look like a pattern to Git
+const renameByHand = (root: string, from: string, to: string): Promise<void> =>
+  fs.rename(path.join(root, from), path.join(root, to))
+
 describe('deleteItem', () => {
   it('removes the file and drops it from the vault', async () => {
     const root = await makeVault()
@@ -664,6 +668,54 @@ describe('deleteItem', () => {
         .access(path.join(root, 'images/diagram.png'))
         .catch(() => 'gone'),
     ).toBe('gone')
+  })
+
+  it('leaves files alone that the name matches as a pattern', async () => {
+    const root = await makeVault()
+    const { data } = await createItem(note('Mine'))
+    await createItem(note('a'))
+    await renameByHand(root, 'notes/mine.md', 'notes/[ab].md')
+    commitEverything(root)
+
+    await deleteItem(data.id)
+
+    expect(await fs.readdir(path.join(root, 'notes'))).toEqual(['a.md'])
+    expect(git(root, 'status', '--porcelain').trim()).toBe('D  notes/[ab].md')
+  })
+
+  it('does the same when Git has never seen the file', async () => {
+    const root = await makeVault()
+    await createItem(note('a'))
+    commitEverything(root)
+    const { data } = await createItem(note('Mine'))
+    git(root, 'reset', '-q')
+    await renameByHand(root, 'notes/mine.md', 'notes/[ab].md')
+
+    await deleteItem(data.id)
+
+    expect(await fs.readdir(path.join(root, 'notes'))).toEqual(['a.md'])
+    expect(git(root, 'status', '--porcelain')).toBe('')
+  })
+
+  it('does the same for an image and its sidecar', async () => {
+    const root = await makeVault()
+    await fs.mkdir(path.join(root, 'images'), { recursive: true })
+    await fs.writeFile(path.join(root, 'images/[ab].png'), 'mine')
+    await fs.writeFile(path.join(root, 'images/a.png'), 'other')
+    await createItem({ type: 'image', title: 'Other', fileName: 'a.png' })
+    const { data } = await createItem({
+      type: 'image',
+      title: 'Mine',
+      fileName: '[ab].png',
+    })
+    commitEverything(root)
+
+    await deleteItem(data.id)
+
+    expect((await fs.readdir(path.join(root, 'images'))).sort()).toEqual([
+      'a.png',
+      'a.png.md',
+    ])
   })
 
   it('deletes an item created but never committed', async () => {
@@ -872,6 +924,18 @@ describe('collections', () => {
       true,
     )
     expect(vault.errors).toEqual([])
+  })
+
+  it('leaves other collections alone when one is deleted', async () => {
+    const root = await makeVault()
+    const { data } = await createCollection({ name: 'Mine' })
+    await createCollection({ name: 'a' })
+    await renameByHand(root, 'collections/mine.md', 'collections/[ab].md')
+    commitEverything(root)
+
+    await deleteCollection(data.id)
+
+    expect(await fs.readdir(path.join(root, 'collections'))).toEqual(['a.md'])
   })
 })
 

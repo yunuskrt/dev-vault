@@ -157,6 +157,35 @@ describe('remove', () => {
     expect(porcelain(root)).toEqual(['D  notes/a.md'])
   })
 
+  // Windows refuses `*` and `?` in a file name
+  it.skipIf(process.platform === 'win32').each(['a*', 'a?', '*'])(
+    'removes only the file named `%s.md`',
+    async (name) => {
+      const root = await makeRepo()
+      await write(root, `notes/${name}.md`, 'mine')
+      await write(root, 'notes/ab.md', 'other')
+      await write(root, 'notes/deep/ac.md', 'other')
+      git(root, 'add', '-A')
+      git(root, 'commit', '-m', 'first')
+
+      await createGitService(root).remove([`notes/${name}.md`])
+
+      expect(porcelain(root)).toEqual([`D  notes/${name}.md`])
+    },
+  )
+
+  it('removes only the file with square brackets in its name', async () => {
+    const root = await makeRepo()
+    await write(root, 'notes/[ab].md', 'mine')
+    await write(root, 'notes/a.md', 'other')
+    git(root, 'add', '-A')
+    git(root, 'commit', '-m', 'first')
+
+    await createGitService(root).remove(['notes/[ab].md'])
+
+    expect(porcelain(root)).toEqual(['D  notes/[ab].md'])
+  })
+
   it('reports UNTRACKED_PATH for a file Git never saw', async () => {
     // The caller needs this code to delete the file without Git
     const root = await makeRepo()

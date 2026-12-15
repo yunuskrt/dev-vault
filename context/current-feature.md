@@ -70,3 +70,4 @@ Not Started
 - 23a Search Index: MiniSearch on the server, /api/search, top 20 results.
 - 23b Search Drop-Down: header search list, keyboard, opens the drawer.
 - 24 Command Palette: Cmd+K finds items and pages, and runs actions.
+- Fix Delete Wildcards: deleting an item never deletes other files.
