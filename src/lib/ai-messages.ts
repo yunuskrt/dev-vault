@@ -1,4 +1,10 @@
-import type { AiRequestState, AiSummary, AiTags } from '@/types/ai'
+import type {
+  AiAnswer,
+  AiExplanation,
+  AiRequestState,
+  AiSummary,
+  AiTags,
+} from '@/types/ai'
 
 // The line under each AI button, for the drawer and the forms alike
 
@@ -16,4 +22,18 @@ export const summaryMessage = (state: AiRequestState<AiSummary>): string => {
   if (state.status === 'running') return 'Summarizing…'
   if (state.status === 'failed') return state.error.message
   return state.status === 'done' ? 'Summary suggested.' : ''
+}
+
+export const explainMessage = (
+  state: AiRequestState<AiExplanation>,
+): string => {
+  if (state.status === 'running') return 'Explaining…'
+  if (state.status === 'failed') return state.error.message
+  return state.status === 'done' ? 'Explanation ready.' : ''
+}
+
+export const askMessage = (state: AiRequestState<AiAnswer>): string => {
+  if (state.status === 'running') return 'Asking…'
+  if (state.status === 'failed') return state.error.message
+  return state.status === 'done' ? 'Answer ready.' : ''
 }

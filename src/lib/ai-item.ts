@@ -23,6 +23,10 @@ export const aiInputFromItem = (item: Item): AiItemInput | null => {
   }
 }
 
+// A title alone has no code to explain
+export const canExplain = ({ type, content }: AiItemInput): boolean =>
+  (type === 'snippet' || type === 'command') && content.trim() !== ''
+
 // The form's text as typed, so a suggestion fits what isn't saved yet
 export const aiInputFromForm = (values: ItemFormValues): AiItemInput | null => {
   if (!isAiItemType(values.type)) return null

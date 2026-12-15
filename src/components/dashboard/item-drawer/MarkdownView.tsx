@@ -8,6 +8,7 @@ import MarkdownTable from '@/components/dashboard/item-drawer/markdown-view/Mark
 
 type Props = {
   content: string
+  isNested?: boolean
 }
 
 const COMPONENTS: Components = {
@@ -23,10 +24,21 @@ const COMPONENTS: Components = {
   table: MarkdownTable,
 }
 
-const MarkdownView = ({ content }: Props) => {
+// An answer's own title is an h4
+const NESTED_COMPONENTS: Components = {
+  ...COMPONENTS,
+  h1: 'h5',
+  h2: 'h6',
+  h3: 'h6',
+}
+
+const MarkdownView = ({ content, isNested = false }: Props) => {
   return (
     <div className="prose max-w-none shrink-0 text-base wrap-anywhere dark:prose-invert prose-headings:font-semibold prose-headings:text-foreground prose-h3:text-xl prose-h4:text-lg prose-code:before:content-none prose-code:after:content-none [&_.contains-task-list]:list-none [&_.contains-task-list]:pl-0">
-      <Markdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
+      <Markdown
+        remarkPlugins={[remarkGfm]}
+        components={isNested ? NESTED_COMPONENTS : COMPONENTS}
+      >
         {content}
       </Markdown>
     </div>
