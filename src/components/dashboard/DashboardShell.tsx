@@ -204,7 +204,7 @@ const DashboardShell = ({ nav, collections, git, alerts, children }: Props) => {
                 onOpenChange={setIssuesOpen}
               />
               <NewItemDialog
-                key={newItem.key}
+                key={`new-item-${newItem.key}`}
                 initialType={newItem.type}
                 initialCollectionIds={newItem.collectionIds}
                 open={newItem.open}
@@ -215,7 +215,7 @@ const DashboardShell = ({ nav, collections, git, alerts, children }: Props) => {
               />
               {collectionDialog.kind === 'form' && (
                 <CollectionDialog
-                  key={collectionDialog.key}
+                  key={`collection-form-${collectionDialog.key}`}
                   collection={collectionDialog.collection}
                   open={collectionDialog.open}
                   onClose={closeCollectionDialog}
@@ -225,7 +225,7 @@ const DashboardShell = ({ nav, collections, git, alerts, children }: Props) => {
               {collectionDialog.kind === 'delete' &&
                 collectionDialog.collection && (
                   <DeleteCollectionDialog
-                    key={collectionDialog.key}
+                    key={`collection-delete-${collectionDialog.key}`}
                     collection={collectionDialog.collection}
                     open={collectionDialog.open}
                     onClose={closeCollectionDialog}

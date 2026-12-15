@@ -63,3 +63,4 @@ Not Started
 - 21d Import Files: many files at once, checked in a list, then saved.
 - 22a Collection Dialogs: new, edit and delete; odd ids open their page.
 - 22b Item Collections: choose collections in item forms, with search.
+- Fix Dialog Keys: New Item and collection dialogs no longer share a key.
