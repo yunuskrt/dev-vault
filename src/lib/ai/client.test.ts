@@ -4,52 +4,22 @@ import { z } from 'zod'
 import { askForJson, askForText } from '@/lib/ai/client'
 import { AI_INPUT_LIMIT } from '@/lib/ai/config'
 import { AiError } from '@/lib/ai/errors'
+import {
+  cutOffAnswer,
+  errorAnswer,
+  modelAnswer,
+  neverAnswers,
+  refusalAnswer,
+} from '@/lib/ai/test-answers'
 import type { AiErrorCode } from '@/types/ai'
 
 const KEY = 'sk-secret-test-key'
 const INPUT = 'My private note about the server'
 const TAGS = z.object({ tags: z.array(z.string()) })
 
-type Part =
-  { type: 'output_text'; text: string } | { type: 'refusal'; refusal: string }
-
-const modelAnswer = (
-  parts: Part[],
-  status: 'completed' | 'incomplete' = 'completed',
-) =>
-  Response.json(
-    {
-      id: 'resp_1',
-      object: 'response',
-      created_at: 0,
-      model: 'gpt-6-luna',
-      status,
-      output: [
-        {
-          type: 'message',
-          id: 'msg_1',
-          role: 'assistant',
-          status,
-          content: parts.map((part) =>
-            part.type === 'output_text' ? { ...part, annotations: [] } : part,
-          ),
-        },
-      ],
-    },
-    { headers: { 'x-request-id': 'req_ok' } },
-  )
-
-const text = (value: string): Part => ({ type: 'output_text', text: value })
-
+// As OpenAI does, it repeats part of what it was sent
 const failure = (status: number, error: { code?: string; type?: string }) =>
-  Response.json(
-    { error: { message: `OpenAI repeats: ${INPUT}`, ...error } },
-    {
-      status,
-      // So the one retry doesn't wait
-      headers: { 'x-request-id': 'req_bad', 'retry-after-ms': '0' },
-    },
-  )
+  errorAnswer(status, { message: `OpenAI repeats: ${INPUT}`, ...error })
 
 let fetchMock: ReturnType<typeof vi.fn>
 
@@ -94,13 +64,13 @@ afterEach(() => {
 
 describe('askForJson', () => {
   it('gives the checked answer', async () => {
-    answerWith(() => modelAnswer([text('{"tags":["docker","network"]}')]))
+    answerWith(() => modelAnswer('{"tags":["docker","network"]}'))
 
     await expect(ask()).resolves.toEqual({ tags: ['docker', 'network'] })
   })
 
   it('sends the model, the limit, the schema and store: false', async () => {
-    answerWith(() => modelAnswer([text('{"tags":[]}')]))
+    answerWith(() => modelAnswer('{"tags":[]}'))
     await ask()
 
     expect(sentBody()).toMatchObject({
@@ -117,20 +87,20 @@ describe('askForJson', () => {
   })
 
   it('never shows an answer that was cut off', async () => {
-    answerWith(() => modelAnswer([text('{"tags":["doc')], 'incomplete'))
+    answerWith(() => cutOffAnswer('{"tags":["doc'))
     await failsWith(ask(), 'INCOMPLETE')
   })
 
   it('reports a refusal, not an empty answer', async () => {
-    answerWith(() => modelAnswer([{ type: 'refusal', refusal: 'No.' }]))
+    answerWith(() => refusalAnswer())
     await failsWith(ask(), 'REFUSED')
   })
 
   it('refuses JSON that is broken or of the wrong shape', async () => {
-    answerWith(() => modelAnswer([text('{"tags": [')]))
+    answerWith(() => modelAnswer('{"tags": ['))
     await failsWith(ask(), 'BAD_ANSWER')
 
-    answerWith(() => modelAnswer([text('{"labels":["a"]}')]))
+    answerWith(() => modelAnswer('{"labels":["a"]}'))
     await failsWith(ask(), 'BAD_ANSWER')
   })
 
@@ -151,14 +121,7 @@ describe('askForJson', () => {
 
   it('gives a cancelled request as CANCELLED', async () => {
     const controller = new AbortController()
-    fetchMock.mockImplementationOnce(
-      (_url: string, init: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          init.signal?.addEventListener('abort', () =>
-            reject(new DOMException('Aborted', 'AbortError')),
-          )
-        }),
-    )
+    fetchMock.mockImplementationOnce(neverAnswers())
 
     const asking = ask({ signal: controller.signal })
     controller.abort()
@@ -176,14 +139,7 @@ describe('askForJson', () => {
 
   it('stops waiting after 60 seconds, and tries once more', async () => {
     vi.useFakeTimers()
-    fetchMock.mockImplementation(
-      (_url: string, init: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          init.signal?.addEventListener('abort', () =>
-            reject(new DOMException('Aborted', 'AbortError')),
-          )
-        }),
-    )
+    fetchMock.mockImplementation(neverAnswers())
 
     const asking = ask()
     const outcome = failsWith(asking, 'TIMEOUT')
@@ -206,7 +162,7 @@ describe('askForJson', () => {
     await failsWith(ask({ input: 'x'.repeat(AI_INPUT_LIMIT + 1) }), 'TOO_LONG')
     expect(fetchMock).not.toHaveBeenCalled()
 
-    answerWith(() => modelAnswer([text('{"tags":[]}')]))
+    answerWith(() => modelAnswer('{"tags":[]}'))
     await expect(ask({ input: 'x'.repeat(AI_INPUT_LIMIT) })).resolves.toEqual({
       tags: [],
     })
@@ -234,7 +190,7 @@ describe('askForText', () => {
     })
 
   it('gives the text, with no format and the effort asked for', async () => {
-    answerWith(() => modelAnswer([text('  It restarts the server.\n')]))
+    answerWith(() => modelAnswer('  It restarts the server.\n'))
 
     await expect(askText()).resolves.toBe('It restarts the server.')
     expect(sentBody().text).toBeUndefined()
@@ -242,10 +198,10 @@ describe('askForText', () => {
   })
 
   it('refuses an empty answer and one that was cut off', async () => {
-    answerWith(() => modelAnswer([text('   ')]))
+    answerWith(() => modelAnswer('   '))
     await failsWith(askText(), 'BAD_ANSWER')
 
-    answerWith(() => modelAnswer([text('It restarts the')], 'incomplete'))
+    answerWith(() => cutOffAnswer('It restarts the'))
     await failsWith(askText(), 'INCOMPLETE')
   })
 })

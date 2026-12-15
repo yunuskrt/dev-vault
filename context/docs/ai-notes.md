@@ -161,6 +161,7 @@ The SDK's classes, and what each one means for the user:
 - Optimize shows both versions, and **Use this** saves with `updateItem` and the `revision` from before, so an edit made meanwhile isn't lost
 - The text goes into the item as it is, so the model must return only the prompt: no introduction, and no code fence around it
 - Ask must say when the item doesn't hold the answer
+- **Measured in 27a:** `itemText` changes `</item>` in an item to `</ item>`, so it can't close the block early. `restoreItemTags` changes it back in the answer. Without it, **Use this** would save the changed tag
 
 ## Testing
 

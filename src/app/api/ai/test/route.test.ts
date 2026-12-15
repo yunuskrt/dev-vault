@@ -3,6 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from '@/app/api/ai/test/route'
 import { AI_MODEL } from '@/lib/ai/config'
 import { checkConnection } from '@/lib/ai/connection'
+import {
+  errorAnswer,
+  modelAnswer,
+  neverAnswers,
+  OTHER_SITE,
+  postRequest,
+  type PostOptions,
+} from '@/lib/ai/test-answers'
 import type { AiConnection, AiResult } from '@/types/ai'
 
 // The client checks the key too, so this shows the route's own check
@@ -12,50 +20,16 @@ vi.mock('@/lib/ai/connection', async (importOriginal) => {
 })
 
 const KEY = 'sk-secret-test-key'
-const SITE = 'http://localhost:3000'
-
-const goodAnswer = () =>
-  Response.json({
-    id: 'resp_1',
-    object: 'response',
-    created_at: 0,
-    model: AI_MODEL,
-    status: 'completed',
-    output: [
-      {
-        type: 'message',
-        id: 'msg_1',
-        role: 'assistant',
-        status: 'completed',
-        content: [
-          { type: 'output_text', text: '{"ok":true}', annotations: [] },
-        ],
-      },
-    ],
-  })
+const goodAnswer = () => modelAnswer('{"ok":true}')
 
 const refusedKey = () =>
-  Response.json(
-    {
-      error: { message: 'OpenAI says: private text', code: 'invalid_api_key' },
-    },
-    { status: 401 },
-  )
+  errorAnswer(401, {
+    message: 'OpenAI says: private text',
+    code: 'invalid_api_key',
+  })
 
-const post = (
-  options: { origin?: string; site?: string; signal?: AbortSignal } = {},
-): Promise<Response> =>
-  POST(
-    new Request(`${SITE}/api/ai/test`, {
-      method: 'POST',
-      headers: {
-        host: 'localhost:3000',
-        origin: options.origin ?? SITE,
-        'sec-fetch-site': options.site ?? 'same-origin',
-      },
-      signal: options.signal,
-    }),
-  )
+const post = (options?: PostOptions): Promise<Response> =>
+  POST(postRequest('/api/ai/test', undefined, options))
 
 const bodyOf = async (response: Response) =>
   (await response.json()) as AiResult<AiConnection>
@@ -93,10 +67,7 @@ describe('POST /api/ai/test', () => {
   })
 
   it('refuses a request from another site, and sends nothing', async () => {
-    const response = await post({
-      origin: 'https://evil.example',
-      site: 'cross-site',
-    })
+    const response = await post(OTHER_SITE)
 
     expect(response.status).toBe(403)
     expect((await bodyOf(response)).success).toBe(false)
@@ -135,14 +106,10 @@ describe('POST /api/ai/test', () => {
     const browser = new AbortController()
     let sentSignal: AbortSignal | undefined
     fetchMock.mockImplementationOnce(
-      (_url: string, init: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          sentSignal = init.signal ?? undefined
-          sentSignal?.addEventListener('abort', () =>
-            reject(new DOMException('Aborted', 'AbortError')),
-          )
-          browser.abort()
-        }),
+      neverAnswers((signal) => {
+        sentSignal = signal
+        browser.abort()
+      }),
     )
 
     const body = await bodyOf(await post({ signal: browser.signal }))

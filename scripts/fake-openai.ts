@@ -1,5 +1,7 @@
 import http from 'node:http'
 
+import { answerBody } from '@/lib/ai/test-answers'
+
 // For checks; reads no key. Options: --answer=<one of ANSWERS> --port=
 
 const ANSWERS = [
@@ -22,32 +24,6 @@ const option = (name: string): string | undefined =>
     .find((arg) => arg.startsWith(`--${name}=`))
     ?.slice(name.length + 3)
 
-const modelAnswer = (
-  content: Record<string, unknown>,
-  status: 'completed' | 'incomplete' = 'completed',
-) => ({
-  id: 'resp_fake',
-  object: 'response',
-  created_at: Math.floor(Date.now() / 1000),
-  model: 'gpt-6-luna',
-  status,
-  output: [
-    {
-      type: 'message',
-      id: 'msg_fake',
-      role: 'assistant',
-      status,
-      content: [content],
-    },
-  ],
-})
-
-const outputText = (text: string) => ({
-  type: 'output_text',
-  text,
-  annotations: [],
-})
-
 const apiError = (code: string, type: string) => ({
   error: { message: 'Fake OpenAI error', code, type },
 })
@@ -59,14 +35,50 @@ const GOOD_TEXT: Record<string, string> = {
   }),
   connection_check: '{"ok":true}',
 }
-const GOOD_PLAIN_TEXT =
+const GOOD_SUMMARY =
   'A sample summary from the fake OpenAI server. It stands in for the model.'
 
-const goodReply = (format: string | undefined) => ({
+const GOOD_MARKDOWN = `This is a **sample answer** from the fake OpenAI server.
+
+- It has a list
+- With \`inline code\` in it
+
+\`\`\`ts
+const answer: number = 42
+\`\`\`
+
+Read [the example page](https://example.com/docs), or see the image:
+
+![A remote image](https://example.com/image.png)`
+
+type SentRequest = {
+  instructions?: string
+  input?: string
+  text?: { format?: { name?: string } }
+}
+
+// The prompt it was sent, with one line more so the change shows
+const improvedPrompt = (input = ''): string => {
+  const prompt = /Content:\n([\s\S]*)\n<\/item>$/.exec(input)?.[1] ?? ''
+  return `${prompt}\n\nImproved by the fake OpenAI server.`
+}
+
+// Each feature is known by the first line of its instructions
+const goodText = ({ instructions = '', input, text }: SentRequest): string => {
+  const format = text?.format?.name
+  if (format) return GOOD_TEXT[format] ?? '{}'
+  if (instructions.includes('You improve one prompt')) {
+    return improvedPrompt(input)
+  }
+  const isLongAnswer =
+    instructions.includes('You explain one') ||
+    instructions.includes('You answer one question')
+  return isLongAnswer ? GOOD_MARKDOWN : GOOD_SUMMARY
+}
+
+const goodReply = (sent: SentRequest) => ({
   status: 200,
-  body: modelAnswer(
-    outputText(format ? (GOOD_TEXT[format] ?? '{}') : GOOD_PLAIN_TEXT),
-  ),
+  body: answerBody({ type: 'output_text', text: goodText(sent) }),
 })
 
 const REPLIES: Record<
@@ -87,23 +99,19 @@ const REPLIES: Record<
   },
   'cut-off': {
     status: 200,
-    body: modelAnswer(outputText('{"ok":'), 'incomplete'),
+    body: answerBody({ type: 'output_text', text: '{"ok":' }, 'incomplete'),
   },
   refusal: {
     status: 200,
-    body: modelAnswer({ type: 'refusal', refusal: 'I cannot help.' }),
+    body: answerBody({ type: 'refusal', refusal: 'I cannot help.' }),
   },
 }
 
-// The schema's name, or undefined for a plain text request
-const formatOf = (chunks: Buffer[]): string | undefined => {
+const sentRequest = (chunks: Buffer[]): SentRequest => {
   try {
-    const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
-      text?: { format?: { name?: string } }
-    }
-    return body.text?.format?.name
+    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as SentRequest
   } catch {
-    return undefined
+    return {}
   }
 }
 
@@ -143,7 +151,7 @@ const server = http.createServer((request, response) => {
     if (answer === 'no-answer') return
 
     const reply =
-      answer === 'good' ? goodReply(formatOf(chunks)) : REPLIES[answer]
+      answer === 'good' ? goodReply(sentRequest(chunks)) : REPLIES[answer]
     response.writeHead(reply.status, {
       'Content-Type': 'application/json',
       'x-request-id': `req_fake_${number}`,
