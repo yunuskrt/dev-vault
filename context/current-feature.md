@@ -60,3 +60,4 @@ Not Started
 - Fix Lost Files: a new item, title or edit never replaces another file.
 - 21b Upload Form: images and files in the New Item form, with progress.
 - 21c Show Files: image gallery, file rows, text previews, downloads.
+- 21d Import Files: many files at once, checked in a list, then saved.

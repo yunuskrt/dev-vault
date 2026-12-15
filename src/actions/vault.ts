@@ -11,6 +11,7 @@ import {
   updateItemSchema,
 } from '@/lib/item-input'
 import { GitError, describeForLog } from '@/lib/git/errors'
+import { MAX_IMPORT_FILES } from '@/lib/import-files'
 import { createGitService } from '@/lib/git/simple-git-service'
 import type {
   ContinueOutcome,
@@ -24,6 +25,7 @@ import {
   commitAll,
   createCollection as createCollectionMutation,
   createItem as createItemMutation,
+  createItems as createItemsMutation,
   deleteCollection as deleteCollectionMutation,
   deleteItem as deleteItemMutation,
   setItemFlag,
@@ -144,6 +146,45 @@ export const createItem = async (input: unknown): Promise<ActionResult<Item>> =>
     const { data } = await createItemMutation(parsed)
     return data
   })
+
+export type CreateOutcome =
+  { success: true; data: Item } | { success: false; error: string }
+
+const createItemsSchema = z.array(z.unknown()).min(1).max(MAX_IMPORT_FILES)
+
+// For an import. One bad item fails alone, and the rest are saved
+export const createItems = async (
+  input: unknown,
+): Promise<ActionResult<CreateOutcome[]>> => {
+  const list = createItemsSchema.safeParse(input)
+  if (!list.success) return { success: false, error: firstIssue(list.error) }
+
+  const parsed = list.data.map((entry) => createItemSchema.safeParse(entry))
+  const valid = parsed.flatMap((entry) => (entry.success ? [entry.data] : []))
+
+  try {
+    const saved = valid.length > 0 ? await createItemsMutation(valid) : []
+    let next = 0
+
+    const outcomes = parsed.map((entry): CreateOutcome => {
+      if (!entry.success) {
+        return { success: false, error: firstIssue(entry.error) }
+      }
+
+      const outcome = saved[next++]
+      if (outcome && 'item' in outcome) {
+        return { success: true, data: outcome.item }
+      }
+      const { error } = toFailure(outcome?.error, 'createItems')
+      return { success: false, error }
+    })
+
+    if (outcomes.some((outcome) => outcome.success)) revalidateVault()
+    return { success: true, data: outcomes }
+  } catch (error) {
+    return toFailure(error, 'createItems')
+  }
+}
 
 export const updateItem = async (input: unknown): Promise<ActionResult<Item>> =>
   action(

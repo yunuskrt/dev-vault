@@ -3,7 +3,12 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { holdsFiles, readDroppedFile } from '@/lib/dropped-file'
+import {
+  holdsFiles,
+  readDroppedEntries,
+  readDroppedFile,
+  type DroppedEntry,
+} from '@/lib/dropped-file'
 import { fieldMessageId } from '@/lib/field-aria'
 import { IMAGE_ACCEPT, LARGE_UPLOAD_BYTES } from '@/lib/file-types'
 import { formatFileSize } from '@/lib/format'
@@ -22,6 +27,8 @@ type Props = {
   // Null takes the file away
   onChange: (file: File | null) => void
   onError: (message: string) => void
+  // Several files go to the import list
+  onManyFiles: (entries: DroppedEntry[]) => void
 }
 
 const LARGE_FILE_HINT = `Over ${formatFileSize(LARGE_UPLOAD_BYTES)}: it stays in the Git history for good, even after a delete.`
@@ -34,6 +41,7 @@ const FileField = ({
   isDisabled,
   onChange,
   onError,
+  onManyFiles,
 }: Props) => {
   const input = useRef<HTMLInputElement>(null)
   const [isHeldOver, setIsHeldOver] = useState(false)
@@ -59,6 +67,12 @@ const FileField = ({
     if (isDisabled || !holdsFiles(event.dataTransfer)) return
 
     event.preventDefault()
+    const entries = readDroppedEntries(event.dataTransfer)
+    if (entries.length > 1) {
+      onManyFiles(entries)
+      return
+    }
+
     const dropped = readDroppedFile(event.dataTransfer)
     if (!dropped) return
 
