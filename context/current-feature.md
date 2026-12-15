@@ -79,3 +79,4 @@ Not Started
 - 26a AI Suggestions Server: tag and summary routes, vault tags, cleaning.
 - 26b AI Suggestions in the Drawer: suggest tags and summary, then save.
 - 26c AI Suggestions in the Forms: tags and summary fill the form fields.
+- 27a AI Answers Server: explain, optimize and ask routes; own limits.

@@ -2,42 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { POST } from '@/app/api/ai/summary/route'
 import { SUMMARY_LIMIT } from '@/lib/ai/summary'
+import { modelAnswer, postRequest } from '@/lib/ai/test-answers'
 import type { AiResult, AiSummary } from '@/types/ai'
 
-const SITE = 'http://localhost:3000'
 const ITEM = { type: 'note', title: 'Docker networking', content: 'Bridges.' }
 
-const modelAnswer = (text: string) =>
-  Response.json({
-    id: 'resp_1',
-    object: 'response',
-    created_at: 0,
-    model: 'gpt-6-luna',
-    status: 'completed',
-    output: [
-      {
-        type: 'message',
-        id: 'msg_1',
-        role: 'assistant',
-        status: 'completed',
-        content: [{ type: 'output_text', text, annotations: [] }],
-      },
-    ],
-  })
-
 const post = (body: unknown): Promise<Response> =>
-  POST(
-    new Request(`${SITE}/api/ai/summary`, {
-      method: 'POST',
-      headers: {
-        host: 'localhost:3000',
-        origin: SITE,
-        'sec-fetch-site': 'same-origin',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    }),
-  )
+  POST(postRequest('/api/ai/summary', body))
 
 const bodyOf = async (response: Response) =>
   (await response.json()) as AiResult<AiSummary>

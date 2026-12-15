@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AiError } from '@/lib/ai/errors'
 import { SUMMARY_LIMIT, summarize } from '@/lib/ai/summary'
+import { modelAnswer } from '@/lib/ai/test-answers'
 import type { AiItemInput } from '@/types/ai'
 
 const ITEM: AiItemInput = {
@@ -12,24 +13,6 @@ const ITEM: AiItemInput = {
   language: '',
   tags: [],
 }
-
-const modelAnswer = (text: string) =>
-  Response.json({
-    id: 'resp_1',
-    object: 'response',
-    created_at: 0,
-    model: 'gpt-6-luna',
-    status: 'completed',
-    output: [
-      {
-        type: 'message',
-        id: 'msg_1',
-        role: 'assistant',
-        status: 'completed',
-        content: [{ type: 'output_text', text, annotations: [] }],
-      },
-    ],
-  })
 
 let fetchMock: ReturnType<typeof vi.fn>
 

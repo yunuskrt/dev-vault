@@ -71,6 +71,13 @@ describe('toAiError', () => {
     expect(toAiError('thrown text').details).toEqual({ errorName: 'string' })
   })
 
+  it('names the limit that applied in TOO_LONG', () => {
+    expect(new AiError('TOO_LONG').message).toContain('at most 100,000')
+    expect(new AiError('TOO_LONG', { limit: 20_000 }).message).toContain(
+      'at most 20,000',
+    )
+  })
+
   it('keeps the details for the log, and only our message', () => {
     const error = toAiError(apiError(429, { code: 'credit_balance_exhausted' }))
 

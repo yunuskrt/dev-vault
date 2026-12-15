@@ -49,9 +49,19 @@ export type AiItemInput = {
   tags: string[]
 }
 
+export const AI_QUESTION_LIMIT = 500
+
+export type AiQuestionInput = AiItemInput & { question: string }
+
 export type AiTags = { tags: string[] }
 
 export type AiSummary = { summary: string }
+
+export type AiExplanation = { explanation: string }
+
+export type AiOptimizedPrompt = { prompt: string }
+
+export type AiAnswer = { answer: string }
 
 // Failures a second try can mend; others say what to change first
 export const AI_RETRY_CODES: readonly AiErrorCode[] = [

@@ -15,6 +15,9 @@ import { AI_INPUT_LIMIT, AI_MODEL } from '@/lib/ai/config'
 import { AI_NO_KEY_MESSAGE } from '@/lib/messages'
 import type { AiErrorCode } from '@/types/ai'
 
+const tooLongMessage = (limit: number): string =>
+  `This is too long to send to OpenAI: at most ${limit.toLocaleString('en')} characters.`
+
 const AI_MESSAGES: Record<AiErrorCode, string> = {
   NO_KEY: AI_NO_KEY_MESSAGE,
   KEY_REFUSED:
@@ -30,7 +33,7 @@ const AI_MESSAGES: Record<AiErrorCode, string> = {
   INCOMPLETE: "The answer was cut off, so it isn't shown. Try again.",
   REFUSED: 'The model declined to answer this.',
   BAD_ANSWER: "The answer couldn't be read. Try again.",
-  TOO_LONG: `This is too long to send to OpenAI: at most ${AI_INPUT_LIMIT.toLocaleString('en')} characters.`,
+  TOO_LONG: tooLongMessage(AI_INPUT_LIMIT),
   NOTHING_TO_SEND: 'Add a title or some text first.',
   CANCELLED: 'Cancelled.',
   UNKNOWN: 'The AI request failed. Try again.',
@@ -51,6 +54,8 @@ type AiErrorDetails = {
   apiCode?: string
   requestId?: string
   errorName?: string
+  // Only for `TOO_LONG`, when a feature's own limit is lower
+  limit?: number
 }
 
 // Only our own message reaches the user; OpenAI's may repeat the input
@@ -59,7 +64,11 @@ export class AiError extends Error {
   readonly details: AiErrorDetails
 
   constructor(code: AiErrorCode, details: AiErrorDetails = {}) {
-    super(AI_MESSAGES[code])
+    super(
+      code === 'TOO_LONG' && details.limit !== undefined
+        ? tooLongMessage(details.limit)
+        : AI_MESSAGES[code],
+    )
     this.name = 'AiError'
     this.code = code
     this.details = details

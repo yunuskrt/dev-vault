@@ -15,47 +15,21 @@ import {
 
 import { seedVault } from '@scripts/seed-vault'
 import { POST } from '@/app/api/ai/tags/route'
+import {
+  errorAnswer,
+  modelAnswer,
+  neverAnswers,
+  OTHER_SITE,
+  postRequest,
+  type PostOptions,
+} from '@/lib/ai/test-answers'
 import type { AiResult, AiTags } from '@/types/ai'
 
-const SITE = 'http://localhost:3000'
 const SECRET = 'PRIVATE item text'
 const ITEM = { type: 'snippet', title: 'useDebounce', content: SECRET }
 
-const modelAnswer = (text: string) =>
-  Response.json({
-    id: 'resp_1',
-    object: 'response',
-    created_at: 0,
-    model: 'gpt-6-luna',
-    status: 'completed',
-    output: [
-      {
-        type: 'message',
-        id: 'msg_1',
-        role: 'assistant',
-        status: 'completed',
-        content: [{ type: 'output_text', text, annotations: [] }],
-      },
-    ],
-  })
-
-const post = (
-  body: unknown,
-  options: { origin?: string; site?: string; signal?: AbortSignal } = {},
-): Promise<Response> =>
-  POST(
-    new Request(`${SITE}/api/ai/tags`, {
-      method: 'POST',
-      headers: {
-        host: 'localhost:3000',
-        origin: options.origin ?? SITE,
-        'sec-fetch-site': options.site ?? 'same-origin',
-        'content-type': 'application/json',
-      },
-      body: typeof body === 'string' ? body : JSON.stringify(body),
-      signal: options.signal,
-    }),
-  )
+const post = (body: unknown, options?: PostOptions): Promise<Response> =>
+  POST(postRequest('/api/ai/tags', body, options))
 
 const bodyOf = async (response: Response) =>
   (await response.json()) as AiResult<AiTags>
@@ -109,10 +83,7 @@ describe('POST /api/ai/tags', () => {
   })
 
   it('refuses another site, and sends nothing', async () => {
-    const response = await post(ITEM, {
-      origin: 'https://evil.example',
-      site: 'cross-site',
-    })
+    const response = await post(ITEM, OTHER_SITE)
 
     expect(response.status).toBe(403)
     expect(fetchMock).not.toHaveBeenCalled()
@@ -148,12 +119,10 @@ describe('POST /api/ai/tags', () => {
 
   it("gives OpenAI's error as ours, and logs no item text", async () => {
     fetchMock.mockImplementation(async () =>
-      Response.json(
-        {
-          error: { message: `It repeats: ${SECRET}`, code: 'invalid_api_key' },
-        },
-        { status: 401 },
-      ),
+      errorAnswer(401, {
+        message: `It repeats: ${SECRET}`,
+        code: 'invalid_api_key',
+      }),
     )
 
     const body = await bodyOf(await post(ITEM))
@@ -188,14 +157,10 @@ describe('POST /api/ai/tags', () => {
     const browser = new AbortController()
     let sentSignal: AbortSignal | undefined
     fetchMock.mockImplementationOnce(
-      (_url: string, init: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          sentSignal = init.signal ?? undefined
-          sentSignal?.addEventListener('abort', () =>
-            reject(new DOMException('Aborted', 'AbortError')),
-          )
-          browser.abort()
-        }),
+      neverAnswers((signal) => {
+        sentSignal = signal
+        browser.abort()
+      }),
     )
 
     const body = await bodyOf(await post(ITEM, { signal: browser.signal }))
