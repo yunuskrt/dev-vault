@@ -54,7 +54,7 @@ const CollectionPage = async ({ params, searchParams }: Props) => {
           linkedItem={await getLinkedItem(search)}
           sort={options.sort}
           pageSize={options.size}
-          emptyMessage="No items in this collection yet."
+          emptyMessage="No items in this collection yet. Add one from an item's form."
         />
       </div>
     </>

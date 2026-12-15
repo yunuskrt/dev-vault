@@ -39,7 +39,7 @@ const ItemTypePage = async ({ params, searchParams }: Props) => {
           linkedItem={await getLinkedItem(search)}
           sort={options.sort}
           pageSize={options.size}
-          emptyMessage={`No ${entry.label} items in your vault yet.`}
+          emptyMessage={`No ${entry.label} items yet.`}
           type={entry.id}
         />
       </div>

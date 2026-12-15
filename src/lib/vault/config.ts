@@ -40,14 +40,14 @@ export const resolveVaultPath = async (): Promise<string> => {
     if (!stats.isDirectory()) {
       throw new VaultError(
         'VAULT_PATH_INVALID',
-        `${ENV_VAR} points at a file, not a directory.`,
+        `${ENV_VAR} points at a file, not a directory. Correct the path in .env.local and restart DevVault.`,
       )
     }
   } catch (error) {
     if (error instanceof VaultError) throw error
     throw new VaultError(
       'VAULT_PATH_INVALID',
-      `${ENV_VAR} points at a directory that does not exist. Create it, or run \`npm run seed\` to populate a new vault.`,
+      `${ENV_VAR} points at a directory that does not exist. If your vault is on another disk, connect it. If you moved it, correct the path in .env.local and restart DevVault. For a new vault, create the directory first.`,
     )
   }
 
