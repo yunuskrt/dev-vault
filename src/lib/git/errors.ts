@@ -35,6 +35,8 @@ const MESSAGES: Record<GitErrorCode, string> = {
   UNTRACKED_PATH: 'Git is not tracking that file yet.',
   NOTHING_TO_COMMIT:
     'There is nothing to commit — the vault has no uncommitted changes.',
+  NOT_IN_CONFLICT:
+    'That file is no longer in conflict, so nothing was changed.',
   GIT_FAILED:
     'Git reported an error. Run `git status` in your vault for details.',
 }

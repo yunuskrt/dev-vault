@@ -52,6 +52,7 @@ A conflicted file has two versions in Git's index: stage 2 (`--ours`) and stage 
 The last row is the trap. Nothing is in progress and there is no marker, but the sides are swapped as in a rebase. A rule that only asks "is this a rebase?" would delete the user's uncommitted work when they press Keep mine.
 
 - **What DevVault does:** `conflict-sides.ts` turns "mine" and "theirs" into a stage, and treats "no operation" like a rebase. The rest of the code says "mine" or "theirs", never "ours"
+- **Only for a file in conflict.** On any other file `git checkout --ours` takes the version in the index and throws away newer edits, and the path `.` does that for the whole vault. `resolve` looks at the list of conflicts first, inside the Git queue
 - **Corrects** `git-vault-architecture.md` § 5.7, which uses `--ours` for the local version
 - **Tests:** `conflict-sides.test.ts` holds the table. `conflicts.test.ts` repeats the rebase, merge and autostash rows on real repositories. Don't change either by reasoning: measure with `git show :2:<file>` and `git show :3:<file>`
 
@@ -106,7 +107,7 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
 - **What DevVault does:**
   - `queue.ts` runs every write to a vault one after another. A retry would only hide the problem
   - The queue is kept on `globalThis` (`task-queue.ts`). A production build of Next.js loads route handlers and pages as two copies of the same module, so a plain variable would give an upload and a save a queue each. The timer for automatic commits is still one per copy: an upload and a save within five seconds may become one commit with the message of the first
-  - New items, uploads and edits have a queue of their own, around the Git one. Two at once would find the same id or file name free, and two edits of one item would each write back what they read: a favorite and a pin set together kept only one
+  - New items, uploads, edits and deletes have a queue of their own, around the Git one. Two at once would find the same id or file name free, and two edits of one item would each write back what they read: a favorite and a pin set together kept only one. A favorite right after a delete brought the item back
   - Before a write it looks for a lock left by another program. Older than 30 seconds, it is probably from a crash, and the message says which file to delete
   - The conflict check before each save uses `ls-files --unmerged`, because it runs outside the queue. It never takes the lock, with or without `GIT_OPTIONAL_LOCKS=0`. `-z` keeps Git from changing names that hold quotes or line breaks
 - **Tests:** `queue.test.ts`, `conflict-guard.test.ts`, and "does not write the index, and so never takes the lock" in `conflicts.test.ts`
@@ -126,10 +127,10 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
 - **A path that `git rm` removed can't be added.** It is in neither the folder nor the index, so `git add` fails with "pathspec did not match any files" and stages nothing. The same goes for the old path after `git mv`. A file deleted by hand is different: there `git add` records the deletion
 - **`git rm` is all or nothing.** One untracked path makes it refuse the whole list. An image and its `.md` file can be such a pair, so DevVault removes one path at a time
 - **`git rm` and `git mv` fail on an untracked file,** each with its own message. That is normal for a file the user added by hand. A file that is staged but not committed is tracked, so both work on it. The code is `UNTRACKED_PATH`, and the file is deleted or renamed without Git
-- **`git rm` reads a path as a pattern.** `git rm 'notes/a*.md'` also removes `notes/ab.md`, and `?` and `[ ]` work the same way. `remove` and `hasChanges` put `:(literal)` before the path. `git mv` takes the name as it is. `git add` and `git checkout` read patterns too, and there DevVault doesn't guard against it yet
+- **`git rm` reads a path as a pattern.** `git rm 'notes/a*.md'` also removes `notes/ab.md`, and `?` and `[ ]` work the same way. `git add`, `git checkout` and `git status` read patterns too, so DevVault puts `:(literal)` before the path for all four. `git mv` takes the name as it is. So does `git check-ignore`, which refuses `:(literal)`
 - **A rename is in its own list.** `simple-git` reports it in `renamed`, and in none of `staged`, `created` or `deleted`. Changing a title renames the file, so this is common
 - **`simple-git` doesn't throw on an empty commit.** The result says that nothing was committed, so the code has to look
-- **Tests:** `write-methods.test.ts`, and in `mutations.test.ts` "commits a rename", "stages the tracked half of a mixed batch" and "leaves files alone that the name matches as a pattern"
+- **Tests:** `write-methods.test.ts`, "leaves files alone that the name matches as a pattern" in `conflicts.test.ts`, and in `mutations.test.ts` "commits a rename", "stages the tracked half of a mixed batch" and "leaves files alone that the name matches as a pattern"
 
 ## Sync counts
 

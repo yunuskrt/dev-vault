@@ -371,7 +371,7 @@ export const createGitService = (root: string): GitService => {
     stage(paths: string[]): Promise<void> {
       return write(async () => {
         if (paths.length === 0) return
-        await git.add(paths)
+        await git.add(paths.map(literalPath))
       })
     },
 
@@ -395,7 +395,7 @@ export const createGitService = (root: string): GitService => {
     discard(paths: string[]): Promise<void> {
       return write(async () => {
         if (paths.length === 0) return
-        await git.checkout(['--', ...paths])
+        await git.checkout(['--', ...paths.map(literalPath)])
       })
     },
 
@@ -426,15 +426,20 @@ export const createGitService = (root: string): GitService => {
     // Reads the state inside the queue: a stale one could pick the wrong side
     resolve(path: string, side: ConflictSide): Promise<void> {
       return write(async () => {
+        // On any other file this checkout throws away uncommitted edits
+        if (!(await conflictedPaths()).includes(path)) {
+          throw new GitError('NOT_IN_CONFLICT', messageFor('NOT_IN_CONFLICT'))
+        }
+
         const operation = await readGitOperation(root)
 
         await git.raw([
           'checkout',
           checkoutFlagFor(operation, side),
           '--',
-          path,
+          literalPath(path),
         ])
-        await git.add([path])
+        await git.add([literalPath(path)])
       })
     },
 
