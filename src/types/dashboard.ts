@@ -37,6 +37,7 @@ export type DashboardItem = Item & {
 export type ItemSearchParams = {
   item?: string | string[]
   sort?: string | string[]
+  page?: string | string[]
 }
 
 export type DashboardCollection = Collection & {

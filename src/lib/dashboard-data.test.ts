@@ -17,6 +17,7 @@ import {
   getPinnedItems,
   getRecentCollections,
   getRecentItems,
+  type ItemListOptions,
 } from '@/lib/dashboard-data'
 import { DEFAULT_COLLECTION_SORT, sortCollections } from '@/lib/collection-sort'
 import {
@@ -31,6 +32,9 @@ const originalPath = process.env.DEVVAULT_PATH
 
 // A fixed time, so labels like "2d ago" never change
 const NOW = Date.parse('2026-08-07T12:00:00Z')
+
+// The seed has 12 items, so one page holds every list
+const ALL: ItemListOptions = { sort: DEFAULT_ITEM_SORT, page: 1, size: 25 }
 
 beforeAll(async () => {
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-data-'))
@@ -92,7 +96,7 @@ describe('getPinnedItems and getFavoriteItems', () => {
     expect(pinned).toHaveLength(all.filter((i) => i.pinned).length)
     expect(pinned.every((item) => item.pinned)).toBe(true)
 
-    const favorites = await getFavoriteItems(DEFAULT_ITEM_SORT, NOW)
+    const { items: favorites } = await getFavoriteItems(ALL, NOW)
     expect(favorites).toHaveLength(all.filter((i) => i.favorite).length)
     expect(favorites.every((item) => item.favorite)).toBe(true)
   })
@@ -100,7 +104,7 @@ describe('getPinnedItems and getFavoriteItems', () => {
 
 describe('getItemsByType', () => {
   it('returns exactly that type', async () => {
-    const snippets = await getItemsByType('snippet', DEFAULT_ITEM_SORT, NOW)
+    const { items: snippets } = await getItemsByType('snippet', ALL, NOW)
 
     expect(snippets).toHaveLength(3)
     expect(snippets.every((item) => item.type === 'snippet')).toBe(true)
@@ -119,10 +123,7 @@ describe('getItemsByType', () => {
           'image',
           'url',
         ] as const
-      ).map(
-        async (type) =>
-          (await getItemsByType(type, DEFAULT_ITEM_SORT, NOW)).length,
-      ),
+      ).map(async (type) => (await getItemsByType(type, ALL, NOW)).total),
     )
 
     expect(counts.reduce((a, b) => a + b, 0)).toBe(items.length)
@@ -131,11 +132,7 @@ describe('getItemsByType', () => {
 
 describe('getItemsByCollection', () => {
   it('returns the collection’s members', async () => {
-    const items = await getItemsByCollection(
-      'devops-commands',
-      DEFAULT_ITEM_SORT,
-      NOW,
-    )
+    const { items } = await getItemsByCollection('devops-commands', ALL, NOW)
 
     expect(items).toHaveLength(4)
     for (const item of items) {
@@ -145,11 +142,11 @@ describe('getItemsByCollection', () => {
 
   it('returns empty for a collection with no members and for an unknown id', async () => {
     await expect(
-      getItemsByCollection('resources-links', DEFAULT_ITEM_SORT, NOW),
-    ).resolves.toEqual([])
-    await expect(
-      getItemsByCollection('nope', DEFAULT_ITEM_SORT, NOW),
-    ).resolves.toEqual([])
+      getItemsByCollection('resources-links', ALL, NOW),
+    ).resolves.toMatchObject({ items: [], total: 0 })
+    await expect(getItemsByCollection('nope', ALL, NOW)).resolves.toMatchObject(
+      { items: [], total: 0 },
+    )
   })
 })
 
@@ -158,17 +155,18 @@ describe('the sort of the item lists', () => {
     'gives every list in order: $id',
     async ({ id }) => {
       const { items } = await loadVault()
+      const options = { ...ALL, sort: id }
       const expected = (source: typeof items) =>
         sortItems(source, id).map((item) => item.id)
 
       expect(
-        (await getItemsByType('snippet', id, NOW)).map((i) => i.id),
+        (await getItemsByType('snippet', options, NOW)).items.map((i) => i.id),
       ).toEqual(expected(items.filter((i) => i.type === 'snippet')))
-      expect((await getFavoriteItems(id, NOW)).map((i) => i.id)).toEqual(
-        expected(items.filter((i) => i.favorite)),
-      )
       expect(
-        (await getItemsByCollection('devops-commands', id, NOW)).map(
+        (await getFavoriteItems(options, NOW)).items.map((i) => i.id),
+      ).toEqual(expected(items.filter((i) => i.favorite)))
+      expect(
+        (await getItemsByCollection('devops-commands', options, NOW)).items.map(
           (i) => i.id,
         ),
       ).toEqual(
@@ -299,5 +297,52 @@ describe('the threaded clock', () => {
 
     expect(item.updatedLabel).not.toBe(later.updatedLabel)
     expect(later.updatedLabel).toMatch(/y ago$/)
+  })
+})
+
+describe('the pages of a list', () => {
+  let bigRoot: string
+
+  beforeAll(async () => {
+    bigRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-pages-'))
+    await fs.mkdir(path.join(bigRoot, 'notes'))
+    await Promise.all(
+      Array.from({ length: 30 }, (_, i) => {
+        const name = `note-${String(i).padStart(2, '0')}`
+        const day = String(30 - i).padStart(2, '0')
+        const date = `2026-06-${day}T12:00:00Z`
+        return fs.writeFile(
+          path.join(bigRoot, 'notes', `${name}.md`),
+          `---\nid: ${name}\ntitle: ${name}\ntype: note\nfavorite: true\ncollections: [big]\ncreatedAt: ${date}\nupdatedAt: ${date}\n---\n\nText\n`,
+        )
+      }),
+    )
+    process.env.DEVVAULT_PATH = bigRoot
+  })
+
+  afterAll(async () => {
+    process.env.DEVVAULT_PATH = root
+    await fs.rm(bigRoot, { recursive: true, force: true })
+  })
+
+  // Sorted after the cut, page 2 would hold other notes
+  it.each([
+    ['by type', (o: ItemListOptions) => getItemsByType('note', o, NOW)],
+    [
+      'of a collection',
+      (o: ItemListOptions) => getItemsByCollection('big', o, NOW),
+    ],
+    ['of favorites', (o: ItemListOptions) => getFavoriteItems(o, NOW)],
+  ])('sorts the whole list %s, then cuts it', async (_, load) => {
+    const list = await load({ sort: 'name-desc', page: 2, size: 25 })
+
+    expect(list.items.map(({ id }) => id)).toEqual([
+      'note-04',
+      'note-03',
+      'note-02',
+      'note-01',
+      'note-00',
+    ])
+    expect(list).toMatchObject({ page: 2, pageCount: 2, total: 30 })
   })
 })

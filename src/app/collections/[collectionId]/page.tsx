@@ -10,7 +10,7 @@ import {
   getLinkedItem,
 } from '@/lib/dashboard-data'
 import { pluralize } from '@/lib/format'
-import { parseItemSort } from '@/lib/item-list-params'
+import { readItemListOptions } from '@/lib/item-list-options'
 import type { ItemSearchParams } from '@/types/dashboard'
 
 type Props = {
@@ -32,27 +32,28 @@ const CollectionPage = async ({ params, searchParams }: Props) => {
   }
 
   const search = await searchParams
-  const sort = parseItemSort(search.sort)
-  const collectionItems = await getItemsByCollection(collection.id, sort)
+  const options = await readItemListOptions(search)
+  const list = await getItemsByCollection(collection.id, options)
 
   return (
     <>
       <MainHeader
         title={collection.name}
-        subtitle={`${pluralize(collectionItems.length, 'item')} in this collection`}
+        subtitle={`${pluralize(list.total, 'item')} in this collection`}
         description={collection.description}
         actions={
           <CollectionMenu
-            collection={{ ...collection, count: collectionItems.length }}
+            collection={{ ...collection, count: list.total }}
             className="mt-0.5"
           />
         }
       />
       <div className="p-6">
         <ItemBrowser
-          items={collectionItems}
+          list={list}
           linkedItem={await getLinkedItem(search)}
-          sort={sort}
+          sort={options.sort}
+          pageSize={options.size}
           emptyMessage="No items in this collection yet."
         />
       </div>

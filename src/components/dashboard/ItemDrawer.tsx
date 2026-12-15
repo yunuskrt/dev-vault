@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { useBackGuard } from '@/hooks/useBackGuard'
 import { useItemEdit } from '@/hooks/useItemEdit'
-import { itemHref, useItemParam } from '@/hooks/useItemParam'
+import { cardLinkSelector, useItemParam } from '@/hooks/useItemParam'
 import { useKeepScroll } from '@/hooks/useKeepScroll'
 import { useLeaveWarning } from '@/hooks/useLeaveWarning'
 import { focusMain } from '@/lib/focus-main'
@@ -33,8 +33,6 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
   const { itemId, closeItem } = useItemParam()
   // The same as in `CardLink`, so the selector matches its address
   const searchParams = useSearchParams()
-  const cardLinkSelector = (id: string): string =>
-    `main a[href="${CSS.escape(itemHref(id, searchParams))}"]`
   const opener = useRef<HTMLElement | null>(null)
 
   useKeepScroll(itemId !== null)
@@ -109,7 +107,7 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
     // Safari doesn't focus a clicked link, so this can be another element
     opener.current = shownId
       ? (document.activeElement?.closest<HTMLElement>(
-          cardLinkSelector(shownId),
+          cardLinkSelector(shownId, searchParams),
         ) ?? null)
       : null
   }
@@ -119,7 +117,9 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
     const card = opener.current?.isConnected
       ? opener.current
       : shownId &&
-        document.querySelector<HTMLElement>(cardLinkSelector(shownId))
+        document.querySelector<HTMLElement>(
+          cardLinkSelector(shownId, searchParams),
+        )
 
     if (card) card.focus({ preventScroll: true })
     else focusMain()

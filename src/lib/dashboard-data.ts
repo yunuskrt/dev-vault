@@ -3,7 +3,12 @@ import {
   toDashboardItem,
   type ItemAsset,
 } from '@/lib/dashboard-mappers'
-import { firstParam } from '@/lib/item-list-params'
+import {
+  firstParam,
+  paginate,
+  type Page,
+  type PageSize,
+} from '@/lib/item-list-params'
 import { sortItems, type ItemSortId } from '@/lib/item-sort'
 import { DEFAULT_COLLECTION_SORT, sortCollections } from '@/lib/collection-sort'
 import { fileInfo } from '@/lib/filesystem/read-write'
@@ -131,45 +136,56 @@ export const getRecentItems = async (
   )
 }
 
-const getBrowserItems = (
+export type ItemListOptions = {
+  sort: ItemSortId
+  page: number
+  size: PageSize
+}
+
+// Cut before the cards are made, as each one looks up its file
+const getItemPage = async (
   source: readonly Item[],
-  sort: ItemSortId,
+  { sort, page, size }: ItemListOptions,
   now: number,
-): Promise<DashboardItem[]> => toDashboardItems(sortItems(source, sort), now)
+): Promise<Page<DashboardItem>> => {
+  const list = paginate(sortItems(source, sort), page, size)
+
+  return { ...list, items: await toDashboardItems(list.items, now) }
+}
 
 export const getItemsByType = async (
   type: ItemTypeId,
-  sort: ItemSortId,
+  options: ItemListOptions,
   now: number = Date.now(),
-): Promise<DashboardItem[]> => {
+): Promise<Page<DashboardItem>> => {
   const { items } = await loadVault()
 
-  return getBrowserItems(
+  return getItemPage(
     items.filter((item) => item.type === type),
-    sort,
+    options,
     now,
   )
 }
 
 export const getItemsByCollection = async (
   collectionId: string,
-  sort: ItemSortId,
+  options: ItemListOptions,
   now: number = Date.now(),
-): Promise<DashboardItem[]> => {
+): Promise<Page<DashboardItem>> => {
   const { itemsByCollection } = await loadVaultIndex()
 
-  return getBrowserItems(itemsByCollection.get(collectionId) ?? [], sort, now)
+  return getItemPage(itemsByCollection.get(collectionId) ?? [], options, now)
 }
 
 export const getFavoriteItems = async (
-  sort: ItemSortId,
+  options: ItemListOptions,
   now: number = Date.now(),
-): Promise<DashboardItem[]> => {
+): Promise<Page<DashboardItem>> => {
   const { items } = await loadVault()
 
-  return getBrowserItems(
+  return getItemPage(
     items.filter((item) => item.favorite),
-    sort,
+    options,
     now,
   )
 }

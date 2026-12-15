@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams, type useRouter } from 'next/navigation'
 
 const ITEM_PARAM = 'item'
 
@@ -16,6 +16,12 @@ export const itemHref = (
 
   return `?${params}`
 }
+
+// The drawer finds the card it was opened from by its address
+export const cardLinkSelector = (
+  id: string,
+  search: URLSearchParams | string,
+): string => `main a[href="${CSS.escape(itemHref(id, search))}"]`
 
 // Marks the history entry, so closing knows it can go back from it
 type ItemHistoryState = { isItemEntry?: boolean } | null
@@ -56,6 +62,27 @@ export const openItem = (id: string): void => {
   notify()
 }
 
+// Opened by the router, which writes the entry later and without a mark
+let pushedItemId: string | null = null
+
+// For an item that only the server has. The drawer opens when it answers
+export const pushItem = (
+  router: Pick<ReturnType<typeof useRouter>, 'push' | 'replace'>,
+  id: string,
+): void => {
+  const { pathname, search } = window.location
+  const href = `${pathname}${itemHref(id, search)}`
+
+  // As in `openItem`: closing must not land on the item before
+  if (readItemId() !== null) {
+    router.replace(href, { scroll: false })
+    return
+  }
+
+  pushedItemId = id
+  router.push(href, { scroll: false })
+}
+
 const removeItemParam = (): void => {
   const url = new URL(window.location.href)
   url.searchParams.delete(ITEM_PARAM)
@@ -85,6 +112,10 @@ export const useItemParam = (): ItemParam => {
 
   // On every render, as a refresh removes the mark from the entry
   useEffect(() => {
+    if (itemId !== null && itemId === pushedItemId) {
+      pushedItemId = null
+      wasItemEntry.current = true
+    }
     if (itemId !== null && wasItemEntry.current && !isItemEntry()) {
       const state = { ...window.history.state, isItemEntry: true }
       window.history.replaceState(state, '')

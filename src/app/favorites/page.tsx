@@ -3,7 +3,7 @@ import MainHeader from '@/components/dashboard/MainHeader'
 import ItemBrowser from '@/components/dashboard/ItemBrowser'
 import { getFavoriteItems, getLinkedItem } from '@/lib/dashboard-data'
 import { pluralize } from '@/lib/format'
-import { parseItemSort } from '@/lib/item-list-params'
+import { readItemListOptions } from '@/lib/item-list-options'
 import type { ItemSearchParams } from '@/types/dashboard'
 
 type Props = {
@@ -15,20 +15,21 @@ export const dynamic = 'force-dynamic'
 
 const FavoritesPage = async ({ searchParams }: Props) => {
   const search = await searchParams
-  const sort = parseItemSort(search.sort)
-  const favoriteItems = await getFavoriteItems(sort)
+  const options = await readItemListOptions(search)
+  const favorites = await getFavoriteItems(options)
 
   return (
     <>
       <MainHeader
         title="Favorites"
-        subtitle={`${pluralize(favoriteItems.length, 'favorite item')} in your vault`}
+        subtitle={`${pluralize(favorites.total, 'favorite item')} in your vault`}
       />
       <div className="p-6">
         <ItemBrowser
-          items={favoriteItems}
+          list={favorites}
           linkedItem={await getLinkedItem(search)}
-          sort={sort}
+          sort={options.sort}
+          pageSize={options.size}
           emptyMessage="No favorite items yet."
         />
       </div>

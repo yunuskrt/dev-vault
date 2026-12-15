@@ -10,7 +10,12 @@ import {
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { createItem } from '@/actions/vault'
-import { itemHref, openItem } from '@/hooks/useItemParam'
+import {
+  cardLinkSelector,
+  itemHref,
+  openItem,
+  pushItem,
+} from '@/hooks/useItemParam'
 import {
   checkFile,
   checkFileSize,
@@ -147,12 +152,19 @@ export const useItemCreate = ({
     update({ ...values, title }, next, fileError)
   }
 
-  // The page may not list the new item, so Open goes to its type page
+  // This page may not list the new item, so Open goes to its type page
   const openCreated = (item: Item) => {
     const typePath = `/items/${item.type}`
+    const { pathname, search } = window.location
 
-    if (window.location.pathname === typePath) openItem(item.id)
-    else router.push(`${typePath}${itemHref(item.id)}`)
+    if (pathname !== typePath) {
+      router.push(`${typePath}${itemHref(item.id)}`)
+    } else if (document.querySelector(cardLinkSelector(item.id, search))) {
+      openItem(item.id)
+    } else {
+      // On another page of the list
+      pushItem(router, item.id)
+    }
   }
 
   // Null when the upload was cancelled
