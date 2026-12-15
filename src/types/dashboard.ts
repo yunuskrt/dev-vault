@@ -36,6 +36,7 @@ export type DashboardItem = Item & {
 // What a page that lists items reads from its address
 export type ItemSearchParams = {
   item?: string | string[]
+  sort?: string | string[]
 }
 
 export type DashboardCollection = Collection & {

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useId, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { useBackGuard } from '@/hooks/useBackGuard'
 import { useItemEdit } from '@/hooks/useItemEdit'
@@ -25,14 +26,15 @@ type Props = {
   linkedItem?: DashboardItem
 }
 
-const cardLinkSelector = (id: string): string =>
-  `main a[href="${CSS.escape(itemHref(id))}"]`
-
 // What the user was doing when the form asked about unsaved changes
 type LeaveAction = 'cancel' | 'close' | 'back'
 
 const ItemDrawer = ({ items, linkedItem }: Props) => {
   const { itemId, closeItem } = useItemParam()
+  // The same as in `CardLink`, so the selector matches its address
+  const searchParams = useSearchParams()
+  const cardLinkSelector = (id: string): string =>
+    `main a[href="${CSS.escape(itemHref(id, searchParams))}"]`
   const opener = useRef<HTMLElement | null>(null)
 
   useKeepScroll(itemId !== null)

@@ -64,3 +64,4 @@ Not Started
 - 22a Collection Dialogs: new, edit and delete; odd ids open their page.
 - 22b Item Collections: choose collections in item forms, with search.
 - Fix Dialog Keys: New Item and collection dialogs no longer share a key.
+- 39a Server Sort: item lists sorted on the server, kept in the URL.

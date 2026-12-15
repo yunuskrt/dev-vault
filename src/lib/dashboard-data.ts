@@ -3,7 +3,8 @@ import {
   toDashboardItem,
   type ItemAsset,
 } from '@/lib/dashboard-mappers'
-import { DEFAULT_ITEM_SORT, sortItems } from '@/lib/item-sort'
+import { firstParam } from '@/lib/item-list-params'
+import { sortItems, type ItemSortId } from '@/lib/item-sort'
 import { DEFAULT_COLLECTION_SORT, sortCollections } from '@/lib/collection-sort'
 import { fileInfo } from '@/lib/filesystem/read-write'
 import { byUpdatedAtDesc } from '@/lib/sort-utils'
@@ -130,41 +131,45 @@ export const getRecentItems = async (
   )
 }
 
-// Sorted like the browser's default, or the list jumps when the page loads
 const getBrowserItems = (
   source: readonly Item[],
+  sort: ItemSortId,
   now: number,
-): Promise<DashboardItem[]> =>
-  toDashboardItems(sortItems(source, DEFAULT_ITEM_SORT), now)
+): Promise<DashboardItem[]> => toDashboardItems(sortItems(source, sort), now)
 
 export const getItemsByType = async (
   type: ItemTypeId,
+  sort: ItemSortId,
   now: number = Date.now(),
 ): Promise<DashboardItem[]> => {
   const { items } = await loadVault()
 
   return getBrowserItems(
     items.filter((item) => item.type === type),
+    sort,
     now,
   )
 }
 
 export const getItemsByCollection = async (
   collectionId: string,
+  sort: ItemSortId,
   now: number = Date.now(),
 ): Promise<DashboardItem[]> => {
   const { itemsByCollection } = await loadVaultIndex()
 
-  return getBrowserItems(itemsByCollection.get(collectionId) ?? [], now)
+  return getBrowserItems(itemsByCollection.get(collectionId) ?? [], sort, now)
 }
 
 export const getFavoriteItems = async (
+  sort: ItemSortId,
   now: number = Date.now(),
 ): Promise<DashboardItem[]> => {
   const { items } = await loadVault()
 
   return getBrowserItems(
     items.filter((item) => item.favorite),
+    sort,
     now,
   )
 }
@@ -186,8 +191,7 @@ export const getItemById = async (
 export const getLinkedItem = async ({
   item,
 }: ItemSearchParams): Promise<DashboardItem | undefined> => {
-  // The browser's `searchParams.get` takes the first one too
-  const id = Array.isArray(item) ? item[0] : item
+  const id = firstParam(item)
 
   return id ? getItemById(id) : undefined
 }

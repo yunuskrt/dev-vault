@@ -5,6 +5,7 @@ import ItemBrowser from '@/components/dashboard/ItemBrowser'
 import { getTypeNavEntry } from '@/lib/dashboard-nav'
 import { getItemsByType, getLinkedItem } from '@/lib/dashboard-data'
 import { pluralize } from '@/lib/format'
+import { parseItemSort } from '@/lib/item-list-params'
 import type { ItemSearchParams } from '@/types/dashboard'
 
 type Props = {
@@ -23,6 +24,9 @@ const ItemTypePage = async ({ params, searchParams }: Props) => {
     notFound()
   }
 
+  const search = await searchParams
+  const sort = parseItemSort(search.sort)
+
   return (
     <>
       <MainHeader
@@ -31,8 +35,9 @@ const ItemTypePage = async ({ params, searchParams }: Props) => {
       />
       <div className="p-6">
         <ItemBrowser
-          items={await getItemsByType(entry.id)}
-          linkedItem={await getLinkedItem(await searchParams)}
+          items={await getItemsByType(entry.id, sort)}
+          linkedItem={await getLinkedItem(search)}
+          sort={sort}
           emptyMessage={`No ${entry.label} items in your vault yet.`}
           type={entry.id}
         />
