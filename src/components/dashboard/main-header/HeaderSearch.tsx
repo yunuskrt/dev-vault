@@ -1,14 +1,15 @@
 'use client'
 
 import React, { useEffect, useId, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { goToItem } from '@/hooks/useItemParam'
 import { useItemSearch } from '@/hooks/useItemSearch'
+import { useNavigate } from '@/hooks/useNavigate'
 import { pluralize } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { ItemSearchState, SearchResult } from '@/types/search'
+import SlowSpinner from '@/components/dashboard/SlowSpinner'
 import SearchList from '@/components/dashboard/main-header/header-search/SearchList'
 import ShortcutButton from '@/components/dashboard/main-header/header-search/ShortcutButton'
 
@@ -24,7 +25,10 @@ const messageFor = (state: ItemSearchState): string | undefined => {
 }
 
 const HeaderSearch = ({}: Props) => {
-  const router = useRouter()
+  const navigation = useNavigate()
+  const { pending } = navigation
+  const isFromSearch =
+    pending !== null && (pending.source ?? 'palette') === 'palette'
   const listId = useId()
   const [value, setValue] = useState('')
   const [isOpen, setIsOpen] = useState(false)
@@ -67,7 +71,7 @@ const HeaderSearch = ({}: Props) => {
   const choose = (result: SearchResult) => {
     setActiveId(result.id)
     close()
-    goToItem(router, result.id)
+    goToItem(navigation, result.id)
   }
 
   // The results on screen can still belong to the text before
@@ -106,7 +110,12 @@ const HeaderSearch = ({}: Props) => {
 
   return (
     <div className="relative mt-4">
-      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
+        {/* Also for the command palette, which has closed by then */}
+        <SlowSpinner isPending={isFromSearch} className="block size-4">
+          <Search className="size-4" />
+        </SlowSpinner>
+      </span>
       <Input
         type="search"
         role="combobox"

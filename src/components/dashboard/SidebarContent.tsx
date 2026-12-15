@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState } from 'react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   Boxes,
@@ -18,6 +17,7 @@ import { useNewItem } from '@/hooks/useNewItem'
 import { cn } from '@/lib/utils'
 import { ITEM_TYPE_META } from '@/lib/item-types'
 import { PRIMARY_NAV_ICONS } from '@/lib/nav-icons'
+import AppLink from '@/components/dashboard/AppLink'
 import SidebarRow from '@/components/dashboard/SidebarRow'
 import SidebarSection from '@/components/dashboard/SidebarSection'
 import GitSyncPanel from '@/components/dashboard/GitSyncPanel'
@@ -61,14 +61,15 @@ const SidebarContent = ({
           collapsed && 'flex-col gap-3',
         )}
       >
-        <Link
+        <AppLink
           href="/"
           onClick={onNavigate}
           aria-label="DevVault home"
           className={cn(
             'flex min-w-0 items-center gap-2 rounded-lg transition-opacity hover:opacity-80',
-            !collapsed && 'flex-1',
+            collapsed ? 'relative' : 'flex-1',
           )}
+          spinnerClassName={collapsed ? 'absolute left-full size-3' : undefined}
         >
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Boxes aria-hidden="true" className="size-4" />
@@ -81,7 +82,7 @@ const SidebarContent = ({
               </span>
             </span>
           )}
-        </Link>
+        </AppLink>
         {onToggle && (
           <Button
             variant="ghost"
@@ -192,7 +193,7 @@ const SidebarContent = ({
               ))}
             </ul>
             {!collapsed && (
-              <Link
+              <AppLink
                 href="/collections"
                 onClick={onNavigate}
                 className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -201,7 +202,7 @@ const SidebarContent = ({
                   View all collections
                 </span>
                 <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
-              </Link>
+              </AppLink>
             )}
           </SidebarSection>
         </nav>

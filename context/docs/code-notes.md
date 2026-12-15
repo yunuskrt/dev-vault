@@ -111,6 +111,22 @@ It uses `useLayoutEffect`, because the listener must be gone before a link in th
 
 So `useItemParam` reads the address itself, with `useSyncExternalStore`, whose updates aren't transitions. `useSearchParams` gives only the value for the server's HTML. `pushState` and `replaceState` send no event, so `openItem` and the closing call the listeners. The item counts only when `usePathname` matches the address: Back during a sync changes the address at once and the page seconds later, and the drawer would open over the wrong page. Measured on 2026-12-14: the drawer opens in about 25 ms during a commit and a sync, closing takes only its animation, and the scroll position, the focus and Back stay right when the save finishes after the drawer has closed.
 
+## Navigation
+
+Code: `src/components/dashboard/NavigationProvider.tsx`, `src/hooks/useNavigate.ts`, `src/hooks/useItemSort.ts`, `src/lib/latest-navigation.ts`.
+
+**DevVault asks whether the server is there before it goes anywhere.** When the request for a page fails, Next.js opens the address the normal way, and the browser's error page replaces the app with everything typed in it (`fetch-server-response.js`, Next.js 16.5.1). So `NavigationProvider` asks `/api/ping` first and stays on the page when nothing answers.
+
+**There is one provider, not a transition per link.** React runs all transitions together, so a link's own `isPending` stays true until a newer click has finished too, and both links would spin. The provider keeps what was clicked last in `useOptimistic`, and React puts it back to null when the page has changed.
+
+**`startNavigation` cancels an older click that still waits for the ping.** Ignoring its answer isn't enough: React holds a newer page back until the older async transition has ended, so the request itself is aborted. Measured on 2026-12-16 with a first ping of 6 seconds: the second click took 5.6 seconds without the abort and 0.1 with it. `openItem` and Back cancel too, as they are where the user is now.
+
+**The sort isn't written into the address before its list is there.** `useItemSort` keeps the choice in its own state and loads again when a card has dropped the request. Writing the address first was tried on 2026-12-16, and it hung: it leaves a history entry whose address and page don't belong together. After a reload and Back, Next.js loaded that entry twice, and any action during the second load left the page stuck.
+
+**Only an open item brings a dropped sort back.** A link or Back on the same list is a newer choice, so `useItemSort` forgets the sort. It tells a link by `pending.source`, which only an item from a search doesn't have. It tells Back from closing the drawer by the address: closing returns to the one where the sort was chosen.
+
+**Closing a card opened during a slow sort goes back to the old order's entry.** The hook then shows the list it already has in the new order and loads the address again. Both the address and the list must have the new sort before the choice counts as done: after Back the address changes first, and the list a moment later.
+
 ## Back with unsaved changes
 
 Code: `src/hooks/useBackGuard.ts`, used by `ItemDrawer.tsx` while the edit form has changes.

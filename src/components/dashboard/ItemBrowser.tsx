@@ -1,20 +1,21 @@
 'use client'
 
-import React, { startTransition, useOptimistic, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import React, { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useItemSort } from '@/hooks/useItemSort'
 import { useNewItem } from '@/hooks/useNewItem'
 import { ITEM_TYPE_META } from '@/lib/item-types'
 import type { DashboardItem } from '@/types/dashboard'
 import type { ItemTypeId } from '@/types/vault'
-import { withItemSort, type Page, type PageSize } from '@/lib/item-list-params'
+import type { Page, PageSize } from '@/lib/item-list-params'
 import { ITEM_SORT_OPTIONS, type ItemSortId } from '@/lib/item-sort'
 import type { ItemView } from '@/types/items'
 import ItemDrawer from '@/components/dashboard/ItemDrawer'
 import ItemGrid from '@/components/dashboard/ItemGrid'
 import ItemPagination from '@/components/dashboard/ItemPagination'
 import ViewToggle from '@/components/dashboard/ViewToggle'
+import SlowSpinner from '@/components/dashboard/SlowSpinner'
 import SortSelect from '@/components/dashboard/SortSelect'
 
 type Props = {
@@ -38,31 +39,27 @@ const ItemBrowser = ({
   type,
 }: Props) => {
   const { openNewItem } = useNewItem()
-  const router = useRouter()
-  // The new choice shows at once, the list when the server answers
-  const [shownSort, setShownSort] = useOptimistic(sort)
+  const { shownSort, shownList, isSorting, changeSort } = useItemSort(
+    list,
+    sort,
+  )
   const [view, setView] = useState<ItemView>(type === 'file' ? 'list' : 'grid')
-
-  const changeSort = (next: ItemSortId) => {
-    const { pathname, search } = window.location
-
-    startTransition(() => {
-      setShownSort(next)
-      router.replace(`${pathname}${withItemSort(search, next)}`, {
-        scroll: false,
-      })
-    })
-  }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SortSelect
-          value={shownSort}
-          onChange={changeSort}
-          options={ITEM_SORT_OPTIONS}
-          label="Sort items by"
-        />
+        <div className="flex items-center gap-2">
+          <SortSelect
+            value={shownSort}
+            onChange={changeSort}
+            options={ITEM_SORT_OPTIONS}
+            label="Sort items by"
+          />
+          <SlowSpinner
+            isPending={isSorting}
+            className="text-muted-foreground"
+          />
+        </div>
 
         <div className="flex items-center gap-2">
           <ViewToggle value={view} onChange={setView} />
@@ -81,13 +78,13 @@ const ItemBrowser = ({
       </div>
 
       <ItemGrid
-        items={list.items}
+        items={shownList.items}
         view={view}
         type={type}
         emptyMessage={emptyMessage}
       />
-      <ItemPagination list={list} pageSize={pageSize} />
-      <ItemDrawer items={list.items} linkedItem={linkedItem} />
+      <ItemPagination list={shownList} pageSize={pageSize} />
+      <ItemDrawer items={shownList.items} linkedItem={linkedItem} />
     </div>
   )
 }

@@ -1,5 +1,4 @@
 import React, { Fragment } from 'react'
-import Link from 'next/link'
 import {
   SheetDescription,
   SheetHeader,
@@ -7,6 +6,7 @@ import {
 } from '@/components/ui/sheet'
 import { collectionHref } from '@/lib/collection-href'
 import type { DashboardItem } from '@/types/dashboard'
+import AppLink from '@/components/dashboard/AppLink'
 import TypeIcon from '@/components/dashboard/TypeIcon'
 
 type Props = {
@@ -25,12 +25,12 @@ const ItemHeader = ({ item }: Props) => {
             {item.collections.map(({ id, name }, index) => (
               <Fragment key={id}>
                 {index === 0 ? ' · ' : ', '}
-                <Link
+                <AppLink
                   href={collectionHref(id)}
                   className="hover:text-foreground hover:underline"
                 >
                   {name}
-                </Link>
+                </AppLink>
               </Fragment>
             ))}
           </SheetDescription>

@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import ActionGroup from '@/components/dashboard/command-palette/ActionGroup'
 import CollectionGroup from '@/components/dashboard/command-palette/CollectionGroup'
 import ItemGroup from '@/components/dashboard/command-palette/ItemGroup'
@@ -11,6 +10,7 @@ import { useCollectionOptions } from '@/hooks/useCollectionOptions'
 import { useGitPanel } from '@/hooks/useGitPanel'
 import { goToItem } from '@/hooks/useItemParam'
 import { useItemSearch } from '@/hooks/useItemSearch'
+import { useNavigate } from '@/hooks/useNavigate'
 import { usePaletteMark } from '@/hooks/usePaletteMark'
 import {
   findEntries,
@@ -31,7 +31,7 @@ type Props = {
 }
 
 const PalettePanel = ({ types, onAction, onRun }: Props) => {
-  const router = useRouter()
+  const navigation = useNavigate()
   const gitPanel = useGitPanel()
   const options = useCollectionOptions()
   const [query, setQuery] = useState('')
@@ -60,7 +60,7 @@ const PalettePanel = ({ types, onAction, onRun }: Props) => {
     search(next)
   }
 
-  const openItem = (id: string) => onRun(() => goToItem(router, id))
+  const openItem = (id: string) => onRun(() => goToItem(navigation, id))
 
   // The items on screen can still belong to the text before
   const waitForItem = (): boolean => {
@@ -79,7 +79,7 @@ const PalettePanel = ({ types, onAction, onRun }: Props) => {
     onRun(() => {
       // It stays while the page changes, so Tab goes on from the new page
       focusMain()
-      router.push(href)
+      navigation.push(href, { source: 'palette' })
     })
 
   return (

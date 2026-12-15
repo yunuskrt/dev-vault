@@ -1,10 +1,12 @@
 'use client'
 
-import React, { useEffect, useTransition } from 'react'
+import React, { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { LoaderCircle, RotateCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { focusMain } from '@/lib/focus-main'
+import { UNREACHABLE_MESSAGE } from '@/lib/messages'
+import { isServerReachable } from '@/lib/server-reachable'
 import { TOUCH_SIZE } from '@/lib/touch'
 
 type Props = {
@@ -15,6 +17,7 @@ type Props = {
 const RetryButton = ({ retry }: Props) => {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
+  const [isUnreachable, setIsUnreachable] = useState(false)
 
   // A new attempt replaces this button, even when it fails again
   useEffect(() => {
@@ -27,17 +30,33 @@ const RetryButton = ({ retry }: Props) => {
     // Not disabled meanwhile, as that would lose the focus
     if (isPending) return
 
-    startTransition(() => {
-      if (retry) retry()
-      else router.refresh()
+    setIsUnreachable(false)
+    startTransition(async () => {
+      if (!(await isServerReachable())) {
+        setIsUnreachable(true)
+        return
+      }
+
+      startTransition(() => {
+        if (retry) retry()
+        else router.refresh()
+      })
     })
   }
 
   return (
-    <Button className={TOUCH_SIZE} aria-busy={isPending} onClick={tryAgain}>
-      {isPending ? <LoaderCircle className="animate-spin" /> : <RotateCw />}
-      Try again
-    </Button>
+    <>
+      <Button className={TOUCH_SIZE} aria-busy={isPending} onClick={tryAgain}>
+        {isPending ? <LoaderCircle className="animate-spin" /> : <RotateCw />}
+        Try again
+      </Button>
+      {/* Not a toast: the setup screen and the global error have none */}
+      {isUnreachable && (
+        <p role="alert" className="order-last w-full text-sm text-destructive">
+          {UNREACHABLE_MESSAGE}
+        </p>
+      )}
+    </>
   )
 }
 

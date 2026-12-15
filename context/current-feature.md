@@ -83,3 +83,4 @@ Not Started
 - 27b Explain and Ask: explain code or ask one question, in the drawer.
 - 27c Optimize a Prompt: compare two versions in the drawer, then save.
 - 28a Error and Empty Pages: not found, failed, setup and empty lists.
+- 28b Slow and Failed Navigation: spinner on slow clicks, page is kept.

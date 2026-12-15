@@ -55,6 +55,16 @@ describe('withItemSort', () => {
     expect(withItemSort('?page=3', DEFAULT_ITEM_SORT)).toBe('')
   })
 
+  // A card can open while the new order still loads
+  it('keeps the open item', () => {
+    expect(withItemSort('?sort=oldest&page=2&item=a', 'pinned')).toBe(
+      '?sort=pinned&item=a',
+    )
+    expect(withItemSort('?sort=pinned&item=a', DEFAULT_ITEM_SORT)).toBe(
+      '?item=a',
+    )
+  })
+
   it('works in a browser without `URLSearchParams.size`', () => {
     vi.spyOn(URLSearchParams.prototype, 'size', 'get').mockReturnValue(
       undefined as unknown as number,
