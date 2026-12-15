@@ -3,6 +3,11 @@ import 'server-only'
 import MiniSearch, { type SearchResult as Match } from 'minisearch'
 
 import {
+  MAX_QUERY_LENGTH,
+  MAX_RESULTS,
+  MIN_QUERY_LENGTH,
+} from '@/lib/search/limits'
+import {
   foldWord,
   highlightsIn,
   snippetFor,
@@ -12,10 +17,6 @@ import { loadVault } from '@/lib/vault'
 import { revisionOf } from '@/lib/vault/revision'
 import type { SearchResult } from '@/types/search'
 import type { Item } from '@/types/vault'
-
-export const MIN_QUERY_LENGTH = 2
-export const MAX_QUERY_LENGTH = 200
-export const MAX_RESULTS = 20
 
 const FIELDS = [
   'title',

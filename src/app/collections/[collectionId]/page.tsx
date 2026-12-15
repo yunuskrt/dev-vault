@@ -38,6 +38,7 @@ const CollectionPage = async ({ params, searchParams }: Props) => {
   return (
     <>
       <MainHeader
+        hasItemDrawer
         title={collection.name}
         subtitle={`${pluralize(list.total, 'item')} in this collection`}
         description={collection.description}

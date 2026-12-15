@@ -104,12 +104,18 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
   }
 
   const rememberOpener = () => {
+    const active = document.activeElement
     // Safari doesn't focus a clicked link, so this can be another element
-    opener.current = shownId
-      ? (document.activeElement?.closest<HTMLElement>(
-          cardLinkSelector(shownId, searchParams),
-        ) ?? null)
+    const card = shownId
+      ? active?.closest<HTMLElement>(cardLinkSelector(shownId, searchParams))
       : null
+    // Such as the search box, which opens items without a card
+    const other =
+      active instanceof HTMLElement && active.hasAttribute('data-item-opener')
+        ? active
+        : null
+
+    opener.current = card ?? other
   }
 
   const returnFocus = () => {

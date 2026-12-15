@@ -23,6 +23,7 @@ const Home = async ({ searchParams }: Props) => {
   return (
     <>
       <MainHeader
+        hasItemDrawer
         title="Dashboard"
         subtitle="Your developer knowledge, versioned"
       />

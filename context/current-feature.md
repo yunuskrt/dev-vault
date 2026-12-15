@@ -68,3 +68,4 @@ Not Started
 - 39b Pages: 25, 50 or 100 items per page, with the size in a cookie.
 - Fix Windows Tests: check passes on Windows; 8 Unix-only tests skip there.
 - 23a Search Index: MiniSearch on the server, /api/search, top 20 results.
+- 23b Search Drop-Down: header search list, keyboard, opens the drawer.

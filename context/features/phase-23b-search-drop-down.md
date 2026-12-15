@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -66,3 +66,17 @@ Defaults stand unless changed at load:
   - 375px and 1280px wide
   - The console on a dev server from a copy of the project on port 3100: no errors, no hydration warnings
   - `npm run check` passes
+
+**Deviations recorded during implementation:**
+
+- An own list, not a Radix `Popover`. The Popover's dismiss layer closes on Escape and on a press in the input itself, which the combobox must handle: the first Escape closes, the second clears, and typing keeps the list open. Chosen without building the Popover first
+- More files than the two named: `src/hooks/useItemSearch.ts` (waiting, cancelling, the answer's state), `header-search/SearchList.tsx` and `header-search/MarkedText.tsx` (one component per file), `src/lib/search/marks.ts` with a test (cuts a text into marked parts)
+- `src/lib/search/limits.ts` holds the minimum, maximum and result count, so the browser uses the server's 2-character minimum. 23a's constants moved there
+- `MainHeader` takes `hasItemDrawer`, false by default. The dashboard, type, Favorites and collection pages set it. A page that forgets it sends results to the dashboard, which still works
+- `ItemDrawer` remembers an opener marked `data-item-opener` when no card opened it, so the focus goes back to the search box
+- The first result is marked until another is chosen, so Enter right after typing opens it
+- A click outside closes the list through the input's blur. A press in the list keeps the focus in the input
+- The number of results is announced in a hidden status line
+- The list has `tabIndex={-1}`. Chrome lets Tab into a box that scrolls, and the list then closed under the focus, which fell to the page. Found in testing
+- Up and Down wrap from the last result to the first and back, as most search lists do. The spec did not say
+- Keys pressed while an IME is composing are left to it, so Enter that confirms Japanese or Chinese text does not open a result. Found in review
