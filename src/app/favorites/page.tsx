@@ -21,6 +21,7 @@ const FavoritesPage = async ({ searchParams }: Props) => {
   return (
     <>
       <MainHeader
+        hasItemDrawer
         title="Favorites"
         subtitle={`${pluralize(favorites.total, 'favorite item')} in your vault`}
       />

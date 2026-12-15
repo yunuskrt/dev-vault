@@ -43,7 +43,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 ## Part 4 — Search
 
-- [ ] **Phase 23 — Full-Text Search**: Search titles, content, tags and types from the header bar.
+- [x] **Phase 23 — Full-Text Search**: Search titles, content, tags and types from the header bar.
 - [ ] **Phase 24 — Command Palette**: Keyboard shortcut to find an item or run an action.
 
 ## Part 5 — AI
@@ -79,8 +79,6 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 23 | Gap | The header search box is read-only |
-| 23 | Decide | MiniSearch or FlexSearch; index on the server or in the browser |
 | 26 | Decide | Where an accepted summary is saved: `description`, a new field, or not at all |
 | 28 | Gap | An idle page keeps old Git status until the next navigation |
 | 28 | Gap | Choosing a sort while the server is stopped shows the browser's own error page |
