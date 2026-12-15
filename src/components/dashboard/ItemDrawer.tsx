@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { useBackGuard } from '@/hooks/useBackGuard'
+import { useFocusLater } from '@/hooks/useFocusLater'
 import { useItemEdit } from '@/hooks/useItemEdit'
 import { cardLinkSelector, useItemParam } from '@/hooks/useItemParam'
 import { useKeepScroll } from '@/hooks/useKeepScroll'
@@ -55,6 +56,7 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
   const formId = useId()
   const editButtonId = `${formId}-edit`
   const shouldFocusEdit = useRef(false)
+  const focusLater = useFocusLater(useRef<string | null>(null))
   const [leaveAction, setLeaveAction] = useState<LeaveAction | null>(null)
   const edit = useItemEdit({
     idPrefix: formId,
@@ -196,6 +198,7 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
                 key={aiTextKey(item)}
                 item={item}
                 idPrefix={`${formId}-ai`}
+                onContentSaved={focusLater}
               />
               <ItemDetails item={item} />
             </div>

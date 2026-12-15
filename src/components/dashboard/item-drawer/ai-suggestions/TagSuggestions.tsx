@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button'
 import { useSuggestionSave } from '@/hooks/useSuggestionSave'
 import { mergeTags } from '@/lib/ai-item'
 import { TOUCH_SIZE } from '@/lib/touch'
-import { cn } from '@/lib/utils'
 import type { DashboardItem } from '@/types/dashboard'
+import SaveStatus from '@/components/dashboard/ai-suggestions/SaveStatus'
 import TagChipList from '@/components/dashboard/ai-suggestions/TagChipList'
 
 type Props = {
@@ -57,15 +57,7 @@ const TagSuggestions = ({ item, tags, idPrefix, onEmpty, onSaved }: Props) => {
             Save tags ({accepted.length})
           </Button>
         )}
-        <p
-          role="status"
-          className={cn(
-            'text-sm wrap-anywhere',
-            error ? 'text-destructive' : 'text-muted-foreground',
-          )}
-        >
-          {isSaving ? 'Saving…' : error}
-        </p>
+        <SaveStatus isSaving={isSaving} error={error} />
       </div>
     </div>
   )

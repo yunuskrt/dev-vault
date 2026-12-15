@@ -1,6 +1,8 @@
+import { isSameText } from '@/lib/ai-item'
 import type {
   AiAnswer,
   AiExplanation,
+  AiOptimizedPrompt,
   AiRequestState,
   AiSummary,
   AiTags,
@@ -36,4 +38,17 @@ export const askMessage = (state: AiRequestState<AiAnswer>): string => {
   if (state.status === 'running') return 'Asking…'
   if (state.status === 'failed') return state.error.message
   return state.status === 'done' ? 'Answer ready.' : ''
+}
+
+export const optimizeMessage = (
+  state: AiRequestState<AiOptimizedPrompt>,
+  original: string,
+): string => {
+  if (state.status === 'running') return 'Optimizing…'
+  if (state.status === 'failed') return state.error.message
+  if (state.status === 'idle') return ''
+
+  return isSameText(state.data.prompt, original)
+    ? 'No changes to suggest.'
+    : 'Optimized prompt ready.'
 }

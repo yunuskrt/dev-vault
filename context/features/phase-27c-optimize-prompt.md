@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -59,10 +59,12 @@ Defaults stand unless changed at load:
 ## Notes
 
 - Depends on: 27a, 27b
+- Answered by the user on 2026-12-16: Optimize is only in the drawer, not in the forms, and **Use this** has no Undo
 - Decided earlier: the user sees both versions, and an answer that was cut off never replaces a prompt (`ai-notes.md`). 27a refuses such an answer, so it never reaches the browser
 - Constraints:
   - One component per file; the new parts go in `item-drawer/ai-suggestions/`
   - `SuggestionPatch` in `useSuggestionSave.ts` allows only tags or a description today, so it gains `content`
+  - The result is scrolled into view with `useShowOnArrival`, as 27b found that an answer can arrive out of sight
   - After **Use this**, the other open answers and the tags not yet saved go away too, as they were made from the old text
 - Verification:
   - **A throwaway vault** on port 3100 with the fake server; never the user's vault
@@ -71,3 +73,9 @@ Defaults stand unless changed at load:
   - A save after the file changed on disk, a pinned item and then **Use this**, another item opened mid-request, Cancel, and no key
   - 375px with touch, 1280px, light mode, keyboard only, no console errors
   - `npm run check` passes
+- Deviations recorded during implementation:
+  - The focus after **Use this** is moved by `ItemDrawer`, which outlives the AI section: it gets the button's id through `onContentSaved`
+  - "Unchanged" ignores line endings and space at the start and end, as the model's answer is trimmed
+  - **Copy** is disabled while saving too, like the other two buttons
+  - Found in testing: the message of a refused save arrived almost out of sight, below the buttons, so it's scrolled into view. Tags and summaries had the same fault, so all three now share one `SaveStatus`
+  - Found in review: after the drawer closed during a save, the next prompt opened with the focus on **Optimize**, and a refused save said nothing. `useSuggestionSave` now moves the focus only while its item is open, and otherwise shows the refusal as a toast. This covers tags and summaries too

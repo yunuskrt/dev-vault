@@ -1,26 +1,40 @@
 'use client'
 
 import React from 'react'
-import { BookOpen, MessageCircleQuestion, Sparkles, Tags } from 'lucide-react'
+import {
+  BookOpen,
+  MessageCircleQuestion,
+  Sparkles,
+  Tags,
+  WandSparkles,
+} from 'lucide-react'
 import { useAiSuggestion } from '@/hooks/useAiSuggestion'
 import { useAskItem } from '@/hooks/useAskItem'
-import { aiInputFromItem, canExplain } from '@/lib/ai-item'
+import { aiInputFromItem, canExplain, canOptimize } from '@/lib/ai-item'
 import { summaryMessage, tagsMessage } from '@/lib/ai-messages'
-import type { AiExplanation, AiSummary, AiTags } from '@/types/ai'
+import type {
+  AiExplanation,
+  AiOptimizedPrompt,
+  AiSummary,
+  AiTags,
+} from '@/types/ai'
 import type { DashboardItem } from '@/types/dashboard'
 import AiButton from '@/components/dashboard/ai-suggestions/AiButton'
 import AiRequestStatus from '@/components/dashboard/ai-suggestions/AiRequestStatus'
 import AskQuestion from '@/components/dashboard/item-drawer/ai-suggestions/AskQuestion'
 import Explanation from '@/components/dashboard/item-drawer/ai-suggestions/Explanation'
+import PromptOptimization from '@/components/dashboard/item-drawer/ai-suggestions/PromptOptimization'
 import SummarySuggestion from '@/components/dashboard/item-drawer/ai-suggestions/SummarySuggestion'
 import TagSuggestions from '@/components/dashboard/item-drawer/ai-suggestions/TagSuggestions'
 
 type Props = {
   item: DashboardItem
   idPrefix: string
+  // New text replaces this whole section, so its parent moves the focus
+  onContentSaved: (focusId: string) => void
 }
 
-const AiSuggestions = ({ item, idPrefix }: Props) => {
+const AiSuggestions = ({ item, idPrefix, onContentSaved }: Props) => {
   const tags = useAiSuggestion<AiTags>('/api/ai/tags', `${idPrefix}-tags`)
   const summary = useAiSuggestion<AiSummary>(
     '/api/ai/summary',
@@ -29,6 +43,10 @@ const AiSuggestions = ({ item, idPrefix }: Props) => {
   const explain = useAiSuggestion<AiExplanation>(
     '/api/ai/explain',
     `${idPrefix}-explain`,
+  )
+  const optimize = useAiSuggestion<AiOptimizedPrompt>(
+    '/api/ai/optimize',
+    `${idPrefix}-optimize`,
   )
   const ask = useAskItem(`${idPrefix}-ask`)
   const headingId = `${idPrefix}-heading`
@@ -69,6 +87,15 @@ const AiSuggestions = ({ item, idPrefix }: Props) => {
               icon={<BookOpen />}
               isRunning={explain.state.status === 'running'}
               onClick={() => explain.ask(input)}
+            />
+          )}
+          {canOptimize(input) && (
+            <AiButton
+              id={optimize.triggerId}
+              label="Optimize"
+              icon={<WandSparkles />}
+              isRunning={optimize.state.status === 'running'}
+              onClick={() => optimize.ask(input)}
             />
           )}
           <AiButton
@@ -117,6 +144,12 @@ const AiSuggestions = ({ item, idPrefix }: Props) => {
       )}
 
       <Explanation explain={explain} input={input} />
+      <PromptOptimization
+        item={item}
+        input={input}
+        optimize={optimize}
+        onSaved={() => onContentSaved(optimize.triggerId)}
+      />
       <AskQuestion ask={ask} input={input} />
     </section>
   )

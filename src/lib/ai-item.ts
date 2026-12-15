@@ -27,6 +27,15 @@ export const aiInputFromItem = (item: Item): AiItemInput | null => {
 export const canExplain = ({ type, content }: AiItemInput): boolean =>
   (type === 'snippet' || type === 'command') && content.trim() !== ''
 
+export const canOptimize = ({ type, content }: AiItemInput): boolean =>
+  type === 'prompt' && content.trim() !== ''
+
+// Saving would change nothing a reader could see
+export const isSameText = (first: string, second: string): boolean => {
+  const plain = (text: string) => text.replace(/\r\n/g, '\n').trim()
+  return plain(first) === plain(second)
+}
+
 // The form's text as typed, so a suggestion fits what isn't saved yet
 export const aiInputFromForm = (values: ItemFormValues): AiItemInput | null => {
   if (!isAiItemType(values.type)) return null
