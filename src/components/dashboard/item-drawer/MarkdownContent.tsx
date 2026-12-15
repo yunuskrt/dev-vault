@@ -7,6 +7,8 @@ import ProseSkeleton from '@/components/dashboard/item-drawer/ProseSkeleton'
 
 type Props = {
   content: string
+  // Under a heading of its own, such as an AI answer's
+  isNested?: boolean
 }
 
 // Formatting more would freeze the page for seconds
@@ -21,11 +23,11 @@ const MarkdownView = dynamic(
   { loading: () => <ProseSkeleton /> },
 )
 
-const MarkdownContent = ({ content }: Props) => {
+const MarkdownContent = ({ content, isNested }: Props) => {
   return content.length > MAX_MARKDOWN_LENGTH ? (
     <PlainProse content={content} />
   ) : (
-    <MarkdownView content={content} />
+    <MarkdownView content={content} isNested={isNested} />
   )
 }
 

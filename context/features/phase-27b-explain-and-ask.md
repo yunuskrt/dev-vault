@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -59,6 +59,7 @@ Defaults stand unless changed at load:
 ## Notes
 
 - Depends on: 27a
+- Answered by the user on 2026-12-16: the question is one line, so Enter sends it in every browser
 - Decided by the user on 2026-12-16: the answers show in the AI section, not in a tab beside the code
 - Constraints:
   - One component per file. The new parts go in `item-drawer/ai-suggestions/`. `AiSuggestions.tsx` already holds two features, so each new one brings its own file for status and result
@@ -71,3 +72,10 @@ Defaults stand unless changed at load:
   - 375px with touch, 1280px, light mode, keyboard only, no console errors
   - `git status` in the vault is unchanged afterwards
   - `npm run check` passes
+- Deviations recorded during implementation:
+  - `useAiSuggestion` also gives `checkKey`, so **Ask AI** can explain a missing key without a request. The field, its request and its focus are in a new hook, `useAskItem`
+  - **Ask AI** is disabled while a question runs too, not only **Ask**. With the field already open, a click on it only moves the focus to the field; it has no way to close of its own, and goes with the drawer, **Edit** or a change to the item's text
+  - **Try again** sends the question that failed, even when the field was edited since. **Ask** sends the edited one
+  - After an answer the focus goes to **Ask**, not to the field, so a phone's keyboard doesn't cover the answer
+  - Found in testing: opening **Edit** drops the answers and the question, even when the edit is cancelled, as the form takes the reading view's place. Tag and summary suggestions already did the same
+  - Found in review: a new answer could arrive almost out of sight, so it's scrolled into view (`useShowOnArrival`), unless the user is typing. A question cut at 500 characters says so, and headings inside an answer start at level 5, under its title

@@ -1,14 +1,17 @@
 'use client'
 
 import React from 'react'
-import { Sparkles, Tags } from 'lucide-react'
+import { BookOpen, MessageCircleQuestion, Sparkles, Tags } from 'lucide-react'
 import { useAiSuggestion } from '@/hooks/useAiSuggestion'
-import { aiInputFromItem } from '@/lib/ai-item'
+import { useAskItem } from '@/hooks/useAskItem'
+import { aiInputFromItem, canExplain } from '@/lib/ai-item'
 import { summaryMessage, tagsMessage } from '@/lib/ai-messages'
-import type { AiSummary, AiTags } from '@/types/ai'
+import type { AiExplanation, AiSummary, AiTags } from '@/types/ai'
 import type { DashboardItem } from '@/types/dashboard'
 import AiButton from '@/components/dashboard/ai-suggestions/AiButton'
 import AiRequestStatus from '@/components/dashboard/ai-suggestions/AiRequestStatus'
+import AskQuestion from '@/components/dashboard/item-drawer/ai-suggestions/AskQuestion'
+import Explanation from '@/components/dashboard/item-drawer/ai-suggestions/Explanation'
 import SummarySuggestion from '@/components/dashboard/item-drawer/ai-suggestions/SummarySuggestion'
 import TagSuggestions from '@/components/dashboard/item-drawer/ai-suggestions/TagSuggestions'
 
@@ -23,6 +26,11 @@ const AiSuggestions = ({ item, idPrefix }: Props) => {
     '/api/ai/summary',
     `${idPrefix}-summary`,
   )
+  const explain = useAiSuggestion<AiExplanation>(
+    '/api/ai/explain',
+    `${idPrefix}-explain`,
+  )
+  const ask = useAskItem(`${idPrefix}-ask`)
   const headingId = `${idPrefix}-heading`
 
   const input = aiInputFromItem(item)
@@ -53,6 +61,22 @@ const AiSuggestions = ({ item, idPrefix }: Props) => {
             icon={<Sparkles />}
             isRunning={summary.state.status === 'running'}
             onClick={() => summary.ask(input)}
+          />
+          {canExplain(input) && (
+            <AiButton
+              id={explain.triggerId}
+              label="Explain"
+              icon={<BookOpen />}
+              isRunning={explain.state.status === 'running'}
+              onClick={() => explain.ask(input)}
+            />
+          )}
+          <AiButton
+            id={`${idPrefix}-ask`}
+            label="Ask AI"
+            icon={<MessageCircleQuestion />}
+            isRunning={ask.state.status === 'running'}
+            onClick={ask.open}
           />
         </div>
       </div>
@@ -91,6 +115,9 @@ const AiSuggestions = ({ item, idPrefix }: Props) => {
           onSaved={() => summary.clear()}
         />
       )}
+
+      <Explanation explain={explain} input={input} />
+      <AskQuestion ask={ask} input={input} />
     </section>
   )
 }

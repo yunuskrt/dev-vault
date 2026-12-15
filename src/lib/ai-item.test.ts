@@ -4,9 +4,12 @@ import {
   aiInputFromForm,
   aiInputFromItem,
   aiTextKey,
+  canExplain,
   mergeTags,
 } from '@/lib/ai-item'
 import { emptyItemForm } from '@/lib/item-form'
+import { AI_ITEM_TYPES } from '@/types/ai'
+import type { AiItemInput } from '@/types/ai'
 import type { Item } from '@/types/vault'
 
 const base = {
@@ -58,6 +61,27 @@ describe('aiInputFromItem', () => {
     ]
 
     for (const item of items) expect(aiInputFromItem(item)).toBeNull()
+  })
+})
+
+describe('canExplain', () => {
+  const input: AiItemInput = {
+    type: 'snippet',
+    title: 'Debounce',
+    description: '',
+    content: 'const x = 1',
+    language: '',
+    tags: [],
+  }
+
+  it('takes snippets and commands, not prompts or notes', () => {
+    const taken = AI_ITEM_TYPES.filter((type) => canExplain({ ...input, type }))
+
+    expect(taken).toEqual(['snippet', 'command'])
+  })
+
+  it('needs content, as a title alone has no code', () => {
+    expect(canExplain({ ...input, content: ' \n' })).toBe(false)
   })
 })
 
