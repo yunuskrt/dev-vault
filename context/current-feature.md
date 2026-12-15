@@ -73,3 +73,4 @@ Not Started
 - Fix Delete Wildcards: deleting an item never deletes other files.
 - Restructure Code: mutations.ts split in seven, shared action helpers.
 - Fix Lost Changes: resolving or deleting never loses another change.
+- 25a AI Client: server-only OpenAI client, clear errors, tests offline.
