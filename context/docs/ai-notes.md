@@ -47,8 +47,9 @@ Button → hook with fetch + AbortController
 **Next.js runs Server Actions one at a time per browser tab** (docs: `node_modules/next/dist/docs/app/guides/server-actions.md`, and the queue in `app-router-instance.js`). An AI answer can take many seconds. As an action it would hold up every save, favorite, commit and sync until it is done, and it could not be cancelled. With a route:
 
 - The browser sends other actions meanwhile
-- `fetch` takes an `AbortSignal`. Pass `request.signal` on to the SDK. **Measured:** the SDK then closes the connection to the server. Not checked: that Next.js fires `request.signal` when the browser cancels. Check it in phase 25
+- `fetch` takes an `AbortSignal`. Pass `request.signal` on to the SDK. **Measured:** the SDK then closes the connection to the server. **Measured in phase 25** (Next.js 16.5.1, `next start`, 2026-12-15): Cancel in the browser fires `request.signal`, and the fake server saw its connection close at once. Nothing is logged for it
 - A route doesn't check where a request comes from, so it needs `isSameOrigin` (`src/lib/same-origin.ts`), as the upload route does. Without it another website could spend the user's credit
+- **An AI failure is answered with status 200.** A browser logs any 4xx or 5xx as an error in the console, and the body says what failed. Only a request from another site gets 403
 - The answer has the same `{ success, data, error }` shape as an action. `useItemSearch.ts` is the pattern for cancelling
 
 **Saving an accepted result is still a Server Action**, `updateItem`. The AI routes never write to the vault.

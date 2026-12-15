@@ -48,6 +48,29 @@ npm run format  # prettier
 npm run check   # typecheck, lint, format check, tests and build
 ```
 
+### 4. AI (optional)
+
+AI features use OpenAI's `gpt-6-luna` with your own key. Everything else works
+without one. Add the key to `.env.local`:
+
+```bash
+OPENAI_API_KEY=sk-...
+```
+
+- Restart DevVault after changing it.
+- A key set in your terminal (for example in your shell profile) wins over
+  `.env.local`, so a new key in the file changes nothing while the old one is
+  still set there.
+- DevVault never writes the key and never stores it in your vault.
+- An item's text is sent to OpenAI only when you click an AI button, with
+  `store: false`: it isn't kept in your account's logs, but OpenAI may hold it
+  for up to 30 days to check for abuse.
+
+**Settings → AI** shows whether a key is set, and **Test connection** sends one
+tiny request to check it.
+
+DevVault needs Node.js 22 or newer, as the OpenAI library does.
+
 ## Vault layout
 
 ```text

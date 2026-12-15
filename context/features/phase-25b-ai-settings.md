@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -39,6 +39,8 @@ Defaults stand unless changed at load:
 - A **Test connection** button, though it costs a little? Default: yes. One click sends about 50 tokens, far below a cent, and it is the only way to tell a wrong key from no credit before 26
 - Show where the key comes from, the terminal or `.env.local`? Default: no, as the server can't tell reliably. The README and the "key refused" message say that the terminal wins
 
+Answered at load (2026-12-15): both defaults stand. Test connection is added; the key's source is not shown.
+
 ## Out of Scope
 
 - Entering or saving a key in the app: DevVault never writes it (`ai-notes.md` § Decided)
@@ -59,3 +61,15 @@ Defaults stand unless changed at load:
   - Every state above, each error the fake server can give, and **Cancel** while it doesn't answer
   - The dev console as well as a build: run `next dev` from a copy of the repo, as the user's own dev server holds the folder
   - 375px with touch, 1280px, light mode, keyboard only, no console errors. `npm run check` passes
+
+**Deviations recorded during implementation:**
+
+- The check itself is in `src/lib/ai/connection.ts` (`checkConnection`), one file per feature as `ai-notes.md` § The shape says; the route only checks and answers
+- The route answers 403 for another site, and 200 for every AI outcome, failures included: the browser logged the first 502 as a console error. No `AiErrorCode` fits another site, so that answer uses `UNKNOWN` with its own message. Only another site ever sees it
+- A test faster than 0.1 s reads "answered in under 0.1 s", not "0.0 s"
+- Cancel measured: it reaches the server, recorded in `ai-notes.md` § A route, not a Server Action
+- `useAiRequest` turns anything that isn't an `AiResult`, or a request that fails, into one message of its own: "The request didn't reach DevVault"
+- The section is a server component; only Test connection (`ai-settings-section/ConnectionTest.tsx`) runs in the browser. Its rows are `AiInfoRow`, not the editor's `SettingRow`, which labels a control and belongs to that section
+- While testing, focus moves to **Cancel**, and back to **Test connection** after, as the focused button is disabled or removed
+- The fake server's answers are `good`, `key-refused`, `no-credit`, `rate-limited`, `cut-off`, `refusal` and `no-answer`, chosen with `--answer=` or the `x-fake-answer` header, on `--port=` (default 4010)
+- The README says DevVault as a whole now needs Node 22, as the `openai` package does

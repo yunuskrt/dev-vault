@@ -1,6 +1,8 @@
 import React from 'react'
 import MainHeader from '@/components/dashboard/MainHeader'
+import AiSettingsSection from '@/components/settings/AiSettingsSection'
 import EditorSettingsSection from '@/components/settings/EditorSettingsSection'
+import { AI_MODEL, readApiKey } from '@/lib/ai/config'
 
 type Props = {}
 
@@ -8,8 +10,9 @@ const SettingsPage = ({}: Props) => {
   return (
     <>
       <MainHeader title="Settings" subtitle="How DevVault looks and works" />
-      <div className="p-6">
+      <div className="flex flex-col gap-10 p-6">
         <EditorSettingsSection />
+        <AiSettingsSection hasKey={readApiKey() !== null} model={AI_MODEL} />
       </div>
     </>
   )

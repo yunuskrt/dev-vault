@@ -75,3 +75,4 @@ Not Started
 - Fix Lost Changes: resolving or deleting never loses another change.
 - 25a AI Client: server-only OpenAI client, clear errors, tests offline.
 - Fix Boundary Imports: bare imports and comments no longer hide imports.
+- 25b AI Settings: AI section, Test connection with Cancel, fake server.

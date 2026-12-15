@@ -21,5 +21,14 @@ export const AI_ERROR_CODES = [
 export type AiErrorCode = (typeof AI_ERROR_CODES)[number]
 
 export type AiResult<T> =
-  | { success: true; data: T }
-  | { success: false; error: { code: AiErrorCode; message: string } }
+  { success: true; data: T } | { success: false; error: AiFailure }
+
+export type AiFailure = { code: AiErrorCode; message: string }
+
+export type AiConnection = { model: string; ms: number }
+
+export type AiRequestState<T> =
+  | { status: 'idle' }
+  | { status: 'running' }
+  | { status: 'done'; data: T }
+  | { status: 'failed'; error: AiFailure }
