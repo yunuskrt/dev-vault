@@ -5,8 +5,17 @@ import { usePathname, useSearchParams } from 'next/navigation'
 
 const ITEM_PARAM = 'item'
 
-export const itemHref = (id: string): string =>
-  `?${new URLSearchParams({ [ITEM_PARAM]: id })}`
+// Keeps the rest of `search`, such as the sort of the list
+export const itemHref = (
+  id: string,
+  search: URLSearchParams | string = '',
+): string => {
+  const params = new URLSearchParams(search)
+  params.delete(ITEM_PARAM)
+  params.append(ITEM_PARAM, id)
+
+  return `?${params}`
+}
 
 // Marks the history entry, so closing knows it can go back from it
 type ItemHistoryState = { isItemEntry?: boolean } | null
@@ -34,12 +43,14 @@ const isItemEntry = (): boolean =>
   Boolean((window.history.state as ItemHistoryState)?.isItemEntry)
 
 export const openItem = (id: string): void => {
+  const href = itemHref(id, window.location.search)
+
   // A double click opens twice, and closing must not land on the first
   if (readItemId() !== null) {
     const state = { isItemEntry: isItemEntry() }
-    window.history.replaceState(state, '', itemHref(id))
+    window.history.replaceState(state, '', href)
   } else {
-    window.history.pushState({ isItemEntry: true }, '', itemHref(id))
+    window.history.pushState({ isItemEntry: true }, '', href)
   }
 
   notify()

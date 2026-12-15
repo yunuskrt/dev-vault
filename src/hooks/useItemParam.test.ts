@@ -20,6 +20,25 @@ describe('itemHref', () => {
     expect(href).not.toContain('#')
     expect(new URLSearchParams(href).get('item')).toBe('a & b/c#d')
   })
+
+  it('keeps the rest of the address and replaces an old item', () => {
+    expect(itemHref('b', '?item=a&sort=pinned&item=c')).toBe(
+      '?sort=pinned&item=b',
+    )
+  })
+
+  // The drawer finds a card by its address, whatever was open before
+  it('is the same with and without an open item', () => {
+    expect(itemHref('b', '?item=a&sort=pinned')).toBe(
+      itemHref('b', '?sort=pinned'),
+    )
+  })
+
+  it('keeps nothing when it is not told what to keep', () => {
+    stubWindow('?sort=pinned')
+
+    expect(itemHref('b')).toBe('?item=b')
+  })
 })
 
 describe('openItem', () => {
@@ -31,6 +50,17 @@ describe('openItem', () => {
       { isItemEntry: true },
       '',
       '?item=a',
+    )
+  })
+
+  it('keeps the sort of the list', () => {
+    const history = stubWindow('?sort=pinned')
+    openItem('a')
+
+    expect(history.pushState).toHaveBeenCalledExactlyOnceWith(
+      { isItemEntry: true },
+      '',
+      '?sort=pinned&item=a',
     )
   })
 

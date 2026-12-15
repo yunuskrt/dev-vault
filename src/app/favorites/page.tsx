@@ -3,6 +3,7 @@ import MainHeader from '@/components/dashboard/MainHeader'
 import ItemBrowser from '@/components/dashboard/ItemBrowser'
 import { getFavoriteItems, getLinkedItem } from '@/lib/dashboard-data'
 import { pluralize } from '@/lib/format'
+import { parseItemSort } from '@/lib/item-list-params'
 import type { ItemSearchParams } from '@/types/dashboard'
 
 type Props = {
@@ -13,7 +14,9 @@ type Props = {
 export const dynamic = 'force-dynamic'
 
 const FavoritesPage = async ({ searchParams }: Props) => {
-  const favoriteItems = await getFavoriteItems()
+  const search = await searchParams
+  const sort = parseItemSort(search.sort)
+  const favoriteItems = await getFavoriteItems(sort)
 
   return (
     <>
@@ -24,7 +27,8 @@ const FavoritesPage = async ({ searchParams }: Props) => {
       <div className="p-6">
         <ItemBrowser
           items={favoriteItems}
-          linkedItem={await getLinkedItem(await searchParams)}
+          linkedItem={await getLinkedItem(search)}
+          sort={sort}
           emptyMessage="No favorite items yet."
         />
       </div>

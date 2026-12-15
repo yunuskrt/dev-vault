@@ -10,6 +10,7 @@ import {
   getLinkedItem,
 } from '@/lib/dashboard-data'
 import { pluralize } from '@/lib/format'
+import { parseItemSort } from '@/lib/item-list-params'
 import type { ItemSearchParams } from '@/types/dashboard'
 
 type Props = {
@@ -30,7 +31,9 @@ const CollectionPage = async ({ params, searchParams }: Props) => {
     notFound()
   }
 
-  const collectionItems = await getItemsByCollection(collection.id)
+  const search = await searchParams
+  const sort = parseItemSort(search.sort)
+  const collectionItems = await getItemsByCollection(collection.id, sort)
 
   return (
     <>
@@ -48,7 +51,8 @@ const CollectionPage = async ({ params, searchParams }: Props) => {
       <div className="p-6">
         <ItemBrowser
           items={collectionItems}
-          linkedItem={await getLinkedItem(await searchParams)}
+          linkedItem={await getLinkedItem(search)}
+          sort={sort}
           emptyMessage="No items in this collection yet."
         />
       </div>

@@ -19,7 +19,11 @@ import {
   getRecentItems,
 } from '@/lib/dashboard-data'
 import { DEFAULT_COLLECTION_SORT, sortCollections } from '@/lib/collection-sort'
-import { DEFAULT_ITEM_SORT, sortItems } from '@/lib/item-sort'
+import {
+  DEFAULT_ITEM_SORT,
+  ITEM_SORT_OPTIONS,
+  sortItems,
+} from '@/lib/item-sort'
 import { loadVault } from '@/lib/vault'
 
 let root: string
@@ -88,7 +92,7 @@ describe('getPinnedItems and getFavoriteItems', () => {
     expect(pinned).toHaveLength(all.filter((i) => i.pinned).length)
     expect(pinned.every((item) => item.pinned)).toBe(true)
 
-    const favorites = await getFavoriteItems(NOW)
+    const favorites = await getFavoriteItems(DEFAULT_ITEM_SORT, NOW)
     expect(favorites).toHaveLength(all.filter((i) => i.favorite).length)
     expect(favorites.every((item) => item.favorite)).toBe(true)
   })
@@ -96,7 +100,7 @@ describe('getPinnedItems and getFavoriteItems', () => {
 
 describe('getItemsByType', () => {
   it('returns exactly that type', async () => {
-    const snippets = await getItemsByType('snippet', NOW)
+    const snippets = await getItemsByType('snippet', DEFAULT_ITEM_SORT, NOW)
 
     expect(snippets).toHaveLength(3)
     expect(snippets.every((item) => item.type === 'snippet')).toBe(true)
@@ -115,7 +119,10 @@ describe('getItemsByType', () => {
           'image',
           'url',
         ] as const
-      ).map(async (type) => (await getItemsByType(type, NOW)).length),
+      ).map(
+        async (type) =>
+          (await getItemsByType(type, DEFAULT_ITEM_SORT, NOW)).length,
+      ),
     )
 
     expect(counts.reduce((a, b) => a + b, 0)).toBe(items.length)
@@ -124,7 +131,11 @@ describe('getItemsByType', () => {
 
 describe('getItemsByCollection', () => {
   it('returns the collection’s members', async () => {
-    const items = await getItemsByCollection('devops-commands', NOW)
+    const items = await getItemsByCollection(
+      'devops-commands',
+      DEFAULT_ITEM_SORT,
+      NOW,
+    )
 
     expect(items).toHaveLength(4)
     for (const item of items) {
@@ -133,39 +144,44 @@ describe('getItemsByCollection', () => {
   })
 
   it('returns empty for a collection with no members and for an unknown id', async () => {
-    await expect(getItemsByCollection('resources-links', NOW)).resolves.toEqual(
-      [],
-    )
-    await expect(getItemsByCollection('nope', NOW)).resolves.toEqual([])
+    await expect(
+      getItemsByCollection('resources-links', DEFAULT_ITEM_SORT, NOW),
+    ).resolves.toEqual([])
+    await expect(
+      getItemsByCollection('nope', DEFAULT_ITEM_SORT, NOW),
+    ).resolves.toEqual([])
   })
+})
+
+describe('the sort of the item lists', () => {
+  it.each(ITEM_SORT_OPTIONS)(
+    'gives every list in order: $id',
+    async ({ id }) => {
+      const { items } = await loadVault()
+      const expected = (source: typeof items) =>
+        sortItems(source, id).map((item) => item.id)
+
+      expect(
+        (await getItemsByType('snippet', id, NOW)).map((i) => i.id),
+      ).toEqual(expected(items.filter((i) => i.type === 'snippet')))
+      expect((await getFavoriteItems(id, NOW)).map((i) => i.id)).toEqual(
+        expected(items.filter((i) => i.favorite)),
+      )
+      expect(
+        (await getItemsByCollection('devops-commands', id, NOW)).map(
+          (i) => i.id,
+        ),
+      ).toEqual(
+        expected(
+          items.filter((i) => i.collectionIds.includes('devops-commands')),
+        ),
+      )
+    },
+  )
 })
 
 // A different order on the server would make the list jump on load
 describe('the server pre-sort matches the client’s initial sort', () => {
-  it('holds for every item accessor', async () => {
-    const { items } = await loadVault()
-
-    const expected = (source: typeof items) =>
-      sortItems(
-        source.map((item) => ({ ...item })),
-        DEFAULT_ITEM_SORT,
-      ).map((item) => item.id)
-
-    expect((await getItemsByType('snippet', NOW)).map((i) => i.id)).toEqual(
-      expected(items.filter((i) => i.type === 'snippet')),
-    )
-    expect((await getFavoriteItems(NOW)).map((i) => i.id)).toEqual(
-      expected(items.filter((i) => i.favorite)),
-    )
-    expect(
-      (await getItemsByCollection('devops-commands', NOW)).map((i) => i.id),
-    ).toEqual(
-      expected(
-        items.filter((i) => i.collectionIds.includes('devops-commands')),
-      ),
-    )
-  })
-
   it('holds for the collections page', async () => {
     const all = await getAllCollections(NOW)
 

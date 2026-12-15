@@ -30,7 +30,7 @@ The test follows the imports of every `'use client'` file and fails if one reach
 - A module that client components use imports nothing from the vault: the sort modules, `item-types.ts`, `nav-icons.ts`, `ui-classes.ts`
 - The server reads the vault and passes plain data down as props. An icon is a function and can't be passed, so the server sends its key and `nav-icons.ts` looks it up
 - Labels such as "2d ago" are made on the server. The browser's clock differs, and React reports text that doesn't match
-- The server sorts a list the way the browser's sort menu starts. Otherwise the list jumps when the page loads
+- Item lists are sorted on the server, from `?sort=` in the address. All Collections is still sorted in the browser, so the server sends it in the order the sort menu starts with. Otherwise it jumps when the page loads
 
 ## Slugs
 

@@ -2,6 +2,7 @@
 
 import React from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { itemHref, openItem } from '@/hooks/useItemParam'
 import type { DashboardItem } from '@/types/dashboard'
 
@@ -11,9 +12,11 @@ type Props = {
 
 // Covers the whole card through ::after. Buttons need `relative z-10`
 const CardLink = ({ item }: Props) => {
+  const searchParams = useSearchParams()
+
   return (
     <Link
-      href={itemHref(item.id)}
+      href={itemHref(item.id, searchParams)}
       prefetch={false}
       onNavigate={(event) => {
         // The page already has the item, so the server isn't needed

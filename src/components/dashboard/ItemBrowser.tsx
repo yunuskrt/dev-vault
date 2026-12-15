@@ -1,18 +1,15 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { startTransition, useOptimistic, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useNewItem } from '@/hooks/useNewItem'
 import { ITEM_TYPE_META } from '@/lib/item-types'
 import type { DashboardItem } from '@/types/dashboard'
 import type { ItemTypeId } from '@/types/vault'
-import {
-  DEFAULT_ITEM_SORT,
-  ITEM_SORT_OPTIONS,
-  sortItems,
-  type ItemSortId,
-} from '@/lib/item-sort'
+import { withItemSort } from '@/lib/item-list-params'
+import { ITEM_SORT_OPTIONS, type ItemSortId } from '@/lib/item-sort'
 import type { ItemView } from '@/types/items'
 import ItemDrawer from '@/components/dashboard/ItemDrawer'
 import ItemGrid from '@/components/dashboard/ItemGrid'
@@ -20,7 +17,9 @@ import ViewToggle from '@/components/dashboard/ViewToggle'
 import SortSelect from '@/components/dashboard/SortSelect'
 
 type Props = {
+  // Already in the order of `sort`
   items: DashboardItem[]
+  sort: ItemSortId
   // The item in the address, which may not be in `items`
   linkedItem?: DashboardItem
   emptyMessage: string
@@ -28,19 +27,36 @@ type Props = {
   type?: ItemTypeId
 }
 
-const ItemBrowser = ({ items, linkedItem, emptyMessage, type }: Props) => {
+const ItemBrowser = ({
+  items,
+  sort,
+  linkedItem,
+  emptyMessage,
+  type,
+}: Props) => {
   const { openNewItem } = useNewItem()
-  const [sort, setSort] = useState<ItemSortId>(DEFAULT_ITEM_SORT)
+  const router = useRouter()
+  // The new choice shows at once, the list when the server answers
+  const [shownSort, setShownSort] = useOptimistic(sort)
   const [view, setView] = useState<ItemView>(type === 'file' ? 'list' : 'grid')
 
-  const sorted = useMemo(() => sortItems(items, sort), [items, sort])
+  const changeSort = (next: ItemSortId) => {
+    const { pathname, search } = window.location
+
+    startTransition(() => {
+      setShownSort(next)
+      router.replace(`${pathname}${withItemSort(search, next)}`, {
+        scroll: false,
+      })
+    })
+  }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SortSelect
-          value={sort}
-          onChange={setSort}
+          value={shownSort}
+          onChange={changeSort}
           options={ITEM_SORT_OPTIONS}
           label="Sort items by"
         />
@@ -62,7 +78,7 @@ const ItemBrowser = ({ items, linkedItem, emptyMessage, type }: Props) => {
       </div>
 
       <ItemGrid
-        items={sorted}
+        items={items}
         view={view}
         type={type}
         emptyMessage={emptyMessage}
