@@ -19,6 +19,7 @@ Read on demand:
   - `git-vault-architecture.md` - Design of the vault format and the Git layer
   - `git-vault-notes.md` - Measured Git behaviour the code relies on
   - `code-notes.md` - Other findings the code relies on: Next.js, Radix, paths, slugs
+  - `ai-notes.md` - Decisions, design and measured SDK behaviour for the AI phases 25-27, read by `/todo spec`
   - `devstash-plan.md` - How a similar app is used as a reference for phases 18-40
   - `devstash-items.md`, `devstash-search.md`, `devstash-ai.md`, `devstash-quality.md` - The notes from it, read by `/todo spec`
   - `feature-history.md` - Full history entries for phases 01-14

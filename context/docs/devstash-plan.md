@@ -22,6 +22,8 @@ Four short notes in `context/docs/`, already adapted to the vault. `/todo spec` 
 | `devstash-ai.md` | 25–27, 40 | [tags](https://github.com/bradtraversy/devstash/blob/150484b/context/features/ai-auto-tag-spec.md), [explain](https://github.com/bradtraversy/devstash/blob/150484b/context/features/ai-explain-spec.md), [summary and optimize prompts](https://github.com/bradtraversy/coding-with-ai-course-resources/blob/cb614c0/prompts/section-14-prompts.md) |
 | `devstash-quality.md` | 28–30 | [scrollbar fix](https://github.com/bradtraversy/devstash/blob/150484b/context/fixes/dashboard-double-scrollbar.md), [Playwright flows](https://github.com/bradtraversy/coding-with-ai-course-resources/blob/cb614c0/context/features/playwright-e2e-items-spec.md), the list of UI fixes in its [history](https://github.com/bradtraversy/devstash/blob/150484b/context/current-feature.md) |
 
+Phases 25–27 have a second note, `ai-notes.md`, with the decisions and the technical side. It doesn't come from DevStash.
+
 Phases 31–36 (CLI, packaging, release, item history, several vaults) have no match in DevStash.
 
 ## What changes for a vault

@@ -19,6 +19,9 @@ const SERVER_ONLY_ROOTS = [
   'src/lib/vault-alerts.ts',
   'src/lib/vault/git-state.ts',
   'src/lib/vault/open-external.ts',
+  // The walk stops at npm packages, so it wouldn't see `openai` itself
+  'src/lib/ai/client.ts',
+  'src/lib/ai/config.ts',
 ]
 
 const sourceFiles = (): string[] => {

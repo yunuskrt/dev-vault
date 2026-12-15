@@ -2,12 +2,14 @@
 
 What to take from DevStash for these phases, adapted to the vault. Read by `/todo spec`. Sources and rules: `devstash-plan.md`. These are suggestions: the code and our screenshots win.
 
+**For phases 25–27 read `ai-notes.md` too.** It holds the decisions and the technical side: routes, errors, the key and testing. Where the two differ, `ai-notes.md` wins.
+
 ## 25 — AI Foundation
 
 - The `openai` package, created only on first use, with the model's name in one constant. `gpt-6-luna` since `gpt-5-nano` was shut down on 2026-12-11
 - **Use the Responses API** (`client.responses.create`, then `output_text`). Chat Completions gave DevStash empty answers with the old model. Not checked with the new one
-- One Server Action per feature. Each checks its input, calls the model and returns `{ success, data, error }`
-- Ask for JSON, then check it with Zod. DevStash got both `{"tags": [...]}` and a bare `[...]`
+- One endpoint per feature. Each checks its input, calls the model and returns `{ success, data, error }`. DevStash uses Server Actions; ours are routes, so a slow answer doesn't hold up a save
+- Ask for JSON, then check it with Zod. DevStash got both `{"tags": [...]}` and a bare `[...]`. With `zodTextFormat` the model follows the schema
 - Never call the model on its own while the user types. Every call starts with a click
 - No accounts, paid plan or rate limit
 
