@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { aiInputFromItem, aiTextKey, mergeTags } from '@/lib/ai-item'
+import {
+  addTagToText,
+  aiInputFromForm,
+  aiInputFromItem,
+  aiTextKey,
+  mergeTags,
+} from '@/lib/ai-item'
+import { emptyItemForm } from '@/lib/item-form'
 import type { Item } from '@/types/vault'
 
 const base = {
@@ -103,5 +110,56 @@ describe('aiTextKey', () => {
 
   it('is the id for an item with no AI part', () => {
     expect(aiTextKey({ ...base, type: 'image', fileName: 'a.png' })).toBe('a1')
+  })
+})
+
+describe('aiInputFromForm', () => {
+  it('sends the text as typed, trimmed, with the tags as a list', () => {
+    const values = {
+      ...emptyItemForm('snippet'),
+      title: '  Debounce ',
+      description: ' Waits ',
+      language: ' ts ',
+      content: '  const x = 1\n',
+      tags: 'react, #Hooks, react',
+    }
+
+    expect(aiInputFromForm(values)).toEqual({
+      type: 'snippet',
+      title: 'Debounce',
+      description: 'Waits',
+      content: '  const x = 1\n',
+      language: 'ts',
+      tags: ['react', 'Hooks'],
+    })
+  })
+
+  it('sends no language for a note', () => {
+    const values = { ...emptyItemForm('note'), language: 'ts' }
+
+    expect(aiInputFromForm(values)?.language).toBe('')
+  })
+
+  it('sends nothing for a link, an image or a file', () => {
+    for (const type of ['url', 'image', 'file'] as const) {
+      expect(aiInputFromForm(emptyItemForm(type))).toBeNull()
+    }
+  })
+})
+
+describe('addTagToText', () => {
+  it('adds a tag after a comma', () => {
+    expect(addTagToText('react, hooks', 'testing')).toBe(
+      'react, hooks, testing',
+    )
+  })
+
+  it('fills an empty field, and tidies a trailing comma', () => {
+    expect(addTagToText('', 'react')).toBe('react')
+    expect(addTagToText('react, ', 'hooks')).toBe('react, hooks')
+  })
+
+  it('leaves the text as it is when the tag is there in any case', () => {
+    expect(addTagToText('React, #Hooks', 'hooks')).toBe('React, #Hooks')
   })
 })

@@ -49,7 +49,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 ## Part 5 — AI
 
 - [x] **Phase 25 — AI Foundation**: Server-only OpenAI client, key setup, errors and a clear "no key" state.
-- [ ] **Phase 26 — Auto-Tag & Summarize**: Suggestions in the drawer, saved only when accepted.
+- [x] **Phase 26 — Auto-Tag & Summarize**: Suggestions in the drawer, saved only when accepted.
 - [ ] **Phase 27 — Explain, Optimize & Ask**: Explain code, improve a prompt, ask about an item.
 
 ## Part 6 — Quality
@@ -79,7 +79,6 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 26 | Decide | Where an accepted summary is saved: `description`, a new field, or not at all |
 | 28 | Gap | An idle page keeps old Git status until the next navigation |
 | 28 | Gap | Choosing a sort while the server is stopped shows the browser's own error page |
 | 28 | Gap | Opening a card while a slow sort still loads drops the new sort |
@@ -90,6 +89,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 | 30 | Gap | A rejected Git login has only been tested by matching its error text |
 | 30 | Gap | The AI timeout and "OpenAI down" have only been tested in unit tests; the fake OpenAI server offers neither |
 | 30 | Gap | Enter pressed before the search results arrive has only been tested by hand, in the palette and the header search |
+| 30 | Gap | Tag and summary suggestions have only been tried against the fake OpenAI server, never the real model |
 | 31 | Decide | CLI folder, and how it shares `src/lib/` with the app |
 | 31 | Gap | In a vault inside a bigger repository Commit finds nothing to commit; support it, or refuse it at setup |
 | 33 | Gap | AI raises the Node version DevVault needs to 22 (`openai` 7); set `engines` and test the package on it |

@@ -10,8 +10,9 @@ const ICON_SIZE = 'size-7 pointer-coarse:size-11'
 type Props = {
   tag: string
   acceptId: string
-  isAccepted: boolean
-  isDisabled: boolean
+  // Only for a chip that is turned on and off, then saved
+  isAccepted?: boolean
+  isDisabled?: boolean
   onToggle: () => void
   onReject: () => void
 }
@@ -20,7 +21,7 @@ const TagChip = ({
   tag,
   acceptId,
   isAccepted,
-  isDisabled,
+  isDisabled = false,
   onToggle,
   onReject,
 }: Props) => {
@@ -33,6 +34,7 @@ const TagChip = ({
     >
       <span className="min-w-0 wrap-anywhere">#{tag}</span>
       <Button
+        type="button"
         id={acceptId}
         variant="ghost"
         size="icon"
@@ -45,6 +47,7 @@ const TagChip = ({
         <Check />
       </Button>
       <Button
+        type="button"
         variant="ghost"
         size="icon"
         className={ICON_SIZE}

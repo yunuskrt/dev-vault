@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -40,3 +40,14 @@ The same as 26b, without Saving and Saved: accepting is instant, and the form's 
   - Edit: the same on an item with a description, choosing each way
   - Change the type and the text after suggesting; close the form mid-request
   - 375px with touch, 1280px, light mode, keyboard only, no console errors. `npm run check` passes
+- **Deviations recorded during implementation:**
+  - `useAiSuggestion`: request, no key and focus, shared by drawer and forms
+  - Shared in `dashboard/ai-suggestions/`: `AiButton`, `AiRequestStatus`
+  - Also `TagChipList` (with `TagChip`) and `SummaryChoice`; lines in `ai-messages.ts`
+  - The form's button reads **Suggest tags**, not **Suggest**
+  - Empty description: filled on **Use as description**, as in the drawer
+  - In the form, Accept adds the tag and removes its chip; focus moves on
+  - `FormField` gets `action` (by the label) and `footer` (under the field)
+  - Typing in title or content, or a type change, cancels both suggestions
+  - `aiInputFromForm` and `addTagToText` in `lib/ai-item.ts`
+  - Review: the form hides **Current**, as its own field shows it just above
