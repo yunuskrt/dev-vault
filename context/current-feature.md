@@ -66,3 +66,4 @@ Not Started
 - Fix Dialog Keys: New Item and collection dialogs no longer share a key.
 - 39a Server Sort: item lists sorted on the server, kept in the URL.
 - 39b Pages: 25, 50 or 100 items per page, with the size in a cookie.
+- Fix Windows Tests: check passes on Windows; 8 Unix-only tests skip there.

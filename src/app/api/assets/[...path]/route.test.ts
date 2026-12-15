@@ -170,24 +170,28 @@ describe('GET /api/assets/[...path]', () => {
     expect(new Set(responses.map((r) => r.body)).size).toBe(1)
   })
 
-  it('does not serve a file a symlink points at outside the vault', async () => {
-    // The path looks fine until the link is followed
-    const root = await makeVault()
-    const outside = await fs.mkdtemp(
-      path.join(os.tmpdir(), 'devvault-outside-'),
-    )
-    temporaryDirs.push(outside)
-    await fs.writeFile(path.join(outside, 'secret.txt'), 'SECRET')
-    await fs.symlink(
-      path.join(outside, 'secret.txt'),
-      path.join(root, 'images/escape.txt'),
-    )
+  // Windows makes links only in Developer Mode
+  it.skipIf(process.platform === 'win32')(
+    'does not serve a file a symlink points at outside the vault',
+    async () => {
+      // The path looks fine until the link is followed
+      const root = await makeVault()
+      const outside = await fs.mkdtemp(
+        path.join(os.tmpdir(), 'devvault-outside-'),
+      )
+      temporaryDirs.push(outside)
+      await fs.writeFile(path.join(outside, 'secret.txt'), 'SECRET')
+      await fs.symlink(
+        path.join(outside, 'secret.txt'),
+        path.join(root, 'images/escape.txt'),
+      )
 
-    const response = await get(['images', 'escape.txt'])
+      const response = await get(['images', 'escape.txt'])
 
-    expect(response.status).toBe(404)
-    expect(await response.text()).not.toContain('SECRET')
-  })
+      expect(response.status).toBe(404)
+      expect(await response.text()).not.toContain('SECRET')
+    },
+  )
 
   it('404s rather than throwing when the vault is not configured', async () => {
     await makeVault()

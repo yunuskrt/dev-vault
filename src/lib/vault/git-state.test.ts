@@ -184,16 +184,20 @@ describe('getItemGitState', () => {
     expect(await getItemGitState(id)).toBe('changed')
   })
 
-  it('reads a file name as it is, not as a pattern', async () => {
-    initRepository()
-    const id = await addNote('Star')
-    git('mv', `notes/${id}.md`, 'notes/st*.md')
-    await addNote('Stone')
-    commitEverything()
-    await fs.appendFile(path.join(root, 'notes/stone.md'), 'More.\n')
+  // Windows does not allow * in a file name
+  it.skipIf(process.platform === 'win32')(
+    'reads a file name as it is, not as a pattern',
+    async () => {
+      initRepository()
+      const id = await addNote('Star')
+      git('mv', `notes/${id}.md`, 'notes/st*.md')
+      await addNote('Stone')
+      commitEverything()
+      await fs.appendFile(path.join(root, 'notes/stone.md'), 'More.\n')
 
-    expect(await getItemGitState(id)).toBe('saved')
-  })
+      expect(await getItemGitState(id)).toBe('saved')
+    },
+  )
 
   it('finds a file name with Turkish letters', async () => {
     initRepository()

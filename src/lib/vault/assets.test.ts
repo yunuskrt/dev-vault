@@ -123,40 +123,49 @@ describe('resolveAssetPath', () => {
     ).rejects.toBeInstanceOf(VaultError)
   })
 
-  it('does not follow a symlink out of the vault', async () => {
-    // The path itself looks fine: only the link leads out of the vault
-    const root = await makeVault()
-    const outside = await fs.mkdtemp(
-      path.join(os.tmpdir(), 'devvault-outside-'),
-    )
-    temporaryDirs.push(outside)
-    await fs.writeFile(path.join(outside, 'secret.txt'), 'secret', 'utf8')
+  // Windows makes links only in Developer Mode
+  it.skipIf(process.platform === 'win32')(
+    'does not follow a symlink out of the vault',
+    async () => {
+      // The path itself looks fine: only the link leads out of the vault
+      const root = await makeVault()
+      const outside = await fs.mkdtemp(
+        path.join(os.tmpdir(), 'devvault-outside-'),
+      )
+      temporaryDirs.push(outside)
+      await fs.writeFile(path.join(outside, 'secret.txt'), 'secret', 'utf8')
 
-    await fs.symlink(
-      path.join(outside, 'secret.txt'),
-      path.join(root, 'images/escape.txt'),
-    )
+      await fs.symlink(
+        path.join(outside, 'secret.txt'),
+        path.join(root, 'images/escape.txt'),
+      )
 
-    const error = await resolveAssetPath(root, ['images', 'escape.txt']).catch(
-      (e: unknown) => e,
-    )
+      const error = await resolveAssetPath(root, [
+        'images',
+        'escape.txt',
+      ]).catch((e: unknown) => e)
 
-    expect(error).toBeInstanceOf(VaultError)
-    expect((error as VaultError).code).toBe('PATH_ESCAPE')
-  })
+      expect(error).toBeInstanceOf(VaultError)
+      expect((error as VaultError).code).toBe('PATH_ESCAPE')
+    },
+  )
 
-  it('allows a symlink that stays inside the vault', async () => {
-    // The check is "escapes the vault", not "is a symlink".
-    const root = await makeVault()
-    await fs.symlink(
-      path.join(root, 'images/diagram.png'),
-      path.join(root, 'images/alias.png'),
-    )
+  // Windows makes links only in Developer Mode
+  it.skipIf(process.platform === 'win32')(
+    'allows a symlink that stays inside the vault',
+    async () => {
+      // The check is "escapes the vault", not "is a symlink".
+      const root = await makeVault()
+      await fs.symlink(
+        path.join(root, 'images/diagram.png'),
+        path.join(root, 'images/alias.png'),
+      )
 
-    await expect(
-      resolveAssetPath(root, ['images', 'alias.png']),
-    ).resolves.toContain('diagram.png')
-  })
+      await expect(
+        resolveAssetPath(root, ['images', 'alias.png']),
+      ).resolves.toContain('diagram.png')
+    },
+  )
 
   it('reports a missing file without saying whether the directory exists', async () => {
     const root = await makeVault()

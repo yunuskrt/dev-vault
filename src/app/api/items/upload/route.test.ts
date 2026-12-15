@@ -378,21 +378,25 @@ describe('POST /api/items/upload', () => {
     },
   )
 
-  it('goes on when Git cannot say what it ignores', async () => {
-    const root = await makeVault()
-    // Git refuses to look behind a link
-    await fs.mkdir(path.join(root, 'pictures'))
-    await fs.symlink('pictures', path.join(root, 'images'))
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  // Windows makes links only in Developer Mode
+  it.skipIf(process.platform === 'win32')(
+    'goes on when Git cannot say what it ignores',
+    async () => {
+      const root = await makeVault()
+      // Git refuses to look behind a link
+      await fs.mkdir(path.join(root, 'pictures'))
+      await fs.symlink('pictures', path.join(root, 'images'))
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    const response = await upload({ name: 'a.png', body: 'PNG' })
-    const logged = log.mock.calls.flat().join('\n')
-    log.mockRestore()
+      const response = await upload({ name: 'a.png', body: 'PNG' })
+      const logged = log.mock.calls.flat().join('\n')
+      log.mockRestore()
 
-    expect(response.status).toBe(200)
-    expect(logged).toContain('could not check the ignore rules')
-    expect(await fs.readdir(path.join(root, 'pictures'))).toContain('a.png')
-  })
+      expect(response.status).toBe(200)
+      expect(logged).toContain('could not check the ignore rules')
+      expect(await fs.readdir(path.join(root, 'pictures'))).toContain('a.png')
+    },
+  )
 
   it('keeps every one of six files uploaded at once under one name', async () => {
     const root = await makeVault()
