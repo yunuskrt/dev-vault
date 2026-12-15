@@ -44,7 +44,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 ## Part 4 — Search
 
 - [x] **Phase 23 — Full-Text Search**: Search titles, content, tags and types from the header bar.
-- [ ] **Phase 24 — Command Palette**: Keyboard shortcut to find an item or run an action.
+- [x] **Phase 24 — Command Palette**: Keyboard shortcut to find an item or run an action.
 
 ## Part 5 — AI
 
@@ -88,6 +88,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 | 29 | Gap | Dialog icon buttons (Close, Back, an import row's Remove) are 28px high, a collection chip's Remove 32px on touch: small |
 | 29 | Gap | After **Open** in the "Created" toast the focus stays behind the drawer, so Tab moves through the hidden page |
 | 30 | Gap | A rejected Git login has only been tested by matching its error text |
+| 30 | Gap | Enter pressed before the search results arrive has only been tested by hand, in the palette and the header search |
 | 31 | Decide | CLI folder, and how it shares `src/lib/` with the app |
 | 31 | Gap | In a vault inside a bigger repository Commit finds nothing to commit; support it, or refuse it at setup |
 | 34 | Decide | ESLint 9 gets no more updates; move to 10 once the plugins in `eslint-config-next` support it |

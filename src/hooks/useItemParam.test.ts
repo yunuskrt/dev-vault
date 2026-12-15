@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { itemHref, openItem, pushItem } from '@/hooks/useItemParam'
+import {
+  goToItem,
+  itemHref,
+  openItem,
+  pushItem,
+  subscribe,
+} from '@/hooks/useItemParam'
 
 // The browser's history, reduced to what `openItem` uses
 const stubWindow = (search: string, state: unknown = null) => {
@@ -113,5 +119,36 @@ describe('pushItem', () => {
       scroll: false,
     })
     expect(router.push).not.toHaveBeenCalled()
+  })
+})
+
+describe('goToItem', () => {
+  const stubRouter = () => {
+    stubWindow('?page=2')
+    Object.assign(window, {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })
+    return { push: vi.fn(), replace: vi.fn() }
+  }
+
+  it('opens the item on a page that has a drawer', () => {
+    const router = stubRouter()
+    const unsubscribe = subscribe(vi.fn())
+    goToItem(router, 'a')
+    unsubscribe()
+
+    expect(router.push).toHaveBeenCalledExactlyOnceWith(
+      '/items/note?page=2&item=a',
+      { scroll: false },
+    )
+  })
+
+  it('goes to the dashboard from a page without one', () => {
+    const router = stubRouter()
+    subscribe(vi.fn())()
+    goToItem(router, 'a & b')
+
+    expect(router.push).toHaveBeenCalledExactlyOnceWith('/?item=a+%26+b')
   })
 })

@@ -4,16 +4,15 @@ import React, { useEffect, useId, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
-import { itemHref, pushItem } from '@/hooks/useItemParam'
-import { useItemSearch, type ItemSearchState } from '@/hooks/useItemSearch'
+import { goToItem } from '@/hooks/useItemParam'
+import { useItemSearch } from '@/hooks/useItemSearch'
 import { pluralize } from '@/lib/format'
-import type { SearchResult } from '@/types/search'
+import { cn } from '@/lib/utils'
+import type { ItemSearchState, SearchResult } from '@/types/search'
 import SearchList from '@/components/dashboard/main-header/header-search/SearchList'
+import ShortcutButton from '@/components/dashboard/main-header/header-search/ShortcutButton'
 
-type Props = {
-  // Without one, a result opens on the dashboard
-  hasItemDrawer: boolean
-}
+type Props = {}
 
 const messageFor = (state: ItemSearchState): string | undefined => {
   if (state.status === 'slow') return 'Searching…'
@@ -24,13 +23,13 @@ const messageFor = (state: ItemSearchState): string | undefined => {
   return undefined
 }
 
-const HeaderSearch = ({ hasItemDrawer }: Props) => {
+const HeaderSearch = ({}: Props) => {
   const router = useRouter()
   const listId = useId()
   const [value, setValue] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const { state, search } = useItemSearch()
+  const { state, search, waitForAnswer, stopWaiting } = useItemSearch()
 
   const results = state.status === 'done' ? state.results : []
   // The first result is active until another one is chosen
@@ -60,11 +59,24 @@ const HeaderSearch = ({ hasItemDrawer }: Props) => {
     search(next)
   }
 
+  const close = () => {
+    stopWaiting()
+    setIsOpen(false)
+  }
+
   const choose = (result: SearchResult) => {
     setActiveId(result.id)
-    setIsOpen(false)
-    if (hasItemDrawer) pushItem(router, result.id)
-    else router.push(`/${itemHref(result.id)}`)
+    close()
+    goToItem(router, result.id)
+  }
+
+  // The results on screen can still belong to the text before
+  const chooseActive = () => {
+    const isWaiting = waitForAnswer((found) => {
+      const result = found.find((r) => r.id === activeId) ?? found.at(0)
+      if (result) choose(result)
+    })
+    if (!isWaiting && hasList && active) choose(active)
   }
 
   const move = (step: number) => {
@@ -81,13 +93,13 @@ const HeaderSearch = ({ hasItemDrawer }: Props) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       move(event.key === 'ArrowDown' ? 1 : -1)
-    } else if (event.key === 'Enter' && hasList && active) {
+    } else if (event.key === 'Enter' && isOpen) {
       event.preventDefault()
-      choose(active)
+      chooseActive()
     } else if (event.key === 'Escape') {
       // A search field clears itself on Escape; the first one only closes
       event.preventDefault()
-      if (isShown) setIsOpen(false)
+      if (isShown) close()
       else if (value) change('')
     }
   }
@@ -106,13 +118,14 @@ const HeaderSearch = ({ hasItemDrawer }: Props) => {
         autoComplete="off"
         spellCheck={false}
         placeholder="Search content, titles, tags, types…"
-        className="h-10 pl-9"
+        className={cn('h-10 pl-9', !value && 'pr-18 pointer-coarse:pr-3')}
         value={value}
         onChange={(event) => change(event.target.value)}
         onKeyDown={onKeyDown}
-        onBlur={() => setIsOpen(false)}
+        onBlur={close}
         data-item-opener
       />
+      {!value && <ShortcutButton />}
       {isShown && (
         <SearchList
           listId={listId}

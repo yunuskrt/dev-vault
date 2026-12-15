@@ -30,7 +30,6 @@ const ItemTypePage = async ({ params, searchParams }: Props) => {
   return (
     <>
       <MainHeader
-        hasItemDrawer
         title={entry.label}
         subtitle={`${pluralize(entry.count, 'item')} in your vault`}
       />

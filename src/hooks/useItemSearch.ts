@@ -3,21 +3,24 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { MIN_QUERY_LENGTH } from '@/lib/search/limits'
-import type { SearchResponse, SearchResult } from '@/types/search'
+import type {
+  ItemSearchState,
+  SearchResponse,
+  SearchResult,
+} from '@/types/search'
 
 const DEBOUNCE_MS = 150
 const SLOW_MS = 300
 export const SEARCH_FAILED = 'Search failed. Try again.'
 
-export type ItemSearchState =
-  | { status: 'idle' }
-  // Asked, and not slow yet: nothing shows, so a fast answer doesn't flash
-  | { status: 'waiting' }
-  | { status: 'slow' }
-  | { status: 'done'; query: string; results: SearchResult[] }
-  | { status: 'error'; message: string }
+type OnAnswer = (results: SearchResult[]) => void
 
-type Pending = { controller: AbortController; timers: number[] }
+type Pending = {
+  controller: AbortController
+  timers: number[]
+  // Enter came before the answer. Typing on drops it with the rest
+  onAnswer?: OnAnswer
+}
 
 const fetchResults = async (
   query: string,
@@ -56,7 +59,12 @@ export const useItemSearch = () => {
       next = { status: 'error', message: SEARCH_FAILED }
     }
     // The answer of a query typed over is dropped, even if it is done
-    if (!signal.aborted) setState(next)
+    if (signal.aborted) return
+
+    const onAnswer = pending.current?.onAnswer
+    cancel()
+    setState(next)
+    if (next.status === 'done') onAnswer?.(next.results)
   }
 
   const search = (query: string) => {
@@ -81,5 +89,17 @@ export const useItemSearch = () => {
     setState((s) => (s.status === 'done' ? s : { status: 'waiting' }))
   }
 
-  return { state, search }
+  // False when the results on screen already belong to what was typed
+  const waitForAnswer = (onAnswer: OnAnswer): boolean => {
+    if (!pending.current) return false
+
+    pending.current.onAnswer = onAnswer
+    return true
+  }
+
+  const stopWaiting = () => {
+    if (pending.current) pending.current.onAnswer = undefined
+  }
+
+  return { state, search, waitForAnswer, stopWaiting }
 }

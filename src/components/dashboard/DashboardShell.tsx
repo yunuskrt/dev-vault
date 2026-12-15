@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import Sidebar from '@/components/dashboard/Sidebar'
 import MainArea from '@/components/dashboard/MainArea'
 import NewItemDialog from '@/components/dashboard/NewItemDialog'
+import CommandPalette from '@/components/dashboard/CommandPalette'
 import CollectionDialog from '@/components/dashboard/CollectionDialog'
 import DeleteCollectionDialog from '@/components/dashboard/DeleteCollectionDialog'
 import ConflictDialog from '@/components/vault/ConflictDialog'
@@ -15,10 +16,14 @@ import VaultIssuesDialog from '@/components/vault/VaultIssuesDialog'
 import '@/hooks/useBackGuard'
 import { CollectionDialogsContext } from '@/hooks/useCollectionDialogs'
 import { CollectionOptionsContext } from '@/hooks/useCollectionOptions'
+import { CommandPaletteContext } from '@/hooks/useCommandPalette'
 import { useCommit } from '@/hooks/useCommit'
 import { GitPanelContext } from '@/hooks/useGitPanel'
 import { NewItemContext } from '@/hooks/useNewItem'
+import { usePaletteDialog } from '@/hooks/usePaletteDialog'
+import { useSync } from '@/hooks/useSync'
 import { collectionIdFromPath } from '@/lib/collection-href'
+import type { PaletteActionId } from '@/lib/command-palette/entries'
 import { focusMain } from '@/lib/focus-main'
 import type { CollectionTarget } from '@/types/collection-form'
 import type {
@@ -63,6 +68,7 @@ const DashboardShell = ({ nav, collections, git, alerts, children }: Props) => {
   const [conflictsOpen, setConflictsOpen] = useState(false)
   const [issuesOpen, setIssuesOpen] = useState(false)
   const { isCommitting, commit } = useCommit()
+  const { isSyncing, sync } = useSync()
   const [newItem, setNewItem] = useState<NewItemState>({
     key: 0,
     type: 'snippet',
@@ -78,6 +84,7 @@ const DashboardShell = ({ nav, collections, git, alerts, children }: Props) => {
     })
   const openerRef = useRef<HTMLElement | null>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
+  const { palette, openPalette, closePalette } = usePaletteDialog(openerRef)
 
   const openNewItem = ({
     opener,
@@ -130,6 +137,22 @@ const DashboardShell = ({ nav, collections, git, alerts, children }: Props) => {
     else focusMain()
   }
 
+  const runAction = (id: PaletteActionId) => {
+    // What had the focus before the palette gets it back from the form too
+    const opener = openerRef.current ?? document.body
+
+    switch (id) {
+      case 'new-item':
+        return openNewItem({ opener })
+      case 'new-collection':
+        return openCollectionDialog('form', opener, null)
+      case 'commit':
+        return commit()
+      case 'sync':
+        return sync()
+    }
+  }
+
   return (
     <GitPanelContext
       value={{
@@ -137,6 +160,8 @@ const DashboardShell = ({ nav, collections, git, alerts, children }: Props) => {
         canCommit: git.icon === 'uncommitted',
         isCommitting,
         commit,
+        isSyncing,
+        sync,
       }}
     >
       <NewItemContext value={{ openNewItem }}>
@@ -151,88 +176,98 @@ const DashboardShell = ({ nav, collections, git, alerts, children }: Props) => {
                 openCollectionDialog('delete', opener, collection),
             }}
           >
-            <TooltipProvider>
-              <div className="flex h-dvh overflow-hidden">
-                <Sidebar
-                  nav={nav}
-                  git={git}
-                  alerts={alerts}
-                  collapsed={collapsed}
-                  mobileOpen={mobileOpen}
-                  onToggle={() => setCollapsed((value) => !value)}
-                  onMobileOpenChange={setMobileOpen}
-                  onOpenConflicts={() => {
-                    // The drawer is a dialog too, and two at once would fight for the focus
-                    setMobileOpen(false)
-                    setConflictsOpen(true)
-                  }}
-                  onOpenIssues={() => {
-                    setMobileOpen(false)
-                    setIssuesOpen(true)
-                  }}
-                />
+            <CommandPaletteContext value={{ openPalette }}>
+              <TooltipProvider>
+                <div className="flex h-dvh overflow-hidden">
+                  <Sidebar
+                    nav={nav}
+                    git={git}
+                    alerts={alerts}
+                    collapsed={collapsed}
+                    mobileOpen={mobileOpen}
+                    onToggle={() => setCollapsed((value) => !value)}
+                    onMobileOpenChange={setMobileOpen}
+                    onOpenConflicts={() => {
+                      // The drawer is a dialog too, and two at once would fight for the focus
+                      setMobileOpen(false)
+                      setConflictsOpen(true)
+                    }}
+                    onOpenIssues={() => {
+                      setMobileOpen(false)
+                      setIssuesOpen(true)
+                    }}
+                  />
 
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-3 md:hidden">
-                    <Button
-                      ref={menuButton}
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setMobileOpen(true)}
-                      aria-label="Open navigation"
-                    >
-                      <Menu className="size-4" />
-                    </Button>
-                    <span className="flex items-center gap-2 text-sm font-semibold">
-                      <Vault className="size-4 text-primary" />
-                      DevVault
-                    </span>
-                  </header>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-3 md:hidden">
+                      <Button
+                        ref={menuButton}
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setMobileOpen(true)}
+                        aria-label="Open navigation"
+                      >
+                        <Menu className="size-4" />
+                      </Button>
+                      <span className="flex items-center gap-2 text-sm font-semibold">
+                        <Vault className="size-4 text-primary" />
+                        DevVault
+                      </span>
+                    </header>
 
-                  <MainArea>{children}</MainArea>
+                    <MainArea>{children}</MainArea>
+                  </div>
                 </div>
-              </div>
 
-              <ConflictDialog
-                alerts={alerts}
-                open={conflictsOpen}
-                onOpenChange={setConflictsOpen}
-              />
-              <VaultIssuesDialog
-                issues={alerts.issues}
-                open={issuesOpen}
-                onOpenChange={setIssuesOpen}
-              />
-              <NewItemDialog
-                key={`new-item-${newItem.key}`}
-                initialType={newItem.type}
-                initialCollectionIds={newItem.collectionIds}
-                open={newItem.open}
-                onClose={() =>
-                  setNewItem((current) => ({ ...current, open: false }))
-                }
-                returnFocus={returnFocus}
-              />
-              {collectionDialog.kind === 'form' && (
-                <CollectionDialog
-                  key={`collection-form-${collectionDialog.key}`}
-                  collection={collectionDialog.collection}
-                  open={collectionDialog.open}
-                  onClose={closeCollectionDialog}
+                <ConflictDialog
+                  alerts={alerts}
+                  open={conflictsOpen}
+                  onOpenChange={setConflictsOpen}
+                />
+                <VaultIssuesDialog
+                  issues={alerts.issues}
+                  open={issuesOpen}
+                  onOpenChange={setIssuesOpen}
+                />
+                <NewItemDialog
+                  key={`new-item-${newItem.key}`}
+                  initialType={newItem.type}
+                  initialCollectionIds={newItem.collectionIds}
+                  open={newItem.open}
+                  onClose={() =>
+                    setNewItem((current) => ({ ...current, open: false }))
+                  }
                   returnFocus={returnFocus}
                 />
-              )}
-              {collectionDialog.kind === 'delete' &&
-                collectionDialog.collection && (
-                  <DeleteCollectionDialog
-                    key={`collection-delete-${collectionDialog.key}`}
+                {collectionDialog.kind === 'form' && (
+                  <CollectionDialog
+                    key={`collection-form-${collectionDialog.key}`}
                     collection={collectionDialog.collection}
                     open={collectionDialog.open}
                     onClose={closeCollectionDialog}
                     returnFocus={returnFocus}
                   />
                 )}
-            </TooltipProvider>
+                {collectionDialog.kind === 'delete' &&
+                  collectionDialog.collection && (
+                    <DeleteCollectionDialog
+                      key={`collection-delete-${collectionDialog.key}`}
+                      collection={collectionDialog.collection}
+                      open={collectionDialog.open}
+                      onClose={closeCollectionDialog}
+                      returnFocus={returnFocus}
+                    />
+                  )}
+                <CommandPalette
+                  key={`palette-${palette.key}`}
+                  types={nav.types}
+                  open={palette.open}
+                  onAction={runAction}
+                  onClose={closePalette}
+                  returnFocus={returnFocus}
+                />
+              </TooltipProvider>
+            </CommandPaletteContext>
           </CollectionDialogsContext>
         </CollectionOptionsContext>
       </NewItemContext>

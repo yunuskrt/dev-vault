@@ -16,3 +16,11 @@ export type SearchResult = {
 }
 
 export type SearchResponse = { results: SearchResult[] } | { error: string }
+
+export type ItemSearchState =
+  | { status: 'idle' }
+  // Asked, and not slow yet: nothing shows, so a fast answer doesn't flash
+  | { status: 'waiting' }
+  | { status: 'slow' }
+  | { status: 'done'; query: string; results: SearchResult[] }
+  | { status: 'error'; message: string }

@@ -136,6 +136,18 @@ Code: the Escape effect in `src/components/dashboard/item-form/CodeEditor.tsx`.
 
 Any other key, apart from Tab and the modifiers, gives Tab back to indenting, and so does leaving the editor. Without the second, coming back with Shift+Tab finds Tab still moving on and the first Escape closing the form. Checked on 2026-12-14 with `@codemirror/view` 6.44.3 and `radix-ui` 1.8.4.
 
+## Command palette
+
+Code: `src/hooks/usePaletteMark.ts`, `CommandInput` in `src/components/ui/command.tsx`.
+
+**`cmdk` marks the first row again after every letter.** Its input keeps the query in its store, and each change of it selects the first row. We want the mark to stay on the row the user moved to, so `CommandInput` gives `cmdk` an empty `value` and puts our own `<input>` inside it with `asChild`. Our attributes win there, and `cmdk` still adds its role and ids.
+
+**A mark that we set ourselves is not told to a screen reader.** `cmdk` updates `aria-activedescendant` only for moves it made itself: not when the palette opens, and not when the marked row disappears. The hook writes that attribute after every render. `CommandInput` sets it to `undefined`, so React never writes over it.
+
+**It also scrolls only for the arrow keys.** The hook scrolls when the query changes, but not for every move of the mark: a list that scrolls under a still mouse would mark the next row.
+
+Read in the source of `cmdk` 1.1.1 on 2026-12-15.
+
 ## Dependencies
 
 **`package.json` overrides `postcss-selector-parser` for `@tailwindcss/typography`.** The plugin pins 6.0.10, which has a moderate advisory (GHSA-rj75-hqrm-r3gf, fixed in 6.1.5). It only reads our own CSS at build time, so nothing was at risk, but `npm audit` should stay clean. Checked with 0.5.20 on 2026-12-14. Remove the override once the plugin ships a newer version.

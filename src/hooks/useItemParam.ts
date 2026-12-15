@@ -30,7 +30,8 @@ const listeners = new Set<() => void>()
 
 const notify = (): void => listeners.forEach((listener) => listener())
 
-const subscribe = (listener: () => void): (() => void) => {
+// Exported only for the test of `goToItem`
+export const subscribe = (listener: () => void): (() => void) => {
   listeners.add(listener)
   window.addEventListener('popstate', listener)
 
@@ -81,6 +82,15 @@ export const pushItem = (
 
   pushedItemId = id
   router.push(href, { scroll: false })
+}
+
+// For a search result, on any page. Only an open drawer component listens
+export const goToItem = (
+  router: Pick<ReturnType<typeof useRouter>, 'push' | 'replace'>,
+  id: string,
+): void => {
+  if (listeners.size > 0) pushItem(router, id)
+  else router.push(`/${itemHref(id)}`)
 }
 
 const removeItemParam = (): void => {
