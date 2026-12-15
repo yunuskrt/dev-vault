@@ -7,13 +7,19 @@ import { Toaster } from '@/components/ui/sonner'
 import { VaultError } from '@/lib/errors'
 import {
   getCollectionNav,
+  getCollectionOptions,
   getPrimaryNav,
   getTypeNav,
 } from '@/lib/dashboard-nav'
 import { loadGitStatus } from '@/lib/git'
 import { toGitPanelState } from '@/lib/git-panel'
 import { loadVaultAlerts } from '@/lib/vault-alerts'
-import type { GitPanelState, SidebarNav, VaultAlerts } from '@/types/dashboard'
+import type {
+  CollectionOption,
+  GitPanelState,
+  SidebarNav,
+  VaultAlerts,
+} from '@/types/dashboard'
 
 const geistSans = Geist({
   variable: '--font-sans',
@@ -42,6 +48,7 @@ export default async function RootLayout({
   let nav: SidebarNav
   let git: GitPanelState
   let alerts: VaultAlerts
+  let collections: CollectionOption[]
 
   try {
     nav = {
@@ -49,6 +56,7 @@ export default async function RootLayout({
       types: await getTypeNav(),
       collections: await getCollectionNav(),
     }
+    collections = await getCollectionOptions()
     // Never throws for a Git error, so the items show without Git too
     git = toGitPanelState(await loadGitStatus())
     alerts = await loadVaultAlerts()
@@ -76,7 +84,12 @@ export default async function RootLayout({
       className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <DashboardShell nav={nav} git={git} alerts={alerts}>
+        <DashboardShell
+          nav={nav}
+          collections={collections}
+          git={git}
+          alerts={alerts}
+        >
           {children}
         </DashboardShell>
         <Toaster />

@@ -14,7 +14,11 @@ export const collectionIdFromParam = (param: string): string => {
   }
 }
 
-// The address may come encoded or not, so both are decoded the same way
+// Null on any other page. The address may come encoded or not
+export const collectionIdFromPath = (pathname: string): string | null => {
+  const rest = pathname.startsWith(PREFIX) ? pathname.slice(PREFIX.length) : ''
+  return rest ? collectionIdFromParam(rest) : null
+}
+
 export const isCollectionPage = (pathname: string, id: string): boolean =>
-  pathname.startsWith(PREFIX) &&
-  collectionIdFromParam(pathname.slice(PREFIX.length)) === id
+  collectionIdFromPath(pathname) === id

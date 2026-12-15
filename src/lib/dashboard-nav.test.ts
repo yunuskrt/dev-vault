@@ -8,6 +8,7 @@ import { seedVault } from '@scripts/seed-vault'
 import {
   SIDEBAR_COLLECTION_LIMIT,
   getCollectionNav,
+  getCollectionOptions,
   getPrimaryNav,
   getTypeNav,
   getTypeNavEntry,
@@ -151,7 +152,7 @@ describe('getCollectionNav', () => {
         vault.items.filter((item) => item.collectionIds.includes(entry.id))
           .length,
       )
-      expect(entry.href).toBe(`/collections/${entry.id}`)
+      expect(entry.href).toBe(`/collections/${encodeURIComponent(entry.id)}`)
     }
   })
 
@@ -161,6 +162,28 @@ describe('getCollectionNav', () => {
     for (const entry of await getCollectionNav()) {
       // undefined is legitimate: an empty collection has no dominant type.
       if (entry.color !== undefined) expect(colors).toContain(entry.color)
+    }
+  })
+})
+
+describe('getCollectionOptions', () => {
+  it('gives every collection by id and name, sorted by name', async () => {
+    // Its file is read last, but its name sorts first
+    const file = path.join(root, 'collections', 'zz-last.md')
+    await fs.writeFile(file, '---\nid: zz-last\nname: Aardvark\n---\n')
+
+    try {
+      const options = await getCollectionOptions()
+      const names = [...vault.collections.map(({ name }) => name), 'Aardvark']
+
+      expect(options[0]).toEqual({ id: 'zz-last', name: 'Aardvark' })
+      expect(options.map(({ name }) => name)).toEqual(
+        names.sort((a, b) => a.localeCompare(b, 'tr')),
+      )
+      for (const entry of options)
+        expect(Object.keys(entry)).toEqual(['id', 'name'])
+    } finally {
+      await fs.rm(file)
     }
   })
 })

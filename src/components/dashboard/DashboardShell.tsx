@@ -14,16 +14,24 @@ import VaultIssuesDialog from '@/components/vault/VaultIssuesDialog'
 // Loaded with every page, so its Back listener comes before Next.js's
 import '@/hooks/useBackGuard'
 import { CollectionDialogsContext } from '@/hooks/useCollectionDialogs'
+import { CollectionOptionsContext } from '@/hooks/useCollectionOptions'
 import { useCommit } from '@/hooks/useCommit'
 import { GitPanelContext } from '@/hooks/useGitPanel'
 import { NewItemContext } from '@/hooks/useNewItem'
+import { collectionIdFromPath } from '@/lib/collection-href'
 import { focusMain } from '@/lib/focus-main'
 import type { CollectionTarget } from '@/types/collection-form'
-import type { GitPanelState, SidebarNav, VaultAlerts } from '@/types/dashboard'
+import type {
+  CollectionOption,
+  GitPanelState,
+  SidebarNav,
+  VaultAlerts,
+} from '@/types/dashboard'
 import type { ItemTypeId } from '@/types/vault'
 
 type Props = {
   nav: SidebarNav
+  collections: CollectionOption[]
   git: GitPanelState
   alerts: VaultAlerts
   children: React.ReactNode
@@ -33,6 +41,8 @@ type NewItemState = {
   // A new key each time, so the form starts empty
   key: number
   type: ItemTypeId
+  // Chosen already: the collection whose page it was opened on
+  collectionIds: string[]
   open: boolean
 }
 
@@ -47,7 +57,7 @@ type CollectionDialogState = {
 }
 
 // The sidebar is on the page twice, so its dialogs live here, once
-const DashboardShell = ({ nav, git, alerts, children }: Props) => {
+const DashboardShell = ({ nav, collections, git, alerts, children }: Props) => {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [conflictsOpen, setConflictsOpen] = useState(false)
@@ -56,6 +66,7 @@ const DashboardShell = ({ nav, git, alerts, children }: Props) => {
   const [newItem, setNewItem] = useState<NewItemState>({
     key: 0,
     type: 'snippet',
+    collectionIds: [],
     open: false,
   })
   const [collectionDialog, setCollectionDialog] =
@@ -78,8 +89,16 @@ const DashboardShell = ({ nav, git, alerts, children }: Props) => {
     // Two dialogs at once would fight for the focus
     setMobileOpen(false)
     openerRef.current = opener
+    // Read here, not with a hook, so a page change doesn't render the shell
+    const pageId = collectionIdFromPath(window.location.pathname)
+    const collectionIds =
+      pageId !== null && collections.some(({ id }) => id === pageId)
+        ? [pageId]
+        : []
     setNewItem((current) =>
-      current.open ? current : { key: current.key + 1, type, open: true },
+      current.open
+        ? current
+        : { key: current.key + 1, type, collectionIds, open: true },
     )
   }
 
@@ -121,89 +140,81 @@ const DashboardShell = ({ nav, git, alerts, children }: Props) => {
       }}
     >
       <NewItemContext value={{ openNewItem }}>
-        <CollectionDialogsContext
-          value={{
-            openNewCollection: ({ opener }) =>
-              openCollectionDialog('form', opener, null),
-            openEditCollection: ({ opener, collection }) =>
-              openCollectionDialog('form', opener, collection),
-            openDeleteCollection: ({ opener, collection }) =>
-              openCollectionDialog('delete', opener, collection),
-          }}
-        >
-          <TooltipProvider>
-            <div className="flex h-dvh overflow-hidden">
-              <Sidebar
-                nav={nav}
-                git={git}
-                alerts={alerts}
-                collapsed={collapsed}
-                mobileOpen={mobileOpen}
-                onToggle={() => setCollapsed((value) => !value)}
-                onMobileOpenChange={setMobileOpen}
-                onOpenConflicts={() => {
-                  // The drawer is a dialog too, and two at once would fight for the focus
-                  setMobileOpen(false)
-                  setConflictsOpen(true)
-                }}
-                onOpenIssues={() => {
-                  setMobileOpen(false)
-                  setIssuesOpen(true)
-                }}
-              />
+        <CollectionOptionsContext value={collections}>
+          <CollectionDialogsContext
+            value={{
+              openNewCollection: ({ opener }) =>
+                openCollectionDialog('form', opener, null),
+              openEditCollection: ({ opener, collection }) =>
+                openCollectionDialog('form', opener, collection),
+              openDeleteCollection: ({ opener, collection }) =>
+                openCollectionDialog('delete', opener, collection),
+            }}
+          >
+            <TooltipProvider>
+              <div className="flex h-dvh overflow-hidden">
+                <Sidebar
+                  nav={nav}
+                  git={git}
+                  alerts={alerts}
+                  collapsed={collapsed}
+                  mobileOpen={mobileOpen}
+                  onToggle={() => setCollapsed((value) => !value)}
+                  onMobileOpenChange={setMobileOpen}
+                  onOpenConflicts={() => {
+                    // The drawer is a dialog too, and two at once would fight for the focus
+                    setMobileOpen(false)
+                    setConflictsOpen(true)
+                  }}
+                  onOpenIssues={() => {
+                    setMobileOpen(false)
+                    setIssuesOpen(true)
+                  }}
+                />
 
-              <div className="flex min-w-0 flex-1 flex-col">
-                <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-3 md:hidden">
-                  <Button
-                    ref={menuButton}
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => setMobileOpen(true)}
-                    aria-label="Open navigation"
-                  >
-                    <Menu className="size-4" />
-                  </Button>
-                  <span className="flex items-center gap-2 text-sm font-semibold">
-                    <Vault className="size-4 text-primary" />
-                    DevVault
-                  </span>
-                </header>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-3 md:hidden">
+                    <Button
+                      ref={menuButton}
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => setMobileOpen(true)}
+                      aria-label="Open navigation"
+                    >
+                      <Menu className="size-4" />
+                    </Button>
+                    <span className="flex items-center gap-2 text-sm font-semibold">
+                      <Vault className="size-4 text-primary" />
+                      DevVault
+                    </span>
+                  </header>
 
-                <MainArea>{children}</MainArea>
+                  <MainArea>{children}</MainArea>
+                </div>
               </div>
-            </div>
 
-            <ConflictDialog
-              alerts={alerts}
-              open={conflictsOpen}
-              onOpenChange={setConflictsOpen}
-            />
-            <VaultIssuesDialog
-              issues={alerts.issues}
-              open={issuesOpen}
-              onOpenChange={setIssuesOpen}
-            />
-            <NewItemDialog
-              key={newItem.key}
-              initialType={newItem.type}
-              open={newItem.open}
-              onClose={() =>
-                setNewItem((current) => ({ ...current, open: false }))
-              }
-              returnFocus={returnFocus}
-            />
-            {collectionDialog.kind === 'form' && (
-              <CollectionDialog
-                key={collectionDialog.key}
-                collection={collectionDialog.collection}
-                open={collectionDialog.open}
-                onClose={closeCollectionDialog}
+              <ConflictDialog
+                alerts={alerts}
+                open={conflictsOpen}
+                onOpenChange={setConflictsOpen}
+              />
+              <VaultIssuesDialog
+                issues={alerts.issues}
+                open={issuesOpen}
+                onOpenChange={setIssuesOpen}
+              />
+              <NewItemDialog
+                key={newItem.key}
+                initialType={newItem.type}
+                initialCollectionIds={newItem.collectionIds}
+                open={newItem.open}
+                onClose={() =>
+                  setNewItem((current) => ({ ...current, open: false }))
+                }
                 returnFocus={returnFocus}
               />
-            )}
-            {collectionDialog.kind === 'delete' &&
-              collectionDialog.collection && (
-                <DeleteCollectionDialog
+              {collectionDialog.kind === 'form' && (
+                <CollectionDialog
                   key={collectionDialog.key}
                   collection={collectionDialog.collection}
                   open={collectionDialog.open}
@@ -211,8 +222,19 @@ const DashboardShell = ({ nav, git, alerts, children }: Props) => {
                   returnFocus={returnFocus}
                 />
               )}
-          </TooltipProvider>
-        </CollectionDialogsContext>
+              {collectionDialog.kind === 'delete' &&
+                collectionDialog.collection && (
+                  <DeleteCollectionDialog
+                    key={collectionDialog.key}
+                    collection={collectionDialog.collection}
+                    open={collectionDialog.open}
+                    onClose={closeCollectionDialog}
+                    returnFocus={returnFocus}
+                  />
+                )}
+            </TooltipProvider>
+          </CollectionDialogsContext>
+        </CollectionOptionsContext>
       </NewItemContext>
     </GitPanelContext>
   )

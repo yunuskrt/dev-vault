@@ -93,6 +93,23 @@ describe('uploadFile', () => {
     expect(FakeRequest.last.body?.get('description')).toBe('Why')
   })
 
+  it('sends each collection as its own entry, commas and all', () => {
+    const file = new File(['hello'], 'a.txt')
+    const collectionIds = ['a', 'b,c']
+    uploadFile(
+      { type: 'file', title: 'A', tags: [], collectionIds, file },
+      vi.fn(),
+    )
+
+    expect(FakeRequest.last.body?.getAll('collectionIds')).toEqual(
+      collectionIds,
+    )
+  })
+
+  it('sends no collection when none was chosen', () => {
+    expect(start().request.body?.has('collectionIds')).toBe(false)
+  })
+
   it('gives the saved item', async () => {
     const { result, request } = start()
     request.answer(JSON.stringify({ success: true, data: { item: ITEM } }))

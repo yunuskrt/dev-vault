@@ -14,9 +14,15 @@ export type ItemFormValues = {
   url: string
   // Separated by commas
   tags: string
+  // Chosen from a list, so never refused. Ids no collection has stay
+  collectionIds: string[]
 }
 
-export type ItemFormField = Exclude<keyof ItemFormValues, 'type'>
+// The fields typed as text, each with its own check
+export type ItemFormField = Exclude<
+  keyof ItemFormValues,
+  'type' | 'collectionIds'
+>
 
 // The file isn't in the values: those hold text only
 export type ItemErrorField = ItemFormField | 'file'
@@ -42,6 +48,7 @@ export type ItemFormInput = {
   content?: string
   url?: string
   tags: string[]
+  collectionIds?: string[]
 }
 
 export type ItemFormCheck =
@@ -49,7 +56,9 @@ export type ItemFormCheck =
   | { success: false; errors: ItemFormErrors }
 
 // What `updateItem` takes: only the fields that changed
-export type ItemFormPatch = Partial<ItemFormData>
+export type ItemFormPatch = Partial<ItemFormData> & {
+  collectionIds?: string[]
+}
 
 export type ItemEditCheck =
   | { success: true; patch: ItemFormPatch }

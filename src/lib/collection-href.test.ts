@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   collectionHref,
   collectionIdFromParam,
+  collectionIdFromPath,
   isCollectionPage,
 } from '@/lib/collection-href'
 
@@ -47,5 +48,15 @@ describe('isCollectionPage', () => {
     expect(isCollectionPage('/collections/devops', 'dev')).toBe(false)
     expect(isCollectionPage('/collections', 'devops')).toBe(false)
     expect(isCollectionPage('/items/devops', 'devops')).toBe(false)
+  })
+})
+
+describe('collectionIdFromPath', () => {
+  it('gives the id of a collection page, and null elsewhere', () => {
+    expect(collectionIdFromPath(collectionHref('my notes'))).toBe('my notes')
+    expect(collectionIdFromPath('/collections/görevler')).toBe('görevler')
+    expect(collectionIdFromPath('/collections')).toBeNull()
+    expect(collectionIdFromPath('/collections/')).toBeNull()
+    expect(collectionIdFromPath('/items/note')).toBeNull()
   })
 })

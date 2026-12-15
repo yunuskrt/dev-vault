@@ -7,6 +7,7 @@ import type {
   ItemFormField,
   ItemFormValues,
 } from '@/types/item-form'
+import CollectionsField from '@/components/dashboard/item-form/CollectionsField'
 import ContentField from '@/components/dashboard/item-form/ContentField'
 import DescriptionField from '@/components/dashboard/item-form/DescriptionField'
 import LanguageField from '@/components/dashboard/item-form/LanguageField'
@@ -89,6 +90,12 @@ const ItemForm = ({
       )}
       {fileField}
       {FORM_FIELDS[values.type].map(renderField)}
+      <CollectionsField
+        id={`${idPrefix}-collections`}
+        value={values.collectionIds}
+        isDisabled={isDisabled}
+        onChange={(collectionIds) => onChange({ ...values, collectionIds })}
+      />
     </fieldset>
   )
 }
