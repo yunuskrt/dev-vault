@@ -99,3 +99,4 @@ Not Started
 - Faster Workflow: verify skips passed code, break tool, split tests.
 - 41a Setup Screen: create, use or clone a vault from the app's screen.
 - 41b Vault Settings: where the vault comes from; add a remote in the app.
+- 32a devvault start: run the built app on 127.0.0.1 and open the browser.

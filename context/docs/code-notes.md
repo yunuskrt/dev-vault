@@ -4,7 +4,7 @@ Findings that the code relies on and can't explain in one line. Comments in the 
 
 ## Opening a file
 
-Code: `src/lib/vault/open-external.ts`. Tests: `open-external.test.ts`.
+Code: `src/lib/vault/open-external.ts`, and the opener itself in `src/lib/opener.ts`, which `devvault start` uses for its address too. Tests: `open-external.test.ts`.
 
 A browser doesn't follow a `file://` link from an `http://` page, so the server opens the file in the user's default app. This is safe only because DevVault runs on the user's own machine.
 
@@ -15,6 +15,7 @@ A browser doesn't follow a `file://` link from an `http://` page, so the server 
 - **Nothing in `.git/` is opened.** It holds Git's own files, hooks among them
 - **On Windows, `&`, `^`, `%`, `;`, `,` and `=` are refused.** Node quotes an argument only when it holds a space, and `cmd` reads the first three even inside a name, so `a&calc.md` would start `calc`. The other three separate arguments, so `setup.bat;x.md` might run `setup.bat`. Not tried on Windows
 - **Windows `start` needs an empty first argument.** It reads the first quoted text as a window title, and then opens nothing
+- **`runOpener` checks nothing itself.** The checks above are in `open-external.ts`. `devvault start` passes only its own `http://127.0.0.1:<port>`; any other caller must check its text first, as `&` in it would run a command on Windows
 - **The process is detached and its output ignored.** The editor outlives the request, and output that nobody reads would block it in the end
 
 ## Only this computer

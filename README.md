@@ -66,6 +66,7 @@ commits. Start DevVault with the same `DEVVAULT_PATH` to open it.
 npm run dev     # http://localhost:3000
 npm run build
 npm run start
+npm run devvault -- start   # the built app, opened in your browser
 npm test        # vitest
 npm run lint    # eslint
 npm run format  # prettier
