@@ -1,28 +1,25 @@
 import http from 'node:http'
+import type { AddressInfo } from 'node:net'
 
 import { answerBody } from '@/lib/ai/test-answers'
 
-// For checks; reads no key. Options: --answer=<one of ANSWERS> --port=
+// For checks and e2e/; reads no key. Options: --answer=<ANSWERS> --port=
 
 const ANSWERS = [
   'good',
   'key-refused',
   'no-credit',
   'rate-limited',
+  'server-error',
   'cut-off',
   'refusal',
   'no-answer',
 ] as const
 
-type Answer = (typeof ANSWERS)[number]
+export type FakeAnswer = (typeof ANSWERS)[number]
 
-const isAnswer = (value: string | undefined): value is Answer =>
+const isAnswer = (value: string | undefined): value is FakeAnswer =>
   (ANSWERS as readonly string[]).includes(value ?? '')
-
-const option = (name: string): string | undefined =>
-  process.argv
-    .find((arg) => arg.startsWith(`--${name}=`))
-    ?.slice(name.length + 3)
 
 const apiError = (code: string, type: string) => ({
   error: { message: 'Fake OpenAI error', code, type },
@@ -82,7 +79,7 @@ const goodReply = (sent: SentRequest) => ({
 })
 
 const REPLIES: Record<
-  Exclude<Answer, 'no-answer' | 'good'>,
+  Exclude<FakeAnswer, 'no-answer' | 'good'>,
   { status: number; body: unknown }
 > = {
   'key-refused': {
@@ -96,6 +93,10 @@ const REPLIES: Record<
   'rate-limited': {
     status: 429,
     body: apiError('rate_limit_exceeded', 'requests'),
+  },
+  'server-error': {
+    status: 500,
+    body: apiError('server_error', 'server_error'),
   },
   'cut-off': {
     status: 200,
@@ -115,52 +116,126 @@ const sentRequest = (chunks: Buffer[]): SentRequest => {
   }
 }
 
-const log = (message: string) =>
-  console.log(`[fake-openai] ${new Date().toISOString()} ${message}`)
-
-const startAnswer = option('answer') ?? 'good'
-if (!isAnswer(startAnswer)) {
-  console.error(`Unknown --answer. Use one of: ${ANSWERS.join(', ')}`)
-  process.exit(1)
+export type FakeRequest = {
+  answer: FakeAnswer
+  // The caller gave up before it had an answer, as Cancel does
+  isClosedByCaller: boolean
 }
 
-let requestCount = 0
+export type FakeOpenAi = {
+  port: number
+  // For OPENAI_BASE_URL
+  url: string
+  // Every request so far, oldest first
+  requests: FakeRequest[]
+  // From the next request on
+  setAnswer: (answer: FakeAnswer) => void
+  stop: () => Promise<void>
+}
 
-const server = http.createServer((request, response) => {
-  if (request.method !== 'POST' || request.url !== '/v1/responses') {
-    response.writeHead(404).end()
+type StartOptions = {
+  answer?: FakeAnswer
+  // Any free port when left out
+  port?: number
+  log?: (message: string) => void
+}
+
+const handleRequests =
+  (
+    requests: FakeRequest[],
+    nextAnswer: () => FakeAnswer,
+    log: (message: string) => void,
+  ): http.RequestListener =>
+  (request, response) => {
+    if (request.method !== 'POST' || request.url !== '/v1/responses') {
+      response.writeHead(404).end()
+      return
+    }
+
+    const header = String(request.headers['x-fake-answer'])
+    const answer = isAnswer(header) ? header : nextAnswer()
+    const startedAt = Date.now()
+    const entry: FakeRequest = { answer, isClosedByCaller: false }
+    const number = requests.push(entry)
+    log(`#${number} ${answer}`)
+
+    // Proves whether Cancel in the browser reaches this far
+    response.on('close', () => {
+      if (response.writableEnded) return
+      entry.isClosedByCaller = true
+      log(`#${number} closed by the caller after ${Date.now() - startedAt} ms`)
+    })
+
+    const chunks: Buffer[] = []
+    request.on('data', (chunk: Buffer) => chunks.push(chunk))
+    request.on('end', () => {
+      if (answer === 'no-answer') return
+
+      const reply =
+        answer === 'good' ? goodReply(sentRequest(chunks)) : REPLIES[answer]
+      response.writeHead(reply.status, {
+        'Content-Type': 'application/json',
+        'x-request-id': `req_fake_${number}`,
+      })
+      response.end(JSON.stringify(reply.body))
+    })
+  }
+
+export const startFakeOpenAi = async ({
+  answer = 'good',
+  port = 0,
+  log = () => {},
+}: StartOptions = {}): Promise<FakeOpenAi> => {
+  const requests: FakeRequest[] = []
+  let current = answer
+  const server = http.createServer(handleRequests(requests, () => current, log))
+
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(port, '127.0.0.1', resolve)
+  })
+  const address = server.address() as AddressInfo
+
+  return {
+    port: address.port,
+    url: `http://127.0.0.1:${address.port}/v1`,
+    requests,
+    setAnswer: (next) => {
+      current = next
+    },
+    stop: () =>
+      new Promise((resolve) => {
+        server.close(() => resolve())
+        server.closeAllConnections()
+      }),
+  }
+}
+
+const option = (name: string): string | undefined =>
+  process.argv
+    .find((arg) => arg.startsWith(`--${name}=`))
+    ?.slice(name.length + 3)
+
+const main = async () => {
+  const log = (message: string) =>
+    console.log(`[fake-openai] ${new Date().toISOString()} ${message}`)
+
+  const answer = option('answer') ?? 'good'
+  if (!isAnswer(answer)) {
+    console.error(`Unknown --answer. Use one of: ${ANSWERS.join(', ')}`)
+    process.exitCode = 1
     return
   }
 
-  const header = request.headers['x-fake-answer']
-  const answer = isAnswer(String(header)) ? (header as Answer) : startAnswer
-  const startedAt = Date.now()
-  const number = ++requestCount
-  log(`#${number} ${answer}`)
+  const port = Number(option('port') ?? 4010)
+  const { url } = await startFakeOpenAi({ answer, port, log })
+  log(`listening on ${url}, answering "${answer}"`)
+}
 
-  // Proves whether Cancel in the browser reaches this far
-  response.on('close', () => {
-    if (!response.writableEnded) {
-      log(`#${number} closed by the caller after ${Date.now() - startedAt} ms`)
-    }
+// Not when a test imports this file
+if (process.argv[1]?.endsWith('fake-openai.ts')) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error))
+    process.exitCode = 1
   })
-
-  const chunks: Buffer[] = []
-  request.on('data', (chunk: Buffer) => chunks.push(chunk))
-  request.on('end', () => {
-    if (answer === 'no-answer') return
-
-    const reply =
-      answer === 'good' ? goodReply(sentRequest(chunks)) : REPLIES[answer]
-    response.writeHead(reply.status, {
-      'Content-Type': 'application/json',
-      'x-request-id': `req_fake_${number}`,
-    })
-    response.end(JSON.stringify(reply.body))
-  })
-})
-
-const port = Number(option('port') ?? 4010)
-server.listen(port, '127.0.0.1', () => {
-  log(`listening on http://127.0.0.1:${port}/v1, answering "${startAnswer}"`)
-})
+}
