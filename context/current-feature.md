@@ -93,3 +93,4 @@ Not Started
 - 30a E2E Setup and Item Flows: Playwright on throwaway vaults, 16 tests.
 - 30b E2E Sync and Conflicts: 12 tests; Complete merge goes on correctly.
 - 30c E2E AI Flows: every AI button and failure, with a fake OpenAI.
+- 30d Touch, Return and Real Checks: 25 tests, menus and tabs fit a finger.

@@ -60,7 +60,10 @@ const MarkdownEditor = ({ id, value, isReadOnly, aria, onChange }: Props) => {
 
   return (
     <Tabs value={view} onValueChange={changeView} className="gap-2">
-      <TabsList aria-label="Content view">
+      <TabsList
+        aria-label="Content view"
+        className="pointer-coarse:group-data-horizontal/tabs:h-13"
+      >
         <TabsTrigger value="write">Write</TabsTrigger>
         <TabsTrigger value="preview">Preview</TabsTrigger>
       </TabsList>

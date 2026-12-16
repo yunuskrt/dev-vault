@@ -56,7 +56,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 - [x] **Phase 28 — System States**: Loading, error and not-found pages for every route.
 - [x] **Phase 29 — UI & Accessibility Pass**: Mobile, tablet, keyboard, focus and contrast.
-- [ ] **Phase 30 — E2E Suite**: Playwright flows over a throwaway vault and a local remote.
+- [x] **Phase 30 — E2E Suite**: Playwright flows over a throwaway vault and a local remote.
 
 ## Part 7 — CLI & Release
 
@@ -79,19 +79,14 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 30 | Gap | A rejected Git login has only been tested by matching its error text |
-| 30 | Gap | The AI timeout and "OpenAI down" have only been tested in unit tests; the fake OpenAI server offers neither |
-| 30 | Gap | Enter pressed before the search results arrive has only been tested by hand, in the palette and the header search |
-| 30 | Gap | Tags, Summarize, Explain, Optimize and Ask have only been tried against the fake OpenAI server, never the real model |
-| 30 | Gap | Whether the real model rewrites a 20,000-character prompt within the 60-second timeout is unknown |
-| 30 | Gap | Closing the drawer while an AI suggestion saves has only been tested by hand, and only with **Use this** |
-| 30 | Gap | The refresh on return has only been tried with simulated focus events, not real window switches or the file chooser |
-| 30 | Gap | Touch sizes, toasts and focus (29) were checked in Chromium with emulated touch only, never on a real phone or in Safari |
 | 31 | Decide | CLI folder, and how it shares `src/lib/` with the app |
 | 31 | Gap | In a vault inside a bigger repository Commit finds nothing to commit; support it, or refuse it at setup |
 | 33 | Gap | AI raises the Node version DevVault needs to 22 (`openai` 7); set `engines` and test the package on it |
 | 34 | Decide | ESLint 9 gets no more updates; move to 10 once the plugins in `eslint-config-next` support it |
 | 34 | Decide | npm package name (check it is free) and license |
+| 34 | Gap | Safari on the Mac, taps with a real finger and the browser's own file chooser are unchecked: steps 1.2, 2.1–2.6 and 3.4–3.6 of `context/docs/real-checks-manual-testing.md` |
+| 34 | Gap | Never opened on a real phone. Part 4 of the same guide covers Android; a real iPhone can't reach the app |
+| 34 | Gap | The end-to-end tests have only run on macOS, never on Windows or Linux |
 | 40 | Decide | Which actions AI tools get; may they delete, commit and sync |
 
 ## Deferred
