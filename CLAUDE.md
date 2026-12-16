@@ -23,6 +23,7 @@ Read the following to get the full context of the project:
 - **Format**: `npm run format` (`npm run format:check` only reports)
 - **Tests**: `npm test`
 - **End-to-end tests**: `npm run test:e2e` (builds, then Playwright on throwaway vaults; not part of `check`)
+- **Slow end-to-end test**: `npm run test:e2e:slow` (the AI timeout, about two minutes; `test:e2e` skips it)
 - **Build**: `npm run build`
 - **Production server**: `npm run start`
 - **Seed a vault**: `DEVVAULT_PATH=<path> npm run seed`

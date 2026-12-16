@@ -54,6 +54,7 @@ vault of its own in the temp folder, so yours is never touched:
 ```bash
 npx playwright install chromium   # once
 npm run test:e2e                  # builds the app, then runs the tests
+npm run test:e2e:slow             # the AI timeout, which takes two minutes
 npx playwright show-report        # after a failure
 ```
 
