@@ -362,6 +362,7 @@ describe('with DEVVAULT_PATH set by hand', () => {
     for (const result of results) {
       expect(result.success).toBe(false)
       expect(result.error).toMatch(/DEVVAULT_PATH/)
+      expect(result.error).toContain('`~/.devvault/.env` or the terminal')
     }
     expect(await exists(at('new'))).toBe(false)
     expect(await exists(at('clone'))).toBe(false)

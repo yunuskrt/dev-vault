@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -40,10 +40,20 @@ Defaults stand unless changed at load:
 
 - Depends on: 33a, so the installed copy can be checked
 - Decided at `/todo spec` on 2026-12-16: `~/.devvault/.env`, with the terminal winning over it; `.env.local` keeps working from the source
+- Answer at load on 2026-12-17: no new Settings UI; only the messages name `~/.devvault/.env` (default kept)
 - Constraints:
   - No vault, filesystem or Git code in the browser: the loader runs on the server and in the CLI only (`src/lib/client-boundary.test.ts`)
   - Tests set `DEVVAULT_HOME` to a temp folder, so the real `~/.devvault` is never read or created
   - Never print values from `.env`, `.env.local` or `~/.devvault/.env`
+- **Deviations recorded during implementation:**
+  - The check that `DEVVAULT_PATH` in `<DEVVAULT_HOME>/.env` opens that vault is in `test:package`, not e2e: from the source `.env.local` wins over the file, and leaving `DEVVAULT_PATH` out of the test's environment would open the real vault
+  - `test:package` checks the file both through `devvault start` and with the installed copy's `next start` alone: `/settings` shows "From DEVVAULT_PATH" and "Key set", with a fake key and no OpenAI to reach
+  - The loader is `src/lib/vault/settings-env.ts`, beside `settings.ts`, whose `settingsFolder()` it shares; the name `~/.devvault/.env` is `SETTINGS_ENV_FILE` in `src/lib/messages.ts`, which the components can import
+  - A variable set to empty counts as set, as Node and Next count it, so `DEVVAULT_PATH=` keeps the file's value out too
+  - The `DEVVAULT_PATH is not set` message in `config.ts` is seen only by `npm run seed`, which doesn't read the file, so it names the terminal
+  - The other wrong-path messages say to correct it in `~/.devvault/.env` or the terminal, wherever it is set, as DevVault can't tell which
+  - Found at review: `npm run dev` resets the environment when it reloads an edited `.env.local`, which dropped the file's values; `register` passes their names to Next's own `updateInitialEnv`, loaded with `require` from the app's folder, as a bundled or external `@next/env` would be a separate copy or a link npm doesn't pack
+  - Found at review: one Ctrl+C on `start` with a browser tab open waited for the tab, as Next's production stop waits for open connections; after 5 seconds `start` ends the app (`src/cli/stop-app.ts`)
 - Verification:
   - A throwaway home with a fake `OPENAI_API_KEY=sk-fake-for-tests` and `DEVVAULT_PATH=<temp>/vault` in its `.env`; `npm run devvault -- start --port 3100 --no-open` opens that vault. Settings shows AI as set up without calling OpenAI
   - The setup screen and Settings at 375px and 1280px, in light mode and with the keyboard, the console clean

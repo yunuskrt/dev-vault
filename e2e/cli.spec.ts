@@ -25,7 +25,7 @@ test('sets up a vault, which the app then opens', async ({
   await expect(
     page.getByRole('heading', { name: 'No vault configured' }),
   ).toBeVisible()
-  await expect(page.getByText('npm run devvault -- init')).toBeVisible()
+  await expect(page.getByText('devvault init', { exact: true })).toBeVisible()
 
   const printed = run(
     PROJECT_ROOT,

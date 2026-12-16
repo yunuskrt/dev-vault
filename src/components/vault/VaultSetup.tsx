@@ -2,6 +2,7 @@ import React from 'react'
 import { FolderGit2 } from 'lucide-react'
 import RetryButton from '@/components/dashboard/RetryButton'
 import SetupChoices from '@/components/vault/vault-setup/SetupChoices'
+import { SETTINGS_ENV_FILE } from '@/lib/messages'
 
 type Props = {
   // Written for users, without paths or stack traces
@@ -43,17 +44,16 @@ const VaultSetup = ({ message, isPathSet, isPathSetByHand }: Props) => {
 
         {isPathSetByHand ? (
           <p className="text-sm text-muted-foreground">
-            <code className={CODE}>DEVVAULT_PATH</code> in{' '}
-            <code className={CODE}>.env.local</code> names this vault, and it
-            wins over any vault set up here. Correct the path, or remove it to
+            <code className={CODE}>DEVVAULT_PATH</code> names this vault, and it
+            wins over any vault set up here. Correct the path, or remove it from{' '}
+            <code className={CODE}>{SETTINGS_ENV_FILE}</code> or the terminal to
             set up a vault here, then restart DevVault.
           </p>
         ) : (
           <>
             <SetupChoices isAnother={isPathSet} />
             <p className="text-sm text-muted-foreground">
-              Or in a terminal, in the project folder:{' '}
-              <code className={CODE}>npm run devvault -- init</code>
+              Or in a terminal: <code className={CODE}>devvault init</code>
             </p>
           </>
         )}

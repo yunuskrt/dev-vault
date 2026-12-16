@@ -17,7 +17,7 @@ const folderHint = ({ source, savedFolder }: VaultInfo): string => {
   const saved = savedFolder
     ? `Without it, DevVault would open ${savedFolder}.`
     : 'No vault was set up here besides it.'
-  return `From DEVVAULT_PATH in .env.local, which wins over the vault set up here. ${saved}`
+  return `From DEVVAULT_PATH, which wins over the vault set up here. ${saved}`
 }
 
 const VaultSettingsSection = ({ info }: Props) => {

@@ -13,6 +13,7 @@ const SERVER_ONLY_ROOTS = [
   'src/lib/vault/reader.ts',
   'src/lib/vault/config.ts',
   'src/lib/vault/settings.ts',
+  'src/lib/vault/settings-env.ts',
   'src/lib/vault/setup.ts',
   'src/lib/git/setup.ts',
   'src/lib/filesystem/read-write.ts',

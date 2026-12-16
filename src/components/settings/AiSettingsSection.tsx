@@ -1,6 +1,7 @@
 import React from 'react'
 import InfoRow from '@/components/settings/InfoRow'
 import ConnectionTest from '@/components/settings/ai-settings-section/ConnectionTest'
+import { AI_NO_KEY_MESSAGE, SETTINGS_ENV_FILE } from '@/lib/messages'
 
 type Props = {
   // Only whether a key is set: the key itself never leaves the server
@@ -29,8 +30,8 @@ const AiSettingsSection = ({ hasKey, model }: Props) => {
           label="OpenAI key"
           hint={
             hasKey
-              ? 'Read from OPENAI_API_KEY. A key set in the terminal wins over .env.local.'
-              : "AI isn't set up. Add OPENAI_API_KEY to .env.local and restart DevVault."
+              ? `Read from OPENAI_API_KEY. A key set in the terminal wins over ${SETTINGS_ENV_FILE}.`
+              : AI_NO_KEY_MESSAGE
           }
         >
           <span

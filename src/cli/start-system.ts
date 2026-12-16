@@ -9,6 +9,7 @@ import packageJson from '@/../package.json'
 import { createAppLogFilter } from '@/cli/app-log'
 import { findPackageRoot, isSourceCheckout } from '@/cli/package-root'
 import type { AppFolder, AppProcess, StartSystem } from '@/cli/start'
+import { stopApp } from '@/cli/stop-app'
 import { runOpener } from '@/lib/opener'
 
 const POLL_MS = 250
@@ -51,7 +52,7 @@ const launch: StartSystem['launch'] = ({ args, cwd, env }) => {
       child.once('error', () => resolve(1))
       child.once('exit', (code) => resolve(code ?? 1))
     }),
-    stop: () => child.kill('SIGINT'),
+    stop: () => stopApp(child),
   }
 }
 

@@ -262,6 +262,9 @@ describe('init with arguments', () => {
     const { lines } = await run(['init', at('vault')])
 
     expect(lines[2]).toMatch(/^! `DEVVAULT_PATH` is set, and it wins/)
+    expect(lines[2]).toContain(
+      'Remove it from `~/.devvault/.env` or your shell',
+    )
     expect(lines[2]).not.toContain('/another/vault')
   })
 

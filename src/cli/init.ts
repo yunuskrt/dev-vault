@@ -4,6 +4,7 @@ import { VaultError } from '@/lib/errors'
 import { toAbsolutePath } from '@/lib/filesystem/paths'
 import { GitError, redactCredentials } from '@/lib/git/errors'
 import { toAddress } from '@/lib/git/setup'
+import { SETTINGS_ENV_FILE } from '@/lib/messages'
 import { isVaultPathSetByHand } from '@/lib/vault/config'
 import { readSettings } from '@/lib/vault/settings'
 import {
@@ -100,7 +101,7 @@ const reportSaved = (
 
   if (isVaultPathSetByHand()) {
     output.warning(
-      '`DEVVAULT_PATH` is set, and it wins over the vault that was just saved. Remove it from `.env.local` or your shell to use this one.',
+      `\`DEVVAULT_PATH\` is set, and it wins over the vault that was just saved. Remove it from \`${SETTINGS_ENV_FILE}\` or your shell to use this one.`,
     )
   }
 }

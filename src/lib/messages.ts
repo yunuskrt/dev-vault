@@ -9,6 +9,8 @@ export const CODE_EDITOR_HINT = 'Tab indents. To move on, press Esc, then Tab.'
 export const ITEM_CHANGED_MESSAGE =
   'This item changed since you opened it. Saving replaces those changes.'
 
+// Where an installed DevVault reads OPENAI_API_KEY and DEVVAULT_PATH
+export const SETTINGS_ENV_FILE = '~/.devvault/.env'
+
 // Shown by the server, and by the browser when it knows there's no key
-export const AI_NO_KEY_MESSAGE =
-  "AI isn't set up. Add OPENAI_API_KEY to .env.local and restart DevVault."
+export const AI_NO_KEY_MESSAGE = `AI isn't set up. Add OPENAI_API_KEY to ${SETTINGS_ENV_FILE} and restart DevVault.`
