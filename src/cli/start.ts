@@ -12,10 +12,16 @@ export type AppProcess = {
   stop: () => void
 }
 
+export type AppFolder = {
+  root: string
+  hasBuild: boolean
+  // A checkout can be built where it is; an installed copy can't
+  isSourceCheckout: boolean
+}
+
 // Everything that touches the computer, so tests can pass in their own
 export type StartSystem = {
-  appRoot: string
-  hasBuild: () => Promise<boolean>
+  findApp: () => Promise<AppFolder>
   isPortFree: (port: number) => Promise<boolean>
   launch: (command: {
     args: string[]
@@ -63,9 +69,12 @@ export const start = async (
 ): Promise<number> => {
   const port = toPort(options.port)
 
-  if (!(await system.hasBuild())) {
+  const folder = await system.findApp()
+  if (!folder.hasBuild) {
     throw new UsageError(
-      "DevVault isn't built yet. Run `npm run build` in the project folder, then run this again.",
+      folder.isSourceCheckout
+        ? "DevVault isn't built yet. Run `npm run build` in the project folder, then run this again."
+        : 'This copy of DevVault has no build of the app. Install DevVault again with npm, then run this again.',
     )
   }
   if (!(await system.isPortFree(port))) {
@@ -78,7 +87,7 @@ export const start = async (
 
   const app = system.launch({
     args: ['start', '-H', HOST, '-p', String(port)],
-    cwd: system.appRoot,
+    cwd: folder.root,
     env: process.env,
   })
   let isStopping = false

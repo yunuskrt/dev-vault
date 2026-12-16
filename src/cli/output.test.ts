@@ -1,6 +1,8 @@
+import { PassThrough } from 'node:stream'
+
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createOutput } from '@/cli/output'
+import { createOutput, ignoreClosedPipe } from '@/cli/output'
 
 const makeStream = (isTTY: boolean) => {
   const stream = {
@@ -45,5 +47,21 @@ describe('createOutput', () => {
   it('never colors with NO_COLOR', () => {
     vi.stubEnv('NO_COLOR', '1')
     expect(writeAll(true)).toEqual(writeAll(false))
+  })
+})
+
+describe('ignoreClosedPipe', () => {
+  const failWith = (code: string): (() => void) => {
+    const stream = new PassThrough()
+    ignoreClosedPipe(stream)
+    return () => stream.emit('error', Object.assign(new Error(code), { code }))
+  }
+
+  it('lets a run go on when its reader has closed', () => {
+    expect(failWith('EPIPE')).not.toThrow()
+  })
+
+  it('still fails on any other write error', () => {
+    expect(failWith('EIO')).toThrow('EIO')
   })
 })

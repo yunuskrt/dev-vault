@@ -42,8 +42,11 @@ const makeFake = (
   }
 
   const system: StartSystem = {
-    appRoot: '/the/app',
-    hasBuild: async () => true,
+    findApp: async () => ({
+      root: '/the/app',
+      hasBuild: true,
+      isSourceCheckout: true,
+    }),
     isPortFree: async () => true,
     launch: (command) => {
       launched.push(command)
@@ -235,13 +238,39 @@ describe('refusals', () => {
     expect(fake.launched).toEqual([])
   })
 
-  it('names npm run build when the app is not built', async () => {
-    const fake = makeFake('ctrl-c', { hasBuild: async () => false })
+  it('names npm run build when a checkout is not built', async () => {
+    const fake = makeFake('ctrl-c', {
+      findApp: async () => ({
+        root: '/the/app',
+        hasBuild: false,
+        isSourceCheckout: true,
+      }),
+    })
 
     const { code, lines } = await run([], fake)
 
     expect(code).toBe(1)
-    expect(lines.join('\n')).toMatch(/npm run build/)
+    expect(lines).toEqual([
+      "✗ DevVault isn't built yet. Run `npm run build` in the project folder, then run this again.",
+    ])
+    expect(fake.launched).toEqual([])
+  })
+
+  it('says to install again when an installed copy has no build', async () => {
+    const fake = makeFake('ctrl-c', {
+      findApp: async () => ({
+        root: '/the/app',
+        hasBuild: false,
+        isSourceCheckout: false,
+      }),
+    })
+
+    const { code, lines } = await run([], fake)
+
+    expect(code).toBe(1)
+    expect(lines).toEqual([
+      '✗ This copy of DevVault has no build of the app. Install DevVault again with npm, then run this again.',
+    ])
     expect(fake.launched).toEqual([])
   })
 })

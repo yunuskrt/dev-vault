@@ -27,6 +27,10 @@ export type VaultErrorCode =
   | 'PATH_CONFLICTED'
   | 'OPEN_FAILED'
 
+// `devvault start` knows it too, to keep Next's log of it out of view
+export const VAULT_PATH_UNSET_MESSAGE =
+  "DevVault doesn't know where your vault is yet."
+
 export class VaultError extends Error {
   readonly code: VaultErrorCode
 
