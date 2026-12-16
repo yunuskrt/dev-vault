@@ -14,6 +14,12 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      testIgnore: 'touch.spec.ts',
+    },
+    {
+      name: 'touch',
+      use: { ...devices['Pixel 7'], viewport: { width: 375, height: 667 } },
+      testMatch: 'touch.spec.ts',
     },
   ],
 })

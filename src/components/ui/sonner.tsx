@@ -41,6 +41,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: 'cn-toast',
+          // `!`, as sonner's own 24px is more specific
+          actionButton: 'pointer-coarse:h-11! pointer-coarse:px-4!',
         },
       }}
       {...props}
