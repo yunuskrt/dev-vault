@@ -30,7 +30,7 @@ type Props = {
 }
 
 // What the user was doing when the form asked about unsaved changes
-type LeaveAction = 'cancel' | 'close' | 'back'
+type LeaveAction = 'cancel' | 'close' | 'back' | 'link'
 
 const ItemDrawer = ({ items, linkedItem }: Props) => {
   const { itemId, closeItem } = useItemParam()
@@ -58,6 +58,8 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
   const shouldFocusEdit = useRef(false)
   const focusLater = useFocusLater(useRef<string | null>(null))
   const [leaveAction, setLeaveAction] = useState<LeaveAction | null>(null)
+  // The page a collection link goes to once the user said yes
+  const pendingLeave = useRef<(() => void) | null>(null)
   const edit = useItemEdit({
     idPrefix: formId,
     onDone: () => {
@@ -98,13 +100,29 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
     else closeItem()
   }
 
+  const requestLeave = (leave: () => void) => {
+    if (isSaving) return
+    if (!isDirty) return leave()
+
+    pendingLeave.current = leave
+    setLeaveAction('link')
+  }
+
   // The form stays until the drawer has slid out, then the close resets it
   const discard = () => {
     if (leaveAction === 'cancel') return leaveEdit()
 
     backGuard.release()
     if (leaveAction === 'back') window.history.back()
+    else if (leaveAction === 'link') leaveForLink()
     else closeItem()
+  }
+
+  // Gone first, so a stopped server leaves the item, not the old text
+  const leaveForLink = () => {
+    leaveEdit()
+    pendingLeave.current?.()
+    pendingLeave.current = null
   }
 
   const rememberOpener = () => {
@@ -164,7 +182,7 @@ const ItemDrawer = ({ items, linkedItem }: Props) => {
         {/* The form never gives way to a refresh or a deleted item */}
         {session ? (
           <>
-            <ItemHeader item={session.item} />
+            <ItemHeader item={session.item} onLeave={requestLeave} />
             <ItemEditor
               key={session.item.id}
               idPrefix={formId}

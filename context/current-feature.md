@@ -85,3 +85,4 @@ Not Started
 - 28a Error and Empty Pages: not found, failed, setup and empty lists.
 - 28b Slow and Failed Navigation: spinner on slow clicks, page is kept.
 - 28c Fresh State on Return: the page refreshes when you come back to it.
+- Fix Drawer Collection Link: it asks before unsaved edits are lost.

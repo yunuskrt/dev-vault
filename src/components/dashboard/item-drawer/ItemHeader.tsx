@@ -11,9 +11,11 @@ import TypeIcon from '@/components/dashboard/TypeIcon'
 
 type Props = {
   item: DashboardItem
+  // Only while editing, so a collection link can ask first
+  onLeave?: (leave: () => void) => void
 }
 
-const ItemHeader = ({ item }: Props) => {
+const ItemHeader = ({ item, onLeave }: Props) => {
   return (
     <SheetHeader className="shrink-0 border-b border-border pr-14">
       <div className="flex items-start gap-3">
@@ -27,6 +29,7 @@ const ItemHeader = ({ item }: Props) => {
                 {index === 0 ? ' · ' : ', '}
                 <AppLink
                   href={collectionHref(id)}
+                  onLeave={onLeave}
                   className="hover:text-foreground hover:underline"
                 >
                   {name}
