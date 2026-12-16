@@ -3,7 +3,7 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { VaultError } from '@/lib/errors'
+import { VAULT_PATH_UNSET_MESSAGE, VaultError } from '@/lib/errors'
 import { resolveInVault, toAbsolutePath } from '@/lib/filesystem/paths'
 import { CONFIG_PATH } from '@/lib/vault/layout'
 import { vaultConfigSchema } from '@/lib/vault/schema'
@@ -59,10 +59,7 @@ export const resolveVaultPath = async (): Promise<string> => {
 
   const { vaultPath: remembered } = await readSettings()
   if (!remembered) {
-    throw new VaultError(
-      'VAULT_PATH_UNSET',
-      "DevVault doesn't know where your vault is yet.",
-    )
+    throw new VaultError('VAULT_PATH_UNSET', VAULT_PATH_UNSET_MESSAGE)
   }
 
   return existingFolder(remembered, {

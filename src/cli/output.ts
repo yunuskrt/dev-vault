@@ -19,6 +19,17 @@ const paint = (
     ? `\u001b[${COLORS[color]}m${text}\u001b[39m`
     : text
 
+type ErrorSource = {
+  on: (event: 'error', listener: (error: NodeJS.ErrnoException) => void) => void
+}
+
+// A reader that closes early, such as `head`, ends the output, not the run
+export const ignoreClosedPipe = (stream: ErrorSource): void => {
+  stream.on('error', (error) => {
+    if (error.code !== 'EPIPE') throw error
+  })
+}
+
 export const createOutput = (stdout: Stream, stderr: Stream): Output => ({
   info: (text) => stdout.write(`${text}\n`),
   success: (text) => stdout.write(`${paint(stdout, 'green', '✓')} ${text}\n`),

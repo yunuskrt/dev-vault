@@ -45,6 +45,16 @@ const eslintConfig = defineConfig([
     rules: { 'devvault/short-comments': 'error' },
   },
   {
+    // Plain CommonJS that any Node can read, so it can refuse an old one
+    files: ['bin/**/*.js'],
+    languageOptions: { sourceType: 'commonjs' },
+    plugins: { devvault },
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      'devvault/short-comments': 'error',
+    },
+  },
+  {
     files: ['src/components/ui/**'],
     rules: {
       'devvault/short-comments': 'off',
@@ -59,6 +69,7 @@ const eslintConfig = defineConfig([
     'playwright-report/**',
     'test-results/**',
     'next-env.d.ts',
+    'dist/**',
   ]),
 ])
 

@@ -44,3 +44,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# the CLI bundle, built by scripts/build-cli.ts
+/dist/
+
+# a tarball from npm pack
+*.tgz
