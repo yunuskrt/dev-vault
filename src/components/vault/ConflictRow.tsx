@@ -4,9 +4,10 @@ import React, { useTransition } from 'react'
 import { ExternalLink, FileWarning, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { openInEditor, resolveConflict } from '@/actions/vault'
+import { resolveConflict } from '@/actions/vault'
 import TypeIcon from '@/components/dashboard/TypeIcon'
 import { Button } from '@/components/ui/button'
+import { useOpenInEditor } from '@/hooks/useOpenInEditor'
 import { callAction } from '@/lib/call-action'
 import type { ConflictSide } from '@/lib/git/types'
 import type { ConflictEntry } from '@/types/dashboard'
@@ -18,6 +19,7 @@ type Props = {
 // Says mine or theirs, never --ours: git-vault-notes.md § Conflict sides
 const ConflictRow = ({ conflict }: Props) => {
   const [isPending, startTransition] = useTransition()
+  const openFile = useOpenInEditor()
 
   const keep = (side: ConflictSide) => {
     startTransition(async () => {
@@ -35,15 +37,6 @@ const ConflictRow = ({ conflict }: Props) => {
       } else {
         toast.error(result.error)
       }
-    })
-  }
-
-  const open = () => {
-    startTransition(async () => {
-      const result = await callAction(() =>
-        openInEditor({ path: conflict.path }),
-      )
-      if (!result.success) toast.error(result.error)
     })
   }
 
@@ -97,7 +90,7 @@ const ConflictRow = ({ conflict }: Props) => {
           size="icon-sm"
           variant="ghost"
           disabled={isPending}
-          onClick={open}
+          onClick={() => openFile(conflict.path)}
           // Every row has this button, so the name includes the file
           aria-label={`Open ${conflict.path} in your editor`}
         >

@@ -689,6 +689,36 @@ describe('conflict actions', () => {
     })
   })
 
+  it('reports the next conflict as a result, and refreshes the list', async () => {
+    const root = await makeVault()
+    const files = ['notes/first.md', 'notes/second.md']
+    const writeBoth = (text: string) =>
+      Promise.all(
+        files.map((file) => fs.writeFile(path.join(root, file), text, 'utf8')),
+      )
+    await fs.mkdir(path.join(root, 'notes'))
+    await writeBoth('base\n')
+    git(root, 'add', '-A')
+    git(root, 'commit', '-m', 'baseline')
+    git(root, 'checkout', '-b', 'incoming')
+    await writeBoth('other computer\n')
+    git(root, 'commit', '-am', 'other computer')
+    git(root, 'checkout', 'main')
+    for (const file of files) {
+      await fs.writeFile(path.join(root, file), 'this computer\n', 'utf8')
+      git(root, 'commit', '-am', file)
+    }
+    expect(() => git(root, 'rebase', 'incoming')).toThrow()
+    await resolveConflict({ path: files[0], side: 'mine' })
+    revalidatePath.mockClear()
+
+    expect(await completeMerge({})).toEqual({
+      success: true,
+      data: { kind: 'conflict', operation: 'rebase' },
+    })
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
+  })
+
   it('aborts and reports which operation it undid', async () => {
     const root = await makeVault()
     await conflictAnItem(root)

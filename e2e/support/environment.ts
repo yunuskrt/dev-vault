@@ -40,7 +40,7 @@ export const testEnvironment = (
   assertTemporary(vaultRoot)
 
   const inherited = Object.entries(process.env).filter(
-    ([name]) => !/^(GIT_|OPENAI_|DEVVAULT_)/.test(name),
+    ([name]) => !/^(GIT_|OPENAI_|DEVVAULT_|SSH_ASKPASS)/.test(name),
   )
 
   return {

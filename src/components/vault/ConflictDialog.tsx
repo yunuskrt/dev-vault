@@ -41,6 +41,12 @@ const ConflictDialog = ({ alerts, open, onOpenChange }: Props) => {
         return
       }
 
+      // The list alone looks as if the first choice was lost
+      if (result.data.kind === 'conflict') {
+        toast.warning('More files are in conflict')
+        return
+      }
+
       toast.success(
         result.data.kind === 'continued'
           ? 'Merge completed'
