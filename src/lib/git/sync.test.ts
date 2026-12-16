@@ -105,6 +105,22 @@ afterEach(async () => {
 })
 
 describe('sync — the §5.6 decision table', () => {
+  it('pushes the first commit of a clone that was empty', async () => {
+    const base = await temp('empty')
+    git(base, 'init', '--bare', '-b', 'main', 'remote.git')
+    git(base, 'clone', 'remote.git', 'vault')
+    const vault = path.join(base, 'vault')
+    identify(vault)
+    await commitLocally(vault, 'notes/a.md', 'one\n', 'first')
+
+    const service = createGitService(vault)
+    // It follows `origin/main`, which isn't there yet
+    expect((await service.status()).tracking).toBeNull()
+    expect(await service.sync()).toEqual({ kind: 'pushed', commits: 1 })
+    expect((await service.status()).tracking).toBe('origin/main')
+    expect(await service.sync()).toEqual({ kind: 'up-to-date' })
+  })
+
   it('reports up-to-date without creating a commit (verification 1)', async () => {
     const { local } = await makeWorld()
     const before = git(local, 'rev-parse', 'HEAD').trim()

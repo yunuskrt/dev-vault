@@ -1,8 +1,15 @@
 import 'server-only'
 
+import os from 'node:os'
 import path from 'node:path'
 
 import { VaultError } from '@/lib/errors'
+
+// For a path typed by the user: only a shell expands `~`
+export const toAbsolutePath = (typed: string): string =>
+  path.resolve(
+    /^~($|[/\\])/.test(typed) ? path.join(os.homedir(), typed.slice(1)) : typed,
+  )
 
 // Security: every vault path goes through here, or `../` could leave it
 export const resolveInVault = (root: string, relative: string): string => {

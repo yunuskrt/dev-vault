@@ -2,10 +2,16 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { VaultError } from '@/lib/errors'
-import { readVaultConfig, resolveVaultPath } from '@/lib/vault/config'
+import {
+  newVaultConfig,
+  readVaultConfig,
+  resolveEnvVaultPath,
+  resolveVaultPath,
+} from '@/lib/vault/config'
+import { saveVaultPath } from '@/lib/vault/settings'
 
 const withEnv = async <T>(value: string | undefined, run: () => Promise<T>) => {
   const previous = process.env.DEVVAULT_PATH
@@ -29,6 +35,7 @@ const makeDir = async (): Promise<string> => {
 }
 
 afterEach(async () => {
+  vi.unstubAllEnvs()
   await Promise.all(
     temporaryDirs
       .splice(0)
@@ -92,6 +99,91 @@ describe('resolveVaultPath', () => {
       const error = await resolveVaultPath().catch((e: unknown) => e)
       // It got as far as statting the expanded path rather than a literal "~".
       expect((error as VaultError).code).toBe('VAULT_PATH_INVALID')
+    })
+  })
+})
+
+describe('the remembered vault', () => {
+  const remember = async (vault: string): Promise<void> => {
+    vi.stubEnv('DEVVAULT_HOME', await makeDir())
+    await saveVaultPath(vault)
+  }
+
+  it('is used when the variable is not set', async () => {
+    const vault = await makeDir()
+    await remember(vault)
+
+    await withEnv(undefined, async () => {
+      await expect(resolveVaultPath()).resolves.toBe(vault)
+    })
+  })
+
+  it('gives way to the variable', async () => {
+    const [remembered, chosen] = [await makeDir(), await makeDir()]
+    await remember(remembered)
+
+    await withEnv(chosen, async () => {
+      await expect(resolveVaultPath()).resolves.toBe(chosen)
+    })
+  })
+
+  it('never stands in for a variable that points nowhere', async () => {
+    await remember(await makeDir())
+
+    await withEnv('/nope/not/a/vault', async () => {
+      await expect(resolveVaultPath()).rejects.toThrow(/DEVVAULT_PATH points/)
+    })
+  })
+
+  it('is read again each time, so no restart is needed', async () => {
+    const [first, second] = [await makeDir(), await makeDir()]
+    await remember(first)
+
+    await withEnv(undefined, async () => {
+      await expect(resolveVaultPath()).resolves.toBe(first)
+      await saveVaultPath(second)
+      await expect(resolveVaultPath()).resolves.toBe(second)
+    })
+  })
+
+  it('says where to correct it when its folder is gone', async () => {
+    await remember('/nope/not/a/vault')
+
+    await withEnv(undefined, async () => {
+      const error = await resolveVaultPath().catch((e: unknown) => e)
+      const { code, message } = error as VaultError
+      expect(code).toBe('VAULT_PATH_INVALID')
+      expect(message).toMatch(/connect it/)
+      expect(message).toContain('settings.json')
+      expect(message).not.toContain('.env.local')
+      expect(message).not.toContain('/nope')
+    })
+  })
+
+  it('is never what the seed script writes to', async () => {
+    await remember(await makeDir())
+
+    await withEnv(undefined, async () => {
+      const error = await resolveEnvVaultPath().catch((e: unknown) => e)
+      expect((error as VaultError).code).toBe('VAULT_PATH_UNSET')
+    })
+  })
+})
+
+describe('newVaultConfig', () => {
+  it('is a config that can be read back', async () => {
+    const dir = await makeDir()
+    await fs.mkdir(path.join(dir, '.devvault'))
+    await fs.writeFile(
+      path.join(dir, '.devvault/config.json'),
+      newVaultConfig(dir, 'trunk'),
+    )
+
+    await expect(readVaultConfig(dir)).resolves.toEqual({
+      schemaVersion: 1,
+      name: path.basename(dir),
+      autoCommit: false,
+      defaultBranch: 'trunk',
     })
   })
 })

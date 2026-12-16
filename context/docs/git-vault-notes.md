@@ -139,6 +139,11 @@ The number of commits to push is normally "ours minus `origin/<branch>`". On the
 - **What DevVault does:** it then counts the commits that are in none of the remote's branches (`--not --remotes=origin`). Counting the whole branch once reported "Pushed 12 commits" for one new note. For an empty remote the whole history is the right answer
 - **Test:** `sync.test.ts`, "counts only what the remote lacks when pushing a new branch"
 
+**A clone of an empty repository** follows `origin/main` before that branch exists. `git status` shows it as `[gone]`, with 0 commits ahead and 0 behind, so Sync said "up to date" and never pushed (**2.54.0**, found on 2026-12-16).
+
+- **What DevVault does:** when both counts are 0, `status()` asks for `@{upstream}`. If it isn't there, the branch counts as never pushed. The extra call takes about 10 ms
+- **Test:** `sync.test.ts`, "pushes the first commit of a clone that was empty"
+
 ## Sidebar states
 
 Code: `src/lib/git-panel.ts`, `src/lib/vault-alerts.ts`. Tests: `git-panel.test.ts`, `vault-alerts.test.ts`.

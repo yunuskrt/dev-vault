@@ -2,7 +2,7 @@
 
 export type GitStatus = {
   branch: string
-  // For example `origin/main`. Null when the branch tracks nothing
+  // For example `origin/main`. Null when it was never pushed
   tracking: string | null
   ahead: number
   behind: number
@@ -109,4 +109,8 @@ export type GitErrorCode =
   | 'NOTHING_TO_COMMIT'
   // The list on the page was out of date
   | 'NOT_IN_CONFLICT'
+  | 'ADDRESS_INVALID'
+  | 'REMOTE_EXISTS'
+  // The first Sync of a new vault would fail on it
+  | 'REMOTE_NOT_EMPTY'
   | 'GIT_FAILED'

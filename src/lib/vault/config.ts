@@ -1,13 +1,13 @@
 import 'server-only'
 
 import fs from 'node:fs/promises'
-import os from 'node:os'
 import path from 'node:path'
 
 import { VaultError } from '@/lib/errors'
-import { resolveInVault } from '@/lib/filesystem/paths'
+import { resolveInVault, toAbsolutePath } from '@/lib/filesystem/paths'
 import { CONFIG_PATH } from '@/lib/vault/layout'
 import { vaultConfigSchema } from '@/lib/vault/schema'
+import { readSettings } from '@/lib/vault/settings'
 
 export type VaultConfig = {
   schemaVersion: 1
@@ -18,8 +18,22 @@ export type VaultConfig = {
 
 const ENV_VAR = 'DEVVAULT_PATH'
 
-// Never falls back to the app's own folder, or items would land in it
-export const resolveVaultPath = async (): Promise<string> => {
+const existingFolder = async (
+  root: string,
+  messages: { file: string; missing: string },
+): Promise<string> => {
+  const stats = await fs.stat(root).catch(() => null)
+
+  if (!stats) throw new VaultError('VAULT_PATH_INVALID', messages.missing)
+  if (!stats.isDirectory()) {
+    throw new VaultError('VAULT_PATH_INVALID', messages.file)
+  }
+
+  return root
+}
+
+// Without the remembered vault: the seed script must never overwrite that
+export const resolveEnvVaultPath = async (): Promise<string> => {
   const raw = process.env[ENV_VAR]?.trim()
 
   if (!raw) {
@@ -29,29 +43,23 @@ export const resolveVaultPath = async (): Promise<string> => {
     )
   }
 
-  // Only a shell expands `~`
-  const expanded = raw.startsWith('~/')
-    ? path.join(os.homedir(), raw.slice(2))
-    : raw
-  const root = path.resolve(expanded)
+  return existingFolder(toAbsolutePath(raw), {
+    file: `${ENV_VAR} points at a file, not a directory. Correct the path in .env.local and restart DevVault.`,
+    missing: `${ENV_VAR} points at a directory that does not exist. If your vault is on another disk, connect it. If you moved it, correct the path in .env.local and restart DevVault. For a new vault, create the directory first.`,
+  })
+}
 
-  try {
-    const stats = await fs.stat(root)
-    if (!stats.isDirectory()) {
-      throw new VaultError(
-        'VAULT_PATH_INVALID',
-        `${ENV_VAR} points at a file, not a directory. Correct the path in .env.local and restart DevVault.`,
-      )
-    }
-  } catch (error) {
-    if (error instanceof VaultError) throw error
-    throw new VaultError(
-      'VAULT_PATH_INVALID',
-      `${ENV_VAR} points at a directory that does not exist. If your vault is on another disk, connect it. If you moved it, correct the path in .env.local and restart DevVault. For a new vault, create the directory first.`,
-    )
-  }
+// Never falls back to the app's own folder, or items would land in it
+export const resolveVaultPath = async (): Promise<string> => {
+  const isSetByHand = Boolean(process.env[ENV_VAR]?.trim())
+  const remembered = isSetByHand ? undefined : (await readSettings()).vaultPath
+  if (!remembered) return resolveEnvVaultPath()
 
-  return root
+  return existingFolder(remembered, {
+    file: 'The path of your vault is a file, not a directory. Correct `vaultPath` in `~/.devvault/settings.json`.',
+    missing:
+      "Your vault's directory does not exist. If it is on another disk, connect it. If you moved it, correct `vaultPath` in `~/.devvault/settings.json`.",
+  })
 }
 
 const defaults = (root: string): VaultConfig => ({
@@ -60,6 +68,10 @@ const defaults = (root: string): VaultConfig => ({
   autoCommit: false,
   defaultBranch: 'main',
 })
+
+// The config file of a new vault
+export const newVaultConfig = (root: string, defaultBranch = 'main'): string =>
+  `${JSON.stringify({ ...defaults(root), defaultBranch }, null, 2)}\n`
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)

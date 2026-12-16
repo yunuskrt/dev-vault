@@ -37,6 +37,12 @@ const MESSAGES: Record<GitErrorCode, string> = {
     'There is nothing to commit — the vault has no uncommitted changes.',
   NOT_IN_CONFLICT:
     'That file is no longer in conflict, so nothing was changed.',
+  ADDRESS_INVALID:
+    "That isn't an address Git can use. Copy it from your Git host, for example `git@github.com:you/vault.git`.",
+  REMOTE_EXISTS:
+    'This vault already has a remote called `origin`. Run `git remote -v` in your vault to see it.',
+  REMOTE_NOT_EMPTY:
+    'That repository already has commits, so this vault could not be pushed to it. Clone it instead, or use an empty repository.',
   GIT_FAILED:
     'Git reported an error. Run `git status` in your vault for details.',
 }
@@ -65,11 +71,11 @@ const PATTERNS: ReadonlyArray<[RegExp, GitErrorCode]> = [
   ],
   // Login before network, or a rejected key looks like a dead connection
   [
-    /authentication failed|could not read username|could not read password|permission denied \(publickey\)|invalid username or password|access denied/i,
+    /authentication failed|could not read username|could not read password|permission denied \(publickey\)|invalid username or password|access denied|host key verification failed/i,
     'AUTH_FAILED',
   ],
   [
-    /could not resolve host|could not resolve hostname|connection refused|network is unreachable|no route to host|failed to connect|unable to access|does not appear to be a git repository|repository not found/i,
+    /could not resolve host|could not resolve hostname|connection refused|network is unreachable|no route to host|failed to connect|unable to access|does not appear to be a git repository|repository not found|repository '.*' does not exist/i,
     'REMOTE_UNREACHABLE',
   ],
 ]

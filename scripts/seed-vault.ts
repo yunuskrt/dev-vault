@@ -1,7 +1,6 @@
 // Writes files only. It never runs `git init` and never commits
 
 import fs from 'node:fs/promises'
-import path from 'node:path'
 
 import { resolveInVault } from '@/lib/filesystem/paths'
 import { writeTextFile } from '@/lib/filesystem/read-write'
@@ -18,7 +17,7 @@ import {
   toCollectionFrontmatter,
   toItemFrontmatter,
 } from '@/lib/vault/schema'
-import { resolveVaultPath } from '@/lib/vault/config'
+import { newVaultConfig, resolveEnvVaultPath } from '@/lib/vault/config'
 
 type SeedOptions = { force?: boolean }
 
@@ -69,19 +68,7 @@ export const seedVault = async (
     )
   }
 
-  await write(
-    CONFIG_PATH,
-    `${JSON.stringify(
-      {
-        schemaVersion: 1,
-        name: path.basename(root),
-        autoCommit: false,
-        defaultBranch: 'main',
-      },
-      null,
-      2,
-    )}\n`,
-  )
+  await write(CONFIG_PATH, newVaultConfig(root))
 
   await write('.gitignore', vaultGitignore())
 
@@ -90,7 +77,7 @@ export const seedVault = async (
 
 const main = async () => {
   const force = process.argv.includes('--force')
-  const root = await resolveVaultPath()
+  const root = await resolveEnvVaultPath()
   const written = await seedVault(root, { force })
 
   console.log(`Seeded ${written.length} files into the vault.`)

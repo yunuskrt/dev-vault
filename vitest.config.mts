@@ -16,6 +16,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    setupFiles: ['./vitest.setup.ts'],
     include: ['{src,eslint-rules}/**/*.test.ts'],
     // Git tests run past the 5s default on Windows, where Git starts slowly
     testTimeout: 30_000,

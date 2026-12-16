@@ -1,0 +1,9 @@
+import { randomUUID } from 'node:crypto'
+import os from 'node:os'
+import path from 'node:path'
+
+// Never the user's own `~/.devvault`. The folder doesn't exist at first
+process.env.DEVVAULT_HOME = path.join(
+  os.tmpdir(),
+  `devvault-home-${randomUUID()}`,
+)

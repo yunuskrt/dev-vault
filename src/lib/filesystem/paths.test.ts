@@ -1,11 +1,28 @@
+import os from 'node:os'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 import { VaultError } from '@/lib/errors'
-import { resolveInVault, toVaultRelative } from '@/lib/filesystem/paths'
+import {
+  resolveInVault,
+  toAbsolutePath,
+  toVaultRelative,
+} from '@/lib/filesystem/paths'
 
 const ROOT = path.resolve('/tmp/devvault-test-root')
+
+describe('toAbsolutePath', () => {
+  it.each([
+    ['~', os.homedir()],
+    ['~/vault', path.join(os.homedir(), 'vault')],
+    ['~other/vault', path.resolve('~other/vault')],
+    ['vault', path.resolve('vault')],
+    [ROOT, ROOT],
+  ])('reads %s as a shell would', (typed, expected) => {
+    expect(toAbsolutePath(typed)).toBe(expected)
+  })
+})
 
 describe('resolveInVault', () => {
   it('resolves a vault-relative path inside the root', () => {
