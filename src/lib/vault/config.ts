@@ -61,6 +61,9 @@ const defaults = (root: string): VaultConfig => ({
   defaultBranch: 'main',
 })
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
 // A missing config is fine. A broken one throws, so no setting is guessed
 export const readVaultConfig = async (root: string): Promise<VaultConfig> => {
   let raw: string
@@ -78,12 +81,12 @@ export const readVaultConfig = async (root: string): Promise<VaultConfig> => {
     throw new VaultError('CONFIG_INVALID', `${CONFIG_PATH} is not valid JSON.`)
   }
 
-  const result = vaultConfigSchema.safeParse({
-    ...defaults(root),
-    ...(parsed as object),
-  })
+  // Or `[]` or a string would spread to nothing and pass as the defaults
+  const result = isRecord(parsed)
+    ? vaultConfigSchema.safeParse({ ...defaults(root), ...parsed })
+    : null
 
-  if (!result.success) {
+  if (!result?.success) {
     throw new VaultError(
       'CONFIG_INVALID',
       `${CONFIG_PATH} is not a valid vault config.`,

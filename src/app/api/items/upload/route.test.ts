@@ -52,7 +52,7 @@ const upload = (
     new Request('http://localhost/api/items/upload', {
       method: 'POST',
       body: form,
-      headers,
+      headers: { host: 'localhost', ...headers },
     }),
   )
 }
@@ -192,6 +192,7 @@ describe('POST /api/items/upload', () => {
     const cancel = new AbortController()
     const request = new Request('http://localhost/api/items/upload', {
       method: 'POST',
+      headers: { host: 'localhost' },
       signal: cancel.signal,
     })
     // Every byte is here, and then the connection goes
@@ -221,7 +222,7 @@ describe('POST /api/items/upload', () => {
       new Request('http://localhost/api/items/upload', {
         method: 'POST',
         body: 'not a form',
-        headers: { 'Content-Type': 'text/plain' },
+        headers: { host: 'localhost', 'Content-Type': 'text/plain' },
       }),
     )
 
@@ -352,6 +353,20 @@ describe('POST /api/items/upload', () => {
     expect((await response.json()).error).toBe(
       "This upload didn't come from DevVault.",
     )
+    expect(await fs.readdir(root)).not.toContain('images')
+  })
+
+  it('refuses a page whose domain was rebound to this computer', async () => {
+    // Its origin matches its host, so only the host gives it away
+    const root = await makeVault()
+
+    const response = await upload(
+      { name: 'a.png', body: 'PNG' },
+      {},
+      { host: 'evil.example:3000', origin: 'http://evil.example:3000' },
+    )
+
+    expect(response.status).toBe(403)
     expect(await fs.readdir(root)).not.toContain('images')
   })
 
@@ -526,6 +541,7 @@ describe('POST /api/items/upload', () => {
       new Request('http://localhost/api/items/upload', {
         method: 'POST',
         body: form,
+        headers: { host: 'localhost' },
       }),
     )
 

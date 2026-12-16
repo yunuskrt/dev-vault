@@ -150,4 +150,20 @@ describe('readVaultConfig', () => {
 
     await expect(readVaultConfig(dir)).rejects.toThrow(VaultError)
   })
+
+  it.each([
+    ['a list', '[]'],
+    ['a string', '"main"'],
+    ['a number', '2'],
+    ['null', 'null'],
+  ])('refuses a config that is %s, not an object', async (_name, json) => {
+    // Spread into the defaults, these would pass as an empty config
+    const dir = await makeDir()
+    await fs.mkdir(path.join(dir, '.devvault'), { recursive: true })
+    await fs.writeFile(path.join(dir, '.devvault/config.json'), json, 'utf8')
+
+    const error = await readVaultConfig(dir).catch((e: unknown) => e)
+    expect((error as VaultError).code).toBe('CONFIG_INVALID')
+    expect((error as VaultError).message).toMatch(/not a valid vault config/)
+  })
 })

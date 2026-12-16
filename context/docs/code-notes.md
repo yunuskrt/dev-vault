@@ -10,9 +10,25 @@ A browser doesn't follow a `file://` link from an `http://` page, so the server 
 
 - **The command is written out in each `case`.** With a lookup table (`spawn(opener.command, …)`) Turbopack can't tell what will run, so it adds the whole project to the server output and the build warns "Dynamic filesystem access causes tracing of the whole project". Checked again with Next.js 16.5.1 on 2026-12-14: 1,913 traced files became 2,753
 - **No shell.** The path is one item in a list of arguments, so a file name holding `;` or `&&` can't run as a command. The names come from a synced vault, so they can't be trusted
-- **`resolveInVault` runs first,** so a path can't leave the vault
+- **`resolveInVault` runs first,** so a path can't leave the vault as text. The real path, after links, is checked too: a link inside the vault can point anywhere. What is checked is the real file; what is opened is the path, which the system resolves to the same file
+- **Nothing that runs is opened.** An opener runs some files instead of showing them: `open` runs a `.command` in Terminal, Windows `start` runs a `.js` with Windows Script Host and, where Python is installed, a `.py`, and a folder may be an `.app`. These are refused, by the extension of the path and of the real file, as are folders and, outside Windows, any file with an execute bit. A synced vault can put such a file in the conflict list. Added on 2026-12-16 after the scan
+- **Nothing in `.git/` is opened.** It holds Git's own files, hooks among them
+- **On Windows, `&`, `^`, `%`, `;`, `,` and `=` are refused.** Node quotes an argument only when it holds a space, and `cmd` reads the first three even inside a name, so `a&calc.md` would start `calc`. The other three separate arguments, so `setup.bat;x.md` might run `setup.bat`. Not tried on Windows
 - **Windows `start` needs an empty first argument.** It reads the first quoted text as a window title, and then opens nothing
 - **The process is detached and its output ignored.** The editor outlives the request, and output that nobody reads would block it in the end
+
+## Only this computer
+
+Code: `src/proxy.ts`, `src/lib/local-host.ts`. Tests: `proxy.test.ts`, `local-host.test.ts`.
+
+DevVault answers only on `localhost`, `127.0.0.1` and `[::1]`, so only this computer reaches the vault and the OpenAI key.
+
+- **The host, not only the origin.** A page on another domain can rebind its name to 127.0.0.1. Its requests then send its own name as both `Origin` and `Host`, which passes the same-origin check of the AI routes and of Server Actions. Only the host gives it away
+- **`X-Forwarded-Host` is checked too.** Next.js reads it before `Host`, and a page may send its own
+- **One check, in the proxy,** covers pages, routes and Server Actions. Since Next.js 16 the proxy runs in Node.js
+- **The upload is skipped and checks its host itself.** For every path a proxy runs on, Next.js buffers the request body and cuts it at 10 MB (`proxyClientMaxBodySize`, `next/dist/server/body-streams.js`), and an upload may be 25 MB. Checked with Next.js 16.5.1 on 2026-12-16
+- **An AI request is buffered too.** Next.js holds up to 10 MB of it in memory before the route runs. The 4 MB limit in `src/lib/ai/route.ts` stops the route from copying and parsing it, not Next.js from receiving it
+- **The scripts listen on `127.0.0.1`** (`-H`), as `next dev` and `next start` listen on every network interface by default. The host check stops a browser on the network, but not a program that sends `Host: localhost`
 
 ## Server and browser
 
