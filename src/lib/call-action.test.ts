@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { callAction } from '@/lib/call-action'
+import type { ActionResult } from '@/actions/vault'
+import { callAction, isActionRunning } from '@/lib/call-action'
 import { UNREACHABLE_MESSAGE } from '@/lib/messages'
 
 describe('callAction', () => {
@@ -22,5 +23,24 @@ describe('callAction', () => {
     )
 
     expect(result).toEqual({ success: false, error: UNREACHABLE_MESSAGE })
+  })
+
+  it('knows an action runs until it ends, also when it fails', async () => {
+    let finish = (): void => {}
+    const running = callAction(
+      () =>
+        new Promise<ActionResult<null>>((resolve) => {
+          finish = () => resolve({ success: true, data: null })
+        }),
+    )
+    const failing = callAction(() => Promise.reject(new Error('gone')))
+
+    expect(isActionRunning()).toBe(true)
+    await failing
+    expect(isActionRunning()).toBe(true)
+
+    finish()
+    await running
+    expect(isActionRunning()).toBe(false)
   })
 })

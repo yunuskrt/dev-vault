@@ -54,7 +54,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 ## Part 6 — Quality
 
-- [ ] **Phase 28 — System States**: Loading, error and not-found pages for every route.
+- [x] **Phase 28 — System States**: Loading, error and not-found pages for every route.
 - [ ] **Phase 29 — UI & Accessibility Pass**: Mobile, tablet, keyboard, focus and contrast.
 - [ ] **Phase 30 — E2E Suite**: Playwright flows over a throwaway vault and a local remote.
 
@@ -79,19 +79,18 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 28 | Gap | An idle page keeps old Git status until the next navigation |
-| 28 | Gap | Choosing a sort while the server is stopped shows the browser's own error page |
-| 28 | Gap | Opening a card while a slow sort still loads drops the new sort |
 | 29 | Gap | The mobile header logo differs from the sidebar logo |
 | 29 | Gap | A toast covers the drawer's Commit button for a few seconds, and all of it on a phone |
 | 29 | Gap | Dialog icon buttons (Close, Back, an import row's Remove) are 28px high, a collection chip's Remove 32px on touch: small |
 | 29 | Gap | After **Open** in the "Created" toast the focus stays behind the drawer, so Tab moves through the hidden page |
+| 29 | Gap | **Open in editor** in the vault issues list skips `callAction`, so with the server gone it fails without a toast |
 | 30 | Gap | A rejected Git login has only been tested by matching its error text |
 | 30 | Gap | The AI timeout and "OpenAI down" have only been tested in unit tests; the fake OpenAI server offers neither |
 | 30 | Gap | Enter pressed before the search results arrive has only been tested by hand, in the palette and the header search |
 | 30 | Gap | Tags, Summarize, Explain, Optimize and Ask have only been tried against the fake OpenAI server, never the real model |
 | 30 | Gap | Whether the real model rewrites a 20,000-character prompt within the 60-second timeout is unknown |
 | 30 | Gap | Closing the drawer while an AI suggestion saves has only been tested by hand, and only with **Use this** |
+| 30 | Gap | The refresh on return has only been tried with simulated focus events, not real window switches or the file chooser |
 | 31 | Decide | CLI folder, and how it shares `src/lib/` with the app |
 | 31 | Gap | In a vault inside a bigger repository Commit finds nothing to commit; support it, or refuse it at setup |
 | 33 | Gap | AI raises the Node version DevVault needs to 22 (`openai` 7); set `engines` and test the package on it |

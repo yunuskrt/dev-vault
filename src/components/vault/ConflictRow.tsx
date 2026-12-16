@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { openInEditor, resolveConflict } from '@/actions/vault'
 import TypeIcon from '@/components/dashboard/TypeIcon'
 import { Button } from '@/components/ui/button'
+import { callAction } from '@/lib/call-action'
 import type { ConflictSide } from '@/lib/git/types'
 import type { ConflictEntry } from '@/types/dashboard'
 
@@ -20,7 +21,9 @@ const ConflictRow = ({ conflict }: Props) => {
 
   const keep = (side: ConflictSide) => {
     startTransition(async () => {
-      const result = await resolveConflict({ path: conflict.path, side })
+      const result = await callAction(() =>
+        resolveConflict({ path: conflict.path, side }),
+      )
 
       if (result.success) {
         toast.success(
@@ -37,7 +40,9 @@ const ConflictRow = ({ conflict }: Props) => {
 
   const open = () => {
     startTransition(async () => {
-      const result = await openInEditor({ path: conflict.path })
+      const result = await callAction(() =>
+        openInEditor({ path: conflict.path }),
+      )
       if (!result.success) toast.error(result.error)
     })
   }
