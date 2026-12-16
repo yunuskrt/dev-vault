@@ -51,7 +51,7 @@ The test follows the imports of every `'use client'` file and fails if one reach
 
 ## Slugs
 
-Code: `uniqueSlug` in `src/lib/vault/writer.ts`, `createItem` in `src/lib/vault/mutations/items.ts`. Tests: `writer.test.ts`, `mutations.test.ts`.
+Code: `uniqueSlug` in `src/lib/vault/writer.ts`, `createItem` in `src/lib/vault/mutations/items.ts`. Tests: `writer.test.ts`, `mutations/items.test.ts`.
 
 `uniqueSlug(title, taken)` tries `name`, `name-2`, `name-3` until `taken` says no. **The answer must depend on the name it is given.** If `taken` is always true the loop never ends, and because it isn't async it stops the whole server, not one request.
 
@@ -72,7 +72,7 @@ Reading a file and writing it back unchanged must give the same bytes. Otherwise
 - Short lists stay on one line: `tags: [react, hooks]`
 - Line endings are always LF. CRLF is changed when a file is read. Otherwise the opening `---` isn't recognised, the whole file counts as body, and the item doesn't load
 
-**A save keeps what the app doesn't know.** Code: `keptParts` and `writeItem` in `src/lib/vault/writer.ts`. Tests: `mutations.test.ts` § what a save keeps.
+**A save keeps what the app doesn't know.** Code: `keptParts` and `writeItem` in `src/lib/vault/writer.ts`. Tests: `mutations/kept-files.test.ts` § what a save keeps.
 
 - A key the app doesn't write, such as `source: book`, stays. It goes after the known keys, in the order the file had it
 - Its value is kept, not its formatting: a comment in the YAML is lost, and a list is written on one line
@@ -184,3 +184,15 @@ Read in the source of `cmdk` 1.1.1 on 2026-12-15.
 ## Dependencies
 
 **`package.json` overrides `postcss-selector-parser` for `@tailwindcss/typography`.** The plugin pins 6.0.10, which has a moderate advisory (GHSA-rj75-hqrm-r3gf, fixed in 6.1.5). It only reads our own CSS at build time, so nothing was at risk, but `npm audit` should stay clean. Checked with 0.5.20 on 2026-12-14. Remove the override once the plugin ships a newer version.
+
+## Skipping the checks
+
+Measured on 2026-12-16 with Next.js 16.5.1 and Tailwind CSS 4. Code: `scripts/verify.ts`, `scripts/fingerprint.ts`. Tests: `src/lib/fingerprint.test.ts`.
+
+**`npm run verify` skips the checks when the same code has passed them.** "The same" is a hash of the name and contents of every file that Git doesn't ignore, committed or not, with the installed packages and the versions of Node and Git. It is saved in `node_modules/.cache/devvault/`, only after everything passed, and only if nothing changed during the run. `npm run verify -- --force` runs the checks anyway.
+
+**Markdown and `.claude/` are left out,** as `/feature review`, `/todo done` and `/feature complete` edit them after the checks. Prettier ignores both, and no test reads them.
+
+**Tailwind did read them.** It looks for class names in the whole project, so a class that a document only mentions got into the CSS, and a background picture that doesn't exist, named in a document, made the build fail. `globals.css` now says `source('../')`, which is `src/`. The CSS lost 10 classes that only other files mentioned.
+
+**Ignored files aren't counted,** `.env.local` among them. The end-to-end tests set their own environment.

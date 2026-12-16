@@ -32,7 +32,7 @@ Break the phase into concrete deliverables (lib modules, server actions, routes,
 
 Otherwise keep one spec. Two to four is the normal ceiling; if it looks like more, ask first.
 
-Specs are built in order, and each one ends with `npm run check` passing and the app usable.
+Specs are built in order, and each one ends with `npm run verify` passing and the app usable.
 
 ## File naming
 

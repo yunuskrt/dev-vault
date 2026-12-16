@@ -70,6 +70,7 @@ npm test        # vitest
 npm run lint    # eslint
 npm run format  # prettier
 npm run check   # typecheck, lint, format check, tests and build
+npm run verify  # check, then the end-to-end tests below
 ```
 
 The end-to-end tests use the built app in a real browser. Each test gets a

@@ -39,16 +39,21 @@ This is the common workflow for every feature and fix:
 4. **Test** - Verify it actually works, then run the checks and fix any errors:
    - Open the affected pages in the browser (Playwright MCP): the happy path, empty, loading and error states, and the console free of errors
    - Unit tests for new logic (`/feature test`)
-   - `npm run check` (typecheck, lint, format check, tests, build)
-   - `npm run test:e2e` (the main flows in Chromium, on throwaway vaults)
+   - `npm run verify`: `npm run check` (typecheck, lint, format check, tests, build), then the end-to-end tests (the main flows in Chromium, on throwaway vaults)
 5. **Iterate** - Iterate and change things if needed
-6. **Commit** - Only after `npm run check` passes and everything works
+6. **Commit** - Only after `npm run verify` passes and everything works
 7. **Merge** - Merge to main
 8. **Delete Branch** - Delete the branch after merge
 9. **Review** - Review AI-generated code periodically and on demand
 10. Mark as completed in @context/current-feature.md and add to History
 
-Do NOT commit without permission, and never while `npm run check` fails. Fix the issues first. Running `/feature complete` is that permission.
+Do NOT commit without permission, and never while `npm run verify` fails. Fix the issues first. Running `/feature complete` is that permission.
+
+### Fast Checks
+
+- **While building:** typecheck, lint and the tests that the change can reach (`npx vitest run --changed main`)
+- **Before a review, after its fixes and before a commit:** `npm run verify`. It skips the checks only when the same code, packages, Node and Git have already passed every one of them. Markdown and `.claude/` don't count as code (`context/docs/code-notes.md` § Skipping the checks)
+- **Every script that drives a terminal, a browser or a server has a time limit:** start it with `timeout 60 …`, or longer if it needs it, and let each wait inside it fail with a message. A script that hangs must cost seconds, not minutes
 
 ### The User's Vault Is Not Test Data
 

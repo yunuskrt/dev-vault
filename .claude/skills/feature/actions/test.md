@@ -24,16 +24,24 @@ Skip only if nothing on screen changed, and say so.
    - the happy path and the error cases
    - not components or pages
    - no test for its own sake; use judgement
-3. Break the code once to see each new test fail, then restore it
+3. Prove the tests that guard something that matters: lost data, security, Git. Once those tests pass, put one break per rule in a JSON file in the temp folder, and run them together with `npm run break -- <file>`:
+
+   ```json
+   [{ "name": "login shown", "file": "src/cli/program.ts", "find": "redactCredentials(text)", "replace": "text", "tests": ["src/cli"] }]
+   ```
+
+   - `find` must occur exactly once in the file. The code changes only in memory, so the dev server sees nothing
+   - NOT CAUGHT: the test is too weak, or the break changes nothing. Fix the test, or say which
+   - Other tests need no break
 
 ## 3. All checks
 
-Run `npm run check`, then `npm run test:e2e`, and fix what fails. One after the other: both build the app.
+Run `npm run verify`, and fix what fails. It runs `npm run check` and then the end-to-end tests, and remembers the code that passed. Run it once, after the last change to the code.
 
 ## Report
 
 - What was checked in the browser and what was seen
 - Tests added, and what they cover
-- The `npm run check` and `npm run test:e2e` results
+- The `npm run verify` result
 - Anything not verified, and why
 - The next command: `/feature review`
