@@ -47,9 +47,12 @@ describe('resolveVaultPath', () => {
   it('tells the user what to set when the variable is missing', async () => {
     await withEnv(undefined, async () => {
       await expect(resolveVaultPath()).rejects.toThrow(
+        /doesn't know where your vault is/,
+      )
+      await expect(resolveEnvVaultPath()).rejects.toThrow(
         /DEVVAULT_PATH is not set/,
       )
-      await expect(resolveVaultPath()).rejects.toThrow(/\.env\.local/)
+      await expect(resolveEnvVaultPath()).rejects.toThrow(/\.env\.local/)
     })
   })
 
@@ -154,7 +157,7 @@ describe('the remembered vault', () => {
       const { code, message } = error as VaultError
       expect(code).toBe('VAULT_PATH_INVALID')
       expect(message).toMatch(/connect it/)
-      expect(message).toContain('settings.json')
+      expect(message).toContain('npm run devvault -- init')
       expect(message).not.toContain('.env.local')
       expect(message).not.toContain('/nope')
     })

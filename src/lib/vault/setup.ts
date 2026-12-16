@@ -46,6 +46,8 @@ export type FolderState =
   | { kind: 'inside-repository' }
   | { kind: 'not-a-folder' }
 
+export type FolderUse = 'create' | 'connect' | 'clone'
+
 export type GitCheck =
   { ok: true } | { ok: false; code: 'GIT_NOT_INSTALLED' | 'IDENTITY_UNSET' }
 
@@ -202,6 +204,47 @@ const assertReady = async (folder: string): Promise<void> => {
   await assertGit(folder)
 }
 
+// Throws the reason why not, so a caller can ask for another folder
+export const checkFolder = (
+  typed: string,
+  use: FolderUse,
+): Promise<{ isRepository: boolean }> =>
+  withFolderErrors(async () => {
+    const root = toAbsolutePath(typed)
+    const state = await inspectFolder(root)
+
+    if (state.kind === 'inside-repository' || state.kind === 'not-a-folder') {
+      throw refuse(REFUSALS[state.kind])
+    }
+
+    if (use === 'connect') {
+      if (state.kind !== 'vault') throw refuse(NO_VAULT)
+
+      await fs.access(root, fs.constants.R_OK | fs.constants.W_OK)
+      // A broken one would stop the app on every page
+      await readVaultConfig(root)
+      await assertReady(root)
+      return { isRepository: state.isRepository }
+    }
+
+    if (use === 'create') {
+      if (state.kind === 'vault')
+        throw refuse('That folder is a vault already.')
+      if (state.kind !== 'new') throw refuse(REFUSALS[state.kind])
+
+      await assertReady(root)
+      return { isRepository: state.isRepository }
+    }
+
+    if ((await statOrNull(root)) && (await fs.readdir(root)).length > 0) {
+      throw refuse(
+        "That folder isn't empty. Choose an empty folder or a new one.",
+      )
+    }
+    await assertReady(root)
+    return { isRepository: false }
+  })
+
 // A `.gitignore` that was there can hide items, which Git then never saves
 const assertNothingHidden = async (root: string): Promise<void> => {
   const needed = [
@@ -234,14 +277,10 @@ const commitSetup = async (root: string, paths: string[]): Promise<void> => {
 export const createVault = (typed: string): Promise<void> =>
   withFolderErrors(async () => {
     const root = toAbsolutePath(typed)
-    const state = await inspectFolder(root)
-
-    if (state.kind === 'vault') throw refuse('That folder is a vault already.')
-    if (state.kind !== 'new') throw refuse(REFUSALS[state.kind])
-    await assertReady(root)
+    const { isRepository } = await checkFolder(root, 'create')
 
     await fs.mkdir(root, { recursive: true })
-    if (!state.isRepository) await startRepository(root)
+    if (!isRepository) await startRepository(root)
     await assertNothingHidden(root)
 
     const branch = (await currentBranch(root)) ?? undefined
@@ -263,21 +302,9 @@ export const connectVault = (
 ): Promise<void> =>
   withFolderErrors(async () => {
     const root = toAbsolutePath(typed)
-    const state = await inspectFolder(root)
+    const { isRepository } = await checkFolder(root, 'connect')
 
-    if (state.kind === 'new' || state.kind === 'other-files') {
-      throw refuse(NO_VAULT)
-    }
-    if (state.kind !== 'vault') throw refuse(REFUSALS[state.kind])
-
-    await fs.access(root, fs.constants.R_OK | fs.constants.W_OK)
-    // A broken one would stop the app on every page
-    await readVaultConfig(root)
-
-    if (startGit && !state.isRepository) {
-      await assertGit(root)
-      await startRepository(root)
-    }
+    if (startGit && !isRepository) await startRepository(root)
 
     await saveVaultPath(root)
   })
@@ -289,17 +316,7 @@ export const cloneVault = (
   withFolderErrors(async () => {
     const address = toAddress(typedAddress)
     const root = toAbsolutePath(typed)
-    const state = await inspectFolder(root)
-
-    if (state.kind === 'inside-repository' || state.kind === 'not-a-folder') {
-      throw refuse(REFUSALS[state.kind])
-    }
-    if ((await statOrNull(root)) && (await fs.readdir(root)).length > 0) {
-      throw refuse(
-        "That folder isn't empty. Choose an empty folder or a new one.",
-      )
-    }
-    await assertReady(root)
+    await checkFolder(root, 'clone')
 
     await cloneRepository(address, root, await nearestExisting(root))
 
@@ -334,4 +351,17 @@ export const addRemote = (typed: string, address: string): Promise<void> =>
     }
 
     await addOrigin(root, toAddress(address))
+  })
+
+export const describeVault = (
+  typed: string,
+): Promise<{ isRepository: boolean; hasRemote: boolean }> =>
+  withFolderErrors(async () => {
+    const root = toAbsolutePath(typed)
+    if (!(await isRepositoryTop(root))) {
+      return { isRepository: false, hasRemote: false }
+    }
+
+    const remotes = await createGitService(root).remotes()
+    return { isRepository: true, hasRemote: remotes.length > 0 }
   })

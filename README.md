@@ -6,36 +6,59 @@ repository you own — there is no database.
 
 ## Getting started
 
-### 1. Point DevVault at a vault
+### 1. Set up a vault
 
-DevVault reads its content from the directory named by the **`DEVVAULT_PATH`**
-environment variable. This is a *separate* directory from this repository —
-your vault is your own Git repo, not part of the app's source tree. If the
-variable is unset, DevVault opens the vault named by `vaultPath` in
-`~/.devvault/settings.json`. Without either, it shows a setup screen rather than
-guessing.
+Your vault is a *separate* Git repository, not part of the app's source tree.
+One command sets it up on each computer:
 
-Create `.env.local` in the project root (it is gitignored):
+```bash
+npm run devvault -- init
+```
+
+It asks whether to create a new vault, use a folder on this computer, or clone
+the vault from a Git address. With arguments it asks nothing:
+
+```bash
+npm run devvault -- init ~/devvault                      # create, or connect
+npm run devvault -- init ~/devvault --remote <address>   # and sync with it
+npm run devvault -- init ~/devvault --clone <address>    # from another computer
+```
+
+- It needs Git, with your name and email set.
+- `--remote` takes an **empty** repository, which you make on your Git host
+  first. Then click **Sync** in DevVault to push the vault.
+- It never deletes or overwrites a file, and it refuses a folder that holds
+  something else, such as a code project.
+- The path is saved in `~/.devvault/settings.json` on this computer. Run the
+  command again to change to another vault.
+
+**`DEVVAULT_PATH`** wins over the saved path. You only need it to use another
+vault for a while, or for the sample vault below. Set it in your shell or in
+`.env.local` in the project root (it is gitignored):
 
 ```bash
 DEVVAULT_PATH=~/devvault
 ```
 
-A leading `~/` is expanded, so the same `.env.local` works on more than one
-machine. Any other value must be an absolute path. The directory must exist.
+A leading `~/` is expanded. Any other value must be an absolute path, and the
+directory must exist. Without either path, DevVault shows a setup screen rather
+than guessing.
 
-### 2. Populate it
+### 2. Sample items (optional)
+
+A new vault is empty. To try DevVault with sample items, seed a vault of its
+own:
 
 ```bash
-mkdir -p ~/devvault
-npm run seed              # refuses to run if the vault already has content
-npm run seed -- --force   # overwrite an existing vault
+mkdir -p ~/devvault-sample
+DEVVAULT_PATH=~/devvault-sample npm run seed              # refuses if it has content
+DEVVAULT_PATH=~/devvault-sample npm run seed -- --force   # overwrites it
 ```
 
-This writes the sample vault — 12 items across `snippets/`, `prompts/`,
-`notes/`, `commands/`, `links/`, `files/` and `images/`, plus 6 files under
-`collections/` — as real Markdown with YAML frontmatter. It creates no Git
-repository and makes no commits.
+This writes 12 items across `snippets/`, `prompts/`, `notes/`, `commands/`,
+`links/`, `files/` and `images/`, plus 6 files under `collections/`, as real
+Markdown with YAML frontmatter. It creates no Git repository and makes no
+commits. Start DevVault with the same `DEVVAULT_PATH` to open it.
 
 ### 3. Run it
 
@@ -80,7 +103,7 @@ OPENAI_API_KEY=sk-...
 **Settings → AI** shows whether a key is set, and **Test connection** sends one
 tiny request to check it.
 
-DevVault needs Node.js 22 or newer, as the OpenAI library does.
+DevVault needs Node.js 22.12 or newer, as its command-line library does.
 
 ## Vault layout
 

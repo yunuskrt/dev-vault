@@ -44,6 +44,16 @@ describe('redactCredentials', () => {
     )
   })
 
+  it.each([
+    ['https://me:p@ss@host.com/x.git', 'https://***@host.com/x.git'],
+    ['https://me:p/a@ss@host.com/x.git', 'https://***@host.com/x.git'],
+    ['https://tok@en@host.com/x.git', 'https://***@host.com/x.git'],
+  ])('redacts all of a password with an odd character: %s', (url, expected) => {
+    expect(redactCredentials(`fatal: '${url}' is gone`)).toBe(
+      `fatal: '${expected}' is gone`,
+    )
+  })
+
   it('leaves the host and path intact so the message still says which remote', () => {
     const out = redactCredentials('https://u:p@github.com/me/vault.git')
 

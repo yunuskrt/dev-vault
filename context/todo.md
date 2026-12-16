@@ -60,7 +60,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 ## Part 7 — CLI & Release
 
-- [ ] **Phase 31 — CLI Init**: `devvault init` creates or connects a vault and remembers where it is.
+- [x] **Phase 31 — CLI Init**: `devvault init` creates or connects a vault and remembers where it is.
 - [ ] **Phase 41 — Setup in the UI**: Create or clone a vault and add a remote without the terminal.
 - [ ] **Phase 32 — CLI Start & Sync**: `devvault start` runs the app; `devvault sync` commits, pulls, pushes.
 - [ ] **Phase 33 — Packaging**: App and CLI in one npm package, tested from a clean install.
@@ -79,14 +79,15 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 31 | Decide | CLI folder, and how it shares `src/lib/` with the app |
-| 31 | Gap | In a vault inside a bigger repository Commit finds nothing to commit; support it, or refuse it at setup |
-| 33 | Gap | AI raises the Node version DevVault needs to 22 (`openai` 7); set `engines` and test the package on it |
+| 33 | Gap | `commander` 15 raises the Node version DevVault needs to 22.12; set `engines` and test the package on it |
+| 33 | Gap | The setup screen and two messages in `config.ts` say `npm run devvault -- init`; with the package it is `devvault init` |
 | 34 | Decide | ESLint 9 gets no more updates; move to 10 once the plugins in `eslint-config-next` support it |
 | 34 | Decide | npm package name (check it is free) and license |
 | 34 | Gap | Safari on the Mac, taps with a real finger and the browser's own file chooser are unchecked: steps 1.2, 2.1–2.6 and 3.4–3.6 of `context/docs/real-checks-manual-testing.md` |
 | 34 | Gap | Never opened on a real phone. Part 4 of the same guide covers Android; a real iPhone can't reach the app |
 | 34 | Gap | The end-to-end tests have only run on macOS, never on Windows or Linux |
+| 34 | Gap | `devvault init` has only run on macOS, and never with a real login to a private repository |
+| 34 | Gap | Git errors are recognized by their English text, so a Git in another language gives only the general message |
 | 40 | Decide | Which actions AI tools get; may they delete, commit and sync |
 | 41 | Gap | Choosing the vault, cloning it and adding a remote only work in the terminal and `.env.local`; share the code with `devvault init` |
 | 41 | Decide | What the UI does when `DEVVAULT_PATH` is already set by hand |
