@@ -17,6 +17,7 @@ Read the following to get the full context of the project:
 ## Commands
 
 - **Dev server**: `npm run dev` (runs on http://localhost:3000)
+- **Everything, before a commit**: `npm run verify` (`check`, then the end-to-end tests; skips them if this same code has passed)
 - **All checks**: `npm run check` (typecheck, lint, format check, tests, build)
 - **Typecheck**: `npm run typecheck`
 - **Lint**: `npm run lint` (`npm run lint:fix` fixes what it can)
@@ -24,6 +25,7 @@ Read the following to get the full context of the project:
 - **Tests**: `npm test`
 - **End-to-end tests**: `npm run test:e2e` (builds, then Playwright on throwaway vaults; not part of `check`)
 - **Slow end-to-end test**: `npm run test:e2e:slow` (the AI timeout, about two minutes; `test:e2e` skips it)
+- **Prove tests**: `npm run break -- <list.json>` (breaks the code in memory, one rule at a time; see `scripts/break-code.ts`)
 - **Build**: `npm run build`
 - **Production server**: `npm run start`
 - **Set up a vault**: `npm run devvault -- init` (changes which vault the user's app opens; test with `DEVVAULT_HOME` in a temp folder)

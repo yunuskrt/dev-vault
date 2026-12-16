@@ -96,3 +96,4 @@ Not Started
 - 30d Touch, Return and Real Checks: 25 tests, menus and tabs fit a finger.
 - 31a Vault Setup: create, connect or clone a vault; its path is saved.
 - 31b devvault init: one command to create, connect or clone a vault.
+- Faster Workflow: verify skips passed code, break tool, split tests.

@@ -2,7 +2,7 @@
 
 Running this is the permission to commit, merge and push.
 
-1. Run `npm run check`, then `npm run test:e2e`. If anything fails, stop and report it. Commit nothing
+1. Run `npm run verify`. It skips the checks only when this same code has already passed them all. If anything fails, stop and report it. Commit nothing
 2. Set Status to "Completed" in the spec file, and confirm its deviations are recorded
 3. Reset current-feature.md:
    - H1 back to `# Current Feature`, Status "Not Started"

@@ -226,7 +226,7 @@ src/
 - Vitest for server actions, services and utilities. Components and pages are not unit tested; they are checked in the browser.
 - Tests sit next to the code as `*.test.ts` and run in Node with no network.
 - Git behaviour is tested against real repositories in temp directories, with a local bare repository as the remote, never a mocked engine.
-- A test must fail when the code it covers is broken. Break the code once to prove it.
+- A test must fail when the code it covers is broken. Prove it with `npm run break` where a fault would lose data, open a security hole or harm the Git repository.
 - `src/lib/client-boundary.test.ts` keeps vault, filesystem and Git code out of the browser. Don't weaken it.
 - Playwright flows live in `e2e/` and run with `npm run test:e2e`. Take `test` and `expect` from `e2e/fixtures.ts`: each test gets its own vault, server and safe environment. A test of an AI feature takes `aiTest` instead of `test`: it has a key, and the fake OpenAI server to answer. Touch tests go in `e2e/touch.spec.ts`, which runs in its own Playwright project, `touch` (375px wide, with a finger); every other file runs in `chromium`.
 

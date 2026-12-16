@@ -90,7 +90,7 @@ Git writes its conflict markers into the file itself. They often land in the fro
 - **What DevVault does:**
   - Before it says "no longer exists", `describeMissing` looks for a conflicted file named after the id, and names it instead. If other files are in conflict, the message says so, because an image or file is named after its asset and can't be matched
   - A new item or title gets a name that is free on disk, so a conflicted file is never replaced: `code-notes.md` § Slugs. One side of a conflict may have deleted the file. Then the name looks free, so a new item or collection checks for a conflict on the chosen path as well
-- **Tests:** 'says "conflict", not "no longer exists", when the file will not parse' in `mutations.test.ts`
+- **Tests:** 'says "conflict", not "no longer exists", when the file will not parse' in `mutations/kept-files.test.ts`
 
 ## Index lock
 
@@ -119,7 +119,7 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
 - A delete or a title change starts with `git rm` or `git mv`. If Git refuses, nothing has changed yet, so the error is shown. Deleting a collection removes its file before it changes the items, for the same reason
 - **A file that Git ignores** is refused before it is uploaded, because it could never be staged. DevVault asks `git check-ignore` about the file and its `.md`, so both are safe to write. If the question itself fails, the upload goes on and the error is logged. An ignored file that is already in the vault is left alone, and so is a text item in an ignored folder: it is saved, and only the server log says that it isn't in Git
 - If the disk refuses a write halfway through deleting a collection, the collection is gone and some items still list it. Trying again says it no longer exists. Accepted: a held lock is far more likely than a full or read-only disk
-- **Tests:** "is never broken by a status read running beside it" in `write-methods.test.ts`, "while another program holds the Git lock" in `mutations.test.ts`, and the same case in the upload route's test
+- **Tests:** "is never broken by a status read running beside it" in `write-methods.test.ts`, "while another program holds the Git lock" in `mutations/safe-writes.test.ts`, and the same case in the upload route's test
 
 ## Staging and renames
 
@@ -130,7 +130,7 @@ Git holds `.git/index.lock` while it changes the index. A second command that ne
 - **`git rm` reads a path as a pattern.** `git rm 'notes/a*.md'` also removes `notes/ab.md`, and `?` and `[ ]` work the same way. `git add`, `git checkout` and `git status` read patterns too, so DevVault puts `:(literal)` before the path for all four. `git mv` takes the name as it is. So does `git check-ignore`, which refuses `:(literal)`
 - **A rename is in its own list.** `simple-git` reports it in `renamed`, and in none of `staged`, `created` or `deleted`. Changing a title renames the file, so this is common
 - **`simple-git` doesn't throw on an empty commit.** The result says that nothing was committed, so the code has to look
-- **Tests:** `write-methods.test.ts`, "leaves files alone that the name matches as a pattern" in `conflicts.test.ts`, and in `mutations.test.ts` "commits a rename", "stages the tracked half of a mixed batch" and "leaves files alone that the name matches as a pattern"
+- **Tests:** `write-methods.test.ts`, "leaves files alone that the name matches as a pattern" in `conflicts.test.ts`, "commits a rename" in `mutations/commit.test.ts`, and in `mutations/items.test.ts` "stages the tracked half of a mixed batch" and "leaves files alone that the name matches as a pattern"
 
 ## Sync counts
 

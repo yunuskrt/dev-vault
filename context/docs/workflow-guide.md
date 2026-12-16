@@ -10,7 +10,7 @@ How DevVault is built from here on, what changed to set that up, and what is sti
 | 2 | `/todo spec` | One or more spec files in `context/features/`, with open questions |
 | 3 | `/feature load <spec>` | The spec in `current-feature.md`, questions settled |
 | 4 | `/feature start` | A branch and the implementation |
-| 5 | `/feature test` | Browser checks, unit tests, `npm run check` |
+| 5 | `/feature test` | Browser checks, unit tests, `npm run verify` |
 | 6 | `/feature review` | A verdict against the goals |
 | 7 | `/todo done` | The phase ticked in `todo.md` |
 | 8 | `/feature complete` | Commit, merge, push, one history line |
