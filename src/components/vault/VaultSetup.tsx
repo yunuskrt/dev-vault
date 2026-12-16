@@ -9,6 +9,8 @@ type Props = {
   isPathSet: boolean
 }
 
+const CODE = 'rounded bg-muted px-1 py-0.5 font-mono text-xs'
+
 // Replaces the whole app: an empty sidebar looks like an empty vault
 const VaultSetup = ({ message, isPathSet }: Props) => {
   return (
@@ -19,7 +21,7 @@ const VaultSetup = ({ message, isPathSet }: Props) => {
       <div className="w-full max-w-lg space-y-6">
         <div className="flex items-center gap-3">
           <span
-            className="flex size-10 items-center justify-center rounded-lg bg-primary/10"
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10"
             aria-hidden="true"
           >
             <FolderGit2 className="size-5 text-primary" />
@@ -41,28 +43,18 @@ const VaultSetup = ({ message, isPathSet }: Props) => {
             <h2 className="text-sm font-medium">Getting started</h2>
             <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
               <li>
-                Create a directory for your vault, or clone an existing one.
+                Run <code className={CODE}>npm run devvault -- init</code> in
+                the project folder. It creates a vault, connects one that is
+                there, or clones it from another computer.
               </li>
-              <li>
-                Add{' '}
-                <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
-                  DEVVAULT_PATH=/path/to/your/vault
-                </code>{' '}
-                to{' '}
-                <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
-                  .env.local
-                </code>{' '}
-                in the project root.
-              </li>
-              <li>
-                Run{' '}
-                <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
-                  npm run seed
-                </code>{' '}
-                to populate a new vault with example items, then restart the dev
-                server.
-              </li>
+              <li>Come back here and click Try again.</li>
             </ol>
+            <p className="text-sm text-muted-foreground">
+              Or add{' '}
+              <code className={CODE}>DEVVAULT_PATH=/path/to/your/vault</code> to{' '}
+              <code className={CODE}>.env.local</code> in the project folder,
+              and restart DevVault.
+            </p>
           </div>
         )}
 

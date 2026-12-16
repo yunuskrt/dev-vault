@@ -26,6 +26,7 @@ Read the following to get the full context of the project:
 - **Slow end-to-end test**: `npm run test:e2e:slow` (the AI timeout, about two minutes; `test:e2e` skips it)
 - **Build**: `npm run build`
 - **Production server**: `npm run start`
+- **Set up a vault**: `npm run devvault -- init` (changes which vault the user's app opens; test with `DEVVAULT_HOME` in a temp folder)
 - **Seed a vault**: `DEVVAULT_PATH=<path> npm run seed`
 
 ## Important

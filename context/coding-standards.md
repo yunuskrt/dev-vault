@@ -139,6 +139,8 @@ src/
 │       └── component-name.module.css
 ├── actions/
 │   └── [feature].ts
+├── cli/
+│   └── [command].ts
 ├── lib/
 │   ├── git/
 │   ├── filesystem/
@@ -152,6 +154,7 @@ src/
 - Components: `src/components/[feature]/ComponentName.tsx`
 - Pages: `src/app/[route]/page.tsx`
 - Server Actions: `src/actions/[feature].ts`
+- CLI commands: `src/cli/[command].ts`
 - Shared hooks: `src/hooks/useName.ts`
 - Shared libraries: `src/lib/[feature]/`
 - Git operations: `src/lib/git/`

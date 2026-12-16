@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -59,7 +59,7 @@ A wrong answer gives its reason and the same question again. The last line fits 
 
 ## Open Questions
 
-Defaults stand unless changed at load:
+Loaded on 2026-12-16. All defaults stand:
 
 - Where does the CLI live, and how does it share code? Default: `src/cli/`, importing `@/lib/…` like the app. The lint rules, the alias and the tests already cover `src/`. Nothing is copied: the files with `import 'server-only'` run outside Next.js with Node's `react-server` condition, as the seed script does today (§ Notes)
 - A library for the questions? Default: no, Node's own `readline`. Three short questions don't need one, and the newest `@inquirer/prompts` refuses Node versions before 22.22
@@ -78,12 +78,34 @@ Defaults stand unless changed at load:
 - Depends on: 31a
 - Answered by the user on 2026-12-16, at `/todo spec`: questions in a terminal, and arguments for scripts
 - **Tried on 2026-12-16:** `esbuild` can bundle `config.ts` and `lib/git` for plain Node. With `--conditions=react-server` the bundle runs; without it, `server-only` throws. So the default for the CLI folder also works in the package (phase 33)
+- **Known from 31a:**
+  - A folder whose first commit failed counts as `new`, so `createVault` finishes it. `init` needs no path of its own for that
+  - After a clone, an error already says that the clone is still there, and to use that folder. `init` prints it as it is
 - Constraints:
   - `commander` 15 needs Node 22.12 or newer. DevVault needs 22 already; `engines` is set in phase 33
   - Commands stay thin (`coding-standards.md` § CLI): no Git and no file access in `src/cli/`
   - `exitOverride()` and `configureOutput()` keep Commander from ending the test process
   - In the source folder `.env.local` sets `DEVVAULT_PATH`, so the warning shows there on every run. That is right
   - SSH asks about an unknown host or a passphrase straight in the terminal. The limit for a silent clone (31a) must leave time to answer
+- **Deviations recorded during implementation:**
+  - Two more files in `src/cli/`: `program.ts` holds the Commander program, so a test can run it and `index.ts` only starts it; `questions.ts` asks in the terminal
+  - 31a got two functions for this: `checkFolder` gives the reason against a folder right after the answer, and `describeVault` says whether a vault has Git and a remote
+  - "Create a new one" in a folder that is a vault already: it offers to use that vault, instead of only refusing
+  - After a remote is added there is one more line than in § Layout: "Sync will use that repository"
+  - A clone asks for the folder first and the address last. A wrong address or a failed login asks for the address again
+  - An empty folder argument, such as an unset variable in a script, is refused. It would have meant the folder the command runs in
+  - Commander 15 repeats extra arguments in its error, such as an address with a token after a forgotten `--clone`. Logins are removed from its messages
+  - Without Git, the message names a command only for macOS, and the download page for other systems
+  - The advice at the end says `devvault init …`, as in § Layout. Until phase 33 that is `npm run devvault -- init …`
+  - `DEVVAULT_PATH is not set` is now only for the seed script. The setup screen says that DevVault doesn't know where the vault is, shows the command first, and no longer names `npm run seed`
+  - Through `npm run`, Ctrl+C during a clone ends npm itself first, so "Stopped." may not show. Run directly, it shows, with exit code 1
+  - Connecting a vault now needs Git with a name and email too. In 31a only creating, cloning and `startGit` did, so without Git the path was saved before the command failed
+  - After the review:
+    - With `--remote` and a vault that is there, the remote is added before the path is saved. If it fails, the old vault stays in use
+    - `addRemote` accepts the address that the vault has already, so the same command can run twice. 31a refused every second `origin`
+    - Logins are removed from messages and logs up to the last `@`, as a password can hold one
+    - Folders and addresses in a suggested command are quoted for the shell
+    - The app's messages about a saved path that is gone name the command, not `settings.json`
 - Verification, only in temp folders, with `DEVVAULT_HOME` in one too. **Never run `init` without it on this computer:** it would change which vault the user's app opens
   - In a real terminal: the three paths, a wrong answer, Ctrl+C at a question and during a clone, and output sent to a file
   - Two computers: create a vault with a bare repository as the remote, Sync in the app, then `--clone` it with a second `DEVVAULT_HOME`, and see the item there

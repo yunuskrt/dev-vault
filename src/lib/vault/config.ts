@@ -18,6 +18,10 @@ export type VaultConfig = {
 
 const ENV_VAR = 'DEVVAULT_PATH'
 
+// It wins over the vault that the setup remembered
+export const isVaultPathSetByHand = (): boolean =>
+  Boolean(process.env[ENV_VAR]?.trim())
+
 const existingFolder = async (
   root: string,
   messages: { file: string; missing: string },
@@ -51,14 +55,20 @@ export const resolveEnvVaultPath = async (): Promise<string> => {
 
 // Never falls back to the app's own folder, or items would land in it
 export const resolveVaultPath = async (): Promise<string> => {
-  const isSetByHand = Boolean(process.env[ENV_VAR]?.trim())
-  const remembered = isSetByHand ? undefined : (await readSettings()).vaultPath
-  if (!remembered) return resolveEnvVaultPath()
+  if (isVaultPathSetByHand()) return resolveEnvVaultPath()
+
+  const { vaultPath: remembered } = await readSettings()
+  if (!remembered) {
+    throw new VaultError(
+      'VAULT_PATH_UNSET',
+      "DevVault doesn't know where your vault is yet.",
+    )
+  }
 
   return existingFolder(remembered, {
-    file: 'The path of your vault is a file, not a directory. Correct `vaultPath` in `~/.devvault/settings.json`.',
+    file: 'The path of your vault is a file, not a directory. Run `npm run devvault -- init` to choose it again.',
     missing:
-      "Your vault's directory does not exist. If it is on another disk, connect it. If you moved it, correct `vaultPath` in `~/.devvault/settings.json`.",
+      "Your vault's directory does not exist. If it is on another disk, connect it. If you moved it, run `npm run devvault -- init` to choose it again.",
   })
 }
 

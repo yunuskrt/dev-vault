@@ -683,6 +683,19 @@ describe('addRemote', () => {
     )
   })
 
+  it('accepts the remote that it has already, also after a push', async () => {
+    git(base, 'init', '--bare', 'first.git')
+    await createVault(at('vault'))
+    await addRemote(at('vault'), at('first.git'))
+    await createGitService(at('vault')).sync()
+
+    await addRemote(at('vault'), at('first.git'))
+
+    expect(git(at('vault'), 'remote', 'get-url', 'origin')).toBe(
+      at('first.git'),
+    )
+  })
+
   it('adds nothing when the address can not be reached', async () => {
     await createVault(at('vault'))
 

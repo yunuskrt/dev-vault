@@ -95,3 +95,4 @@ Not Started
 - 30c E2E AI Flows: every AI button and failure, with a fake OpenAI.
 - 30d Touch, Return and Real Checks: 25 tests, menus and tabs fit a finger.
 - 31a Vault Setup: create, connect or clone a vault; its path is saved.
+- 31b devvault init: one command to create, connect or clone a vault.

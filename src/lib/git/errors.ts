@@ -12,9 +12,9 @@ export class GitError extends Error {
   }
 }
 
-// Also removes a lone `user@`, because a token can be used as the username
+// A token can be the username, and a password can hold `@` or `/`
 export const redactCredentials = (text: string): string =>
-  text.replace(/([a-z][a-z0-9+.-]*:\/\/)[^/\s@]+@/gi, '$1***@')
+  text.replace(/([a-z][a-z0-9+.-]*:\/\/)(?:[^/\s:]+:\S+|[^/\s]+)@/gi, '$1***@')
 
 const MESSAGES: Record<GitErrorCode, string> = {
   GIT_NOT_INSTALLED: 'Git is not installed. Install Git and restart DevVault.',

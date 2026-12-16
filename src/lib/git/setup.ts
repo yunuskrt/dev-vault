@@ -168,6 +168,9 @@ export const addOrigin = async (
   try {
     const remotes = await git.getRemotes(false)
     if (remotes.some(({ name }) => name === 'origin')) {
+      const { value } = await git.getConfig('remote.origin.url')
+      // The same command again, for example in a script
+      if (value === address) return
       throw fail('REMOTE_EXISTS')
     }
 
