@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { expect, test } from './fixtures'
 import { PROJECT_ROOT } from './support/environment'
-import { cardLink, openNewItem, visit } from './support/pages'
+import { cardLink, openNewItem, sidebar, visit } from './support/pages'
 
 // Empty, not left out: .env.local would then name the real vault
 test.use({
@@ -123,4 +123,44 @@ test('starts the app with devvault start, and Ctrl+C stops it', async ({
   } finally {
     if (cli.exitCode === null) process.kill(group, 'SIGKILL')
   }
+})
+
+test.describe('with the vault open in the app', () => {
+  test.use({ appEnv: async ({ vault }, provide) => provide(vault.env) })
+
+  test('syncs what the app saved with devvault sync', async ({
+    page,
+    vault,
+    other,
+  }) => {
+    await visit(page, '/items/note')
+    const dialog = await openNewItem(page, 'Note')
+    await dialog.getByLabel('Title').fill('Written in the app')
+    await dialog.getByRole('textbox', { name: 'Content' }).fill('Hello')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(cardLink(page, 'Written in the app')).toBeVisible()
+
+    const printed = execFileSync(
+      process.execPath,
+      [
+        '--import',
+        'tsx',
+        '--conditions=react-server',
+        'src/cli/index.ts',
+        'sync',
+        '-m',
+        'From the terminal',
+      ],
+      { cwd: PROJECT_ROOT, env: vault.env, encoding: 'utf8', timeout: 30_000 },
+    )
+    expect(printed).toContain('✓ Committed 1 file.')
+    expect(printed).toContain('✓ Pushed 1 commit.')
+
+    other.git('pull')
+    expect(other.git('log', '-1', '--format=%s')).toBe('From the terminal')
+    expect(other.has('notes/written-in-the-app.md')).toBe(true)
+
+    await page.reload()
+    await expect(sidebar(page)).toContainText('Synced')
+  })
 })

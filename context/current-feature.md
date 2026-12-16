@@ -100,3 +100,4 @@ Not Started
 - 41a Setup Screen: create, use or clone a vault from the app's screen.
 - 41b Vault Settings: where the vault comes from; add a remote in the app.
 - 32a devvault start: run the built app on 127.0.0.1 and open the browser.
+- 32b devvault sync: commit DevVault's files, then pull and push.

@@ -5,6 +5,7 @@ import { init, UsageError, type InitOptions } from '@/cli/init'
 import type { Output } from '@/cli/output'
 import { CancelledError, type Ask } from '@/cli/questions'
 import { start, type StartOptions, type StartSystem } from '@/cli/start'
+import { sync, type SyncOptions } from '@/cli/sync'
 import { VaultError } from '@/lib/errors'
 import { describeForLog, GitError, redactCredentials } from '@/lib/git/errors'
 
@@ -81,6 +82,16 @@ const createProgram = (tools: Tools, exitCode: ExitCode): Command => {
         output,
         system: tools.startSystem,
       })
+    })
+
+  program
+    .command('sync')
+    .description(
+      "Commit DevVault's changes, then pull and push them, as Sync in the app does.",
+    )
+    .option('-m, --message <text>', 'the commit message')
+    .action(async (options: SyncOptions) => {
+      exitCode.value = await sync(options, { output })
     })
 
   return program
