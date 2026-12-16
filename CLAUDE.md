@@ -22,6 +22,7 @@ Read the following to get the full context of the project:
 - **Lint**: `npm run lint` (`npm run lint:fix` fixes what it can)
 - **Format**: `npm run format` (`npm run format:check` only reports)
 - **Tests**: `npm test`
+- **End-to-end tests**: `npm run test:e2e` (builds, then Playwright on throwaway vaults; not part of `check`)
 - **Build**: `npm run build`
 - **Production server**: `npm run start`
 - **Seed a vault**: `DEVVAULT_PATH=<path> npm run seed`

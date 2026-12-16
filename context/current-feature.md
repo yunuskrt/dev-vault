@@ -90,3 +90,4 @@ Not Started
 - 29b Keyboard, Focus and Contrast: skip link, focus after Open, contrast.
 - Refactor After 29: one AI status prop, drawer parts, no refresh on Open.
 - Fix Local-Only Hardening: local requests only, Open never runs a file.
+- 30a E2E Setup and Item Flows: Playwright on throwaway vaults, 16 tests.

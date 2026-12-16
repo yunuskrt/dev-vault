@@ -10,5 +10,5 @@
    - 📄 Deviations not yet recorded in the spec
 4. For a feature with a lot of new UI, offer a run of the `ui-reviewer` agent
 5. Verdict: ready to complete, or needs changes, with each issue as `file:line` and a fix
-6. Fix nothing without being asked. After fixes, run `npm run check` again
+6. Fix nothing without being asked. After fixes, run `npm run check` again, then `npm run test:e2e`
 7. When ready, give the next command: `/todo done` for a phase, `/feature complete` for a fix or a feature outside the phases

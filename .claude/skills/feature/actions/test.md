@@ -28,12 +28,12 @@ Skip only if nothing on screen changed, and say so.
 
 ## 3. All checks
 
-Run `npm run check` and fix what fails.
+Run `npm run check`, then `npm run test:e2e`, and fix what fails. One after the other: both build the app.
 
 ## Report
 
 - What was checked in the browser and what was seen
 - Tests added, and what they cover
-- The `npm run check` result
+- The `npm run check` and `npm run test:e2e` results
 - Anything not verified, and why
 - The next command: `/feature review`
