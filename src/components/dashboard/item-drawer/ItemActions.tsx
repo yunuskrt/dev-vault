@@ -30,7 +30,7 @@ const ItemActions = ({
   const hasDownload = item.assetUrl !== null
 
   return (
-    <div className="flex shrink-0 items-center gap-1.5 border-b border-border px-4 py-2.5 sm:gap-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5 sm:gap-2">
       <Button
         variant="outline"
         size="sm"

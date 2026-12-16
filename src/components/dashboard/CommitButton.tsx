@@ -34,7 +34,7 @@ const CommitButton = ({
       // The count alone doesn't say that this is a button to commit
       aria-label={`Commit changes. ${description}`}
       className={cn(
-        '-mx-1 flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 transition-colors',
+        '-mx-1 flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 transition-colors pointer-coarse:min-h-11 pointer-coarse:py-0',
         'hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
         'disabled:cursor-progress disabled:opacity-70',
         toneClass,

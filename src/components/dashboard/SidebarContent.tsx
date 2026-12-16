@@ -66,7 +66,7 @@ const SidebarContent = ({
           onClick={onNavigate}
           aria-label="DevVault home"
           className={cn(
-            'flex min-w-0 items-center gap-2 rounded-lg transition-opacity hover:opacity-80',
+            'flex min-w-0 items-center gap-2 rounded-lg transition-opacity hover:opacity-80 pointer-coarse:min-h-11',
             collapsed ? 'relative' : 'flex-1',
           )}
           spinnerClassName={collapsed ? 'absolute left-full size-3' : undefined}
@@ -196,7 +196,7 @@ const SidebarContent = ({
               <AppLink
                 href="/collections"
                 onClick={onNavigate}
-                className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground pointer-coarse:min-h-11"
               >
                 <span className="flex-1 truncate text-left">
                   View all collections

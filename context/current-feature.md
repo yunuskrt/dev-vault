@@ -86,3 +86,4 @@ Not Started
 - 28b Slow and Failed Navigation: spinner on slow clicks, page is kept.
 - 28c Fresh State on Return: the page refreshes when you come back to it.
 - Fix Drawer Collection Link: it asks before unsaved edits are lost.
+- 29a Touch and Small Screens: 44px targets, top toasts, tablet rail.

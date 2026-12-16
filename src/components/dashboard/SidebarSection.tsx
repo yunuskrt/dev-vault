@@ -32,7 +32,7 @@ const SidebarSection = ({
         onClick={() => onOpenChange(!open)}
         aria-expanded={open}
         aria-controls={contentId}
-        className="flex w-full items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium tracking-wider text-muted-foreground uppercase transition-colors hover:text-foreground"
+        className="flex w-full items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium tracking-wider text-muted-foreground uppercase transition-colors hover:text-foreground pointer-coarse:min-h-11"
       >
         {title}
         <ChevronDown

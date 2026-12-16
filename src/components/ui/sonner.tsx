@@ -1,6 +1,7 @@
 'use client'
 
 import { Toaster as Sonner, type ToasterProps } from 'sonner'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import {
   CircleCheckIcon,
   InfoIcon,
@@ -14,9 +15,13 @@ import {
  * root layout. Swap for next-themes once a real theme provider exists.
  */
 const Toaster = ({ ...props }: ToasterProps) => {
+  // Below `sm`, at the top, where no footer button sits
+  const isPhone = useMediaQuery('(max-width: 39.99rem)')
+
   return (
     <Sonner
       theme="dark"
+      position={isPhone ? 'top-center' : 'bottom-right'}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

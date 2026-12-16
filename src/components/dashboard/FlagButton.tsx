@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { toggleFavorite, togglePinned } from '@/actions/vault'
 import { Button } from '@/components/ui/button'
 import { callAction } from '@/lib/call-action'
+import { TOUCH_ICON } from '@/lib/touch'
 import { cn } from '@/lib/utils'
 import type { DashboardItem } from '@/types/dashboard'
 
@@ -53,6 +54,7 @@ const FlagButton = ({ item, flag, isCompact = false }: Props) => {
         aria-label={`${label} ${item.title}`}
         className={cn(
           '-m-1 shrink-0 rounded-md p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+          TOUCH_ICON,
           // Shown while the card is in use, or always without a mouse
           !isOn &&
             'opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 [@media(hover:none)]:opacity-100',

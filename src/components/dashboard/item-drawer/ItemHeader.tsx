@@ -30,7 +30,7 @@ const ItemHeader = ({ item, onLeave }: Props) => {
                 <AppLink
                   href={collectionHref(id)}
                   onLeave={onLeave}
-                  className="hover:text-foreground hover:underline"
+                  className="hover:text-foreground hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
                 >
                   {name}
                 </AppLink>

@@ -130,3 +130,11 @@
     @apply font-sans;
   }
 }
+
+/* Unlayered, to beat sonner's own: toasts clear the drawer's footer */
+@media (min-width: 40rem) {
+  body:has([data-slot='sheet-content'][data-side='right'][data-state='open'])
+    [data-sonner-toaster][data-y-position='bottom'] {
+    bottom: calc(var(--offset-bottom) + 6rem);
+  }
+}
