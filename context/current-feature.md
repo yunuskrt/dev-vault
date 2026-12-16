@@ -98,3 +98,4 @@ Not Started
 - 31b devvault init: one command to create, connect or clone a vault.
 - Faster Workflow: verify skips passed code, break tool, split tests.
 - 41a Setup Screen: create, use or clone a vault from the app's screen.
+- 41b Vault Settings: where the vault comes from; add a remote in the app.

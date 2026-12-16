@@ -159,6 +159,18 @@ export const cloneRepository = async (
   }
 }
 
+// `origin`, or the only one there is; null without a remote
+export const remoteAddress = async (root: string): Promise<string | null> => {
+  try {
+    const remotes = await gitFor(root).getRemotes(true)
+    const remote =
+      remotes.find(({ name }) => name === 'origin') ?? remotes[0] ?? null
+    return remote ? remote.refs.fetch || remote.refs.push || null : null
+  } catch (error) {
+    throw toGitError(error)
+  }
+}
+
 export const addOrigin = async (
   root: string,
   address: string,

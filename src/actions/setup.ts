@@ -5,6 +5,7 @@ import path from 'node:path'
 import { z } from 'zod'
 
 import { VaultError } from '@/lib/errors'
+import { GitError } from '@/lib/git/errors'
 import { toAddress } from '@/lib/git/setup'
 import {
   action,
@@ -12,7 +13,7 @@ import {
   revalidateVault,
   toFailure,
 } from '@/lib/server-action'
-import { isVaultPathSetByHand } from '@/lib/vault/config'
+import { isVaultPathSetByHand, resolveVaultPath } from '@/lib/vault/config'
 import {
   addRemote,
   checkFolder,
@@ -60,6 +61,8 @@ const cloneSchema = z.object({ address: addressSchema, folder: folderSchema })
 
 const remoteSchema = z.object({ folder: folderSchema, address: addressSchema })
 
+const vaultRemoteSchema = z.object({ address: addressSchema })
+
 const FIELD_CODES: Record<string, ActionErrorCode> = {
   folder: 'FOLDER_REFUSED',
   address: 'ADDRESS_REFUSED',
@@ -74,6 +77,15 @@ const setupCode = (error: unknown): ActionErrorCode | undefined => {
   if (isFolderError(error)) return 'FOLDER_REFUSED'
   if (isAddressError(error)) return 'ADDRESS_REFUSED'
   return undefined
+}
+
+// The dialog has only the address, so a remote there already goes under it
+const vaultRemoteCode = (error: unknown): ActionErrorCode | undefined => {
+  if (error instanceof GitError && error.code === 'REMOTE_EXISTS') {
+    return 'ADDRESS_REFUSED'
+  }
+  const code = setupCode(error)
+  return code === 'ADDRESS_REFUSED' ? code : undefined
 }
 
 // The path that setup saves would be ignored, so nothing is set up
@@ -176,4 +188,19 @@ export const cloneVaultFromSetup = async (
       return cloneVault(address, folder)
     },
     setupCode,
+  )
+
+// Changes the open vault, not which one opens, so `DEVVAULT_PATH` is fine
+export const addRemoteToVault = async (
+  input: unknown,
+): Promise<ActionResult<null>> =>
+  action(
+    'addRemoteToVault',
+    vaultRemoteSchema,
+    input,
+    async ({ address }) => {
+      await addRemote(await resolveVaultPath(), address)
+      return null
+    },
+    vaultRemoteCode,
   )

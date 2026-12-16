@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -36,11 +36,19 @@ Defaults stand unless changed at load:
 ## Notes
 
 - Depends on: 41a, for `src/actions/setup.ts`
+- Open questions answered at load on 2026-12-16: both defaults kept
 - Decided at `/todo spec` on 2026-12-16: with `DEVVAULT_PATH` set by hand the UI shows where the vault comes from; adding a remote still works
 - Constraints:
   - Addresses can hold a login (`https://user:token@…`): show and log them only through `redactCredentials`
   - No vault, filesystem or Git code in the browser (`src/lib/client-boundary.test.ts`)
   - The sync panel keeps its 29a touch sizes and 29b focus rules
+- **Deviations recorded during implementation:**
+  - The folder shows as `~/…` inside the home folder (`toShownPath`). The coding standards keep repository paths out of client code, and the spec asks to show the folder: the spec won, as text in a server-rendered section only; no client component gets a path
+  - A fourth Git state, `unreadable` (such as Git missing): its message shows in the section, so the rest of Settings still loads
+  - `AiInfoRow` moved up to `src/components/settings/InfoRow.tsx`, as both sections use it now
+  - The panel offers **Add remote** in the full sidebar only; the collapsed rail keeps its one control
+  - After a remote is added the focus goes to **Sync** in the panel, and to the Vault heading in Settings, as the button that opened the dialog is gone
+  - A new Git helper, `remoteAddress`, reads the address of `origin` or the only remote; `SyncButton` takes a `ref` for the focus
 - Verification:
   - On a throwaway vault on port 3100, with `DEVVAULT_HOME=<temp>/home`; a local bare repository as the remote, and a probe with an empty `[credential] helper =` so the Mac's saved logins aren't used
   - Add a remote from the panel and from Settings; try a non-empty remote and a wrong address; Sync after adding pushes

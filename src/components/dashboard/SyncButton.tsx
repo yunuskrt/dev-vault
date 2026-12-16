@@ -14,6 +14,7 @@ type Props = {
   icon: GitPanelIcon
   toneClass?: string
   collapsed?: boolean
+  ref?: React.Ref<HTMLButtonElement>
 }
 
 const SyncButton = ({
@@ -21,6 +22,7 @@ const SyncButton = ({
   icon,
   toneClass,
   collapsed = false,
+  ref,
 }: Props) => {
   const { isSyncing, sync } = useGitPanel()
   const label = isSyncing ? 'Syncing…' : 'Sync'
@@ -29,6 +31,7 @@ const SyncButton = ({
 
   return (
     <button
+      ref={ref}
       type="button"
       onClick={sync}
       disabled={isSyncing}

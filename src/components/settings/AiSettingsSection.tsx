@@ -1,5 +1,5 @@
 import React from 'react'
-import AiInfoRow from '@/components/settings/ai-settings-section/AiInfoRow'
+import InfoRow from '@/components/settings/InfoRow'
 import ConnectionTest from '@/components/settings/ai-settings-section/ConnectionTest'
 
 type Props = {
@@ -25,7 +25,7 @@ const AiSettingsSection = ({ hasKey, model }: Props) => {
       </div>
 
       <div className="divide-y divide-border rounded-lg border border-border">
-        <AiInfoRow
+        <InfoRow
           label="OpenAI key"
           hint={
             hasKey
@@ -38,11 +38,11 @@ const AiSettingsSection = ({ hasKey, model }: Props) => {
           >
             {hasKey ? 'Key set' : 'Not set'}
           </span>
-        </AiInfoRow>
-        <AiInfoRow label="Model">
+        </InfoRow>
+        <InfoRow label="Model">
           <code className="font-mono text-sm">{model}</code>
-        </AiInfoRow>
-        <AiInfoRow
+        </InfoRow>
+        <InfoRow
           label="What is sent"
           hint="An item's text goes to OpenAI only when you click an AI button. It is sent with store: false, so it isn't kept in your account's logs, but OpenAI may hold it for up to 30 days to check for abuse."
         />
