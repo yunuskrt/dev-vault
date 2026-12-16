@@ -47,6 +47,8 @@ export type ConflictSides = {
 // `nothing-to-continue` is normal after a failed autostash restore
 export type ContinueOutcome =
   | { kind: 'continued'; operation: GitOperation }
+  // The next commit, or the uncommitted edit that comes back last
+  | { kind: 'conflict'; operation: GitOperation }
   | { kind: 'nothing-to-continue' }
 
 // The implementation queues the writes; callers don't

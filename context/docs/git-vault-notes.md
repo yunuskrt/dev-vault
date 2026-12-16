@@ -65,10 +65,10 @@ The last row is the trap. Nothing is in progress and there is no marker, but the
 - keeps the stash, the only clean copy of the user's edit
 - refuses the next pull: "Pulling is not possible because you have unmerged files"
 
-The same happens on a fast-forward and on a rebase. A fast-forward doesn't read `--autostash`: without `-c merge.autoStash=true` Git refuses with "Your local changes to the following files would be overwritten by merge".
+This happens on a fast-forward, on a rebase, and at the end of `git rebase --continue`. A fast-forward doesn't read `--autostash`: without `-c merge.autoStash=true` Git refuses with "Your local changes to the following files would be overwritten by merge".
 
-- **What DevVault does:** Sync reads the status after every pull, even a successful one, and reports a conflict instead of success. It doesn't push in that case. Abort isn't offered, because the only thing to undo would be the user's own edit
-- **Tests:** `sync.test.ts`, "reports a conflict when the rebase succeeds but the autostash cannot reapply" and the fast-forward one after it. `conflicts.test.ts`, "reports nothing-to-continue after an autostash restore"
+- **What DevVault does:** Sync reads the status after every pull, even a successful one, and reports a conflict instead of success. It doesn't push in that case. Complete merge reads the status afterwards for the same reason. Abort isn't offered, because the only thing to undo would be the user's own edit
+- **Tests:** `sync.test.ts`, "reports a conflict when the rebase succeeds but the autostash cannot reapply" and the fast-forward one after it. `conflicts.test.ts`, "reports nothing-to-continue after an autostash restore" and "reports a conflict of the uncommitted edit that comes back last"
 
 ## Operation in progress
 
@@ -171,6 +171,18 @@ Git can print a login from the remote's address. **2.54.0:** it now removes it f
 
 - **What DevVault does:** `redactCredentials` removes everything before the `@` in an address with `://`, even a harmless `ssh://git@`, because a token can't be told apart from a name. The short form `git@host:path` holds no secret and stays as it is
 - **Tests:** `errors.test.ts`, and "never lets a credential in the remote URL reach the message" in `sync.test.ts`
+
+### Refusals that look like success
+
+`simple-git` throws only when Git fails and writes to stderr. Two refusals of `--continue` exit 1 and write only to stdout, so nothing is thrown and the operation is still paused (**2.54.0**):
+
+- **A rebase with an edit that isn't staged:** "You must edit all merge conflicts and then mark them as resolved using git add"
+- **A revert with nothing left to commit,** after Keep mine: only the text of `git status`, which names `git revert --skip`
+
+A cherry-pick with nothing left stops too, but says so on stderr. A rebase drops such a commit itself.
+
+- **What DevVault does:** `continueOperation` checks afterwards that the operation is over. If not, the message names the command that helps: `git add`, or `git revert --skip`
+- **Tests:** "still fails when Git stops for another reason" and "says how to end a … that has nothing left" in `conflicts.test.ts`
 
 ## Vault `.gitignore`
 

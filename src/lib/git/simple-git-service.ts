@@ -208,6 +208,36 @@ export const createGitService = (root: string): GitService => {
       : null
   }
 
+  // Why Git didn't finish, when no file is in conflict
+  const refusalOf = async (
+    operation: GitOperation,
+    failure: unknown,
+  ): Promise<GitError> => {
+    const changes = await git.raw([
+      'status',
+      '--porcelain',
+      '--untracked-files=no',
+    ])
+
+    // Keep mine can leave nothing to commit. Only a rebase drops that itself
+    if (
+      changes === '' &&
+      (operation === 'cherry-pick' || operation === 'revert')
+    ) {
+      return new GitError(
+        'OPERATION_IN_PROGRESS',
+        `Nothing is left of this ${operation}. Run \`git ${operation} --skip\` in your vault to end it.`,
+      )
+    }
+
+    if (failure !== null) return toGitError(failure)
+
+    return new GitError(
+      'OPERATION_IN_PROGRESS',
+      'Git stopped before the end. If you edited a file after choosing a version, run `git add` on it in your vault and try again.',
+    )
+  }
+
   // One queued unit: a commit in between would make the decision wrong
   const sync = (): Promise<SyncOutcome> =>
     write(async () => {
@@ -481,13 +511,29 @@ export const createGitService = (root: string): GitService => {
           return { kind: 'nothing-to-continue' }
         }
 
-        if (operation === 'merge') {
-          // A merge ends with a commit. `--no-edit` keeps Git's message
-          await git.raw(['commit', '--no-edit'])
-        } else {
-          // Opens no editor, because GIT_EDITOR is set at the top of the file
-          await git.raw([operation, '--continue'])
+        let failure: unknown = null
+        try {
+          if (operation === 'merge') {
+            // A merge ends with a commit. `--no-edit` keeps Git's message
+            await git.raw(['commit', '--no-edit'])
+          } else {
+            // Opens no editor, because GIT_EDITOR is set at the top of the file
+            await git.raw([operation, '--continue'])
+          }
+        } catch (error) {
+          failure = error
         }
+
+        // New ones, also when Git exits 0: git-vault-notes.md § Autostash
+        if (await conflictsInWorkingTree()) {
+          return { kind: 'conflict', operation }
+        }
+
+        // A refusal can look like success: git-vault-notes.md § Reading errors
+        if ((await readGitOperation(root)) !== null) {
+          throw await refusalOf(operation, failure)
+        }
+        if (failure !== null) throw failure
 
         return { kind: 'continued', operation }
       })

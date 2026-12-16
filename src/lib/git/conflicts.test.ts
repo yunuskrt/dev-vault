@@ -44,6 +44,7 @@ const read = (root: string, file: string): Promise<string> =>
   fs.readFile(path.join(root, file), 'utf8')
 
 const NOTE = 'notes/shared.md'
+const SECOND = 'notes/second.md'
 
 // Text that makes a mixed-up side easy to see
 const MINE = 'THIS-COMPUTER\n'
@@ -92,6 +93,25 @@ const makeRebaseConflict = async (): Promise<World> => {
   const outcome = await createGitService(world.local).sync()
   expect(outcome.kind).toBe('conflict')
   expect(await readGitOperation(world.local)).toBe('rebase')
+
+  return world
+}
+
+// The other computer changed both notes. Here only the first is committed
+const makeSecondConflict = async (): Promise<World> => {
+  const world = await makeWorld()
+  await write(world.local, SECOND, 'base\n')
+  git(world.local, 'add', '-A')
+  git(world.local, 'commit', '-m', 'second note')
+  git(world.local, 'push')
+  git(world.other, 'pull')
+
+  await write(world.other, SECOND, THEIRS)
+  await pushFromOther(world, THEIRS)
+
+  await write(world.local, NOTE, MINE)
+  git(world.local, 'commit', '-am', 'edit the first note')
+  await write(world.local, SECOND, MINE)
 
   return world
 }
@@ -335,6 +355,99 @@ describe('continueOperation', () => {
         .split(' '),
     ).toHaveLength(3)
   })
+
+  it('stops again when the next commit conflicts too', async () => {
+    const world = await makeSecondConflict()
+    git(world.local, 'commit', '-am', 'edit the second note')
+    const service = createGitService(world.local)
+    expect(await service.sync()).toEqual({ kind: 'conflict', paths: [NOTE] })
+
+    await service.resolve(NOTE, 'mine')
+    expect(await service.continueOperation()).toEqual({
+      kind: 'conflict',
+      operation: 'rebase',
+    })
+    expect(await service.conflictedPaths()).toEqual([SECOND])
+    expect(await readGitOperation(world.local)).toBe('rebase')
+
+    // Nothing of the second commit is left, so Git drops it
+    await service.resolve(SECOND, 'theirs')
+    expect(await service.continueOperation()).toEqual({
+      kind: 'continued',
+      operation: 'rebase',
+    })
+    expect(await read(world.local, NOTE)).toBe(MINE)
+    expect(await read(world.local, SECOND)).toBe(THEIRS)
+  })
+
+  it('reports a conflict of the uncommitted edit that comes back last', async () => {
+    // Git exits 0 here: git-vault-notes.md § Autostash
+    const world = await makeSecondConflict()
+    const service = createGitService(world.local)
+    expect(await service.sync()).toEqual({ kind: 'conflict', paths: [NOTE] })
+
+    await service.resolve(NOTE, 'mine')
+    expect(await service.continueOperation()).toEqual({
+      kind: 'conflict',
+      operation: 'rebase',
+    })
+    expect(await service.conflictedPaths()).toEqual([SECOND])
+    expect(await readGitOperation(world.local)).toBeNull()
+
+    await service.resolve(SECOND, 'mine')
+    expect(await service.continueOperation()).toEqual({
+      kind: 'nothing-to-continue',
+    })
+    expect(await read(world.local, SECOND)).toBe(MINE)
+  })
+
+  it('still fails when Git stops for another reason', async () => {
+    const world = await makeRebaseConflict()
+    const service = createGitService(world.local)
+    await service.resolve(NOTE, 'mine')
+    // Saved in an editor after the choice, so Git has changes to lose
+    await write(world.local, NOTE, 'typed later\n')
+
+    await expect(service.continueOperation()).rejects.toThrow(/git add/)
+    expect(await readGitOperation(world.local)).toBe('rebase')
+    expect(await read(world.local, NOTE)).toBe('typed later\n')
+  })
+
+  it('keeps the message of a real error', async () => {
+    const world = await makeRebaseConflict()
+    const service = createGitService(world.local)
+    await service.resolve(NOTE, 'mine')
+    git(world.local, 'config', 'user.name', '')
+
+    await expect(service.continueOperation()).rejects.toMatchObject({
+      code: 'IDENTITY_UNSET',
+    })
+  })
+
+  it.each(['cherry-pick', 'revert'] as const)(
+    'says how to end a %s that has nothing left',
+    async (operation) => {
+      const { local } = await makeWorld()
+      await write(local, NOTE, THEIRS)
+      git(local, 'commit', '-am', 'first edit')
+      const first = git(local, 'rev-parse', 'HEAD').trim()
+      if (operation === 'cherry-pick') git(local, 'reset', '--hard', 'HEAD~1')
+      await write(local, NOTE, MINE)
+      git(local, 'commit', '-am', 'second edit')
+      expect(() => git(local, operation, '--no-edit', first)).toThrow()
+
+      const service = createGitService(local)
+      await service.resolve(NOTE, 'mine')
+      await expect(service.continueOperation()).rejects.toThrow(
+        `Run \`git ${operation} --skip\``,
+      )
+
+      // The advice works, and loses nothing
+      git(local, operation, '--skip')
+      expect(await readGitOperation(local)).toBeNull()
+      expect(await read(local, NOTE)).toBe(MINE)
+    },
+  )
 
   it('reports nothing-to-continue after an autostash restore', async () => {
     // Not an error: the files are staged and ready for Commit

@@ -1,10 +1,20 @@
 import { expect, test as base } from '@playwright/test'
 
 import { startApp, type RunningApp } from './support/app'
-import { makeVault, type TestVault } from './support/vault'
+import { startRefusingServer, type RefusingServer } from './support/login'
+import {
+  makeOther,
+  makeVault,
+  type Checkout,
+  type TestVault,
+} from './support/vault'
 
 type Fixtures = {
   vault: TestVault
+  // Gives the vault a remote, and is a second clone of it
+  other: Checkout
+  // A Git server that refuses every login
+  refusingServer: RefusingServer
   app: RunningApp
   // A test that causes an error on purpose takes it out of the list
   consoleErrors: string[]
@@ -15,6 +25,14 @@ export const test = base.extend<Fixtures>({
     const vault = makeVault()
     await provide(vault)
     vault.remove()
+  },
+
+  other: async ({ vault }, provide) => provide(makeOther(vault)),
+
+  refusingServer: async ({}, provide) => {
+    const server = await startRefusingServer()
+    await provide(server)
+    await server.stop()
   },
 
   app: async ({ vault }, provide, testInfo) => {

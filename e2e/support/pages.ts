@@ -35,3 +35,10 @@ export const openNewItem = async (
   await expect(dialog).toBeVisible()
   return dialog
 }
+
+export const sidebar = (page: Page): Locator => page.getByRole('complementary')
+
+export const clickSync = (page: Page): Promise<void> =>
+  sidebar(page)
+    .getByRole('button', { name: /^Sync with the remote/ })
+    .click()

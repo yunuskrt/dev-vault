@@ -1,10 +1,8 @@
 'use client'
 
-import React, { useTransition } from 'react'
+import React from 'react'
 import { ExternalLink, FileWarning } from 'lucide-react'
-import { toast } from 'sonner'
 
-import { openInEditor } from '@/actions/vault'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { callAction } from '@/lib/call-action'
+import { useOpenInEditor } from '@/hooks/useOpenInEditor'
 import { pluralize } from '@/lib/format'
 import type { VaultIssue } from '@/types/dashboard'
 
@@ -25,14 +23,7 @@ type Props = {
 
 // Not a toast: each file has to be fixed by hand, so the list stays
 const VaultIssuesDialog = ({ issues, open, onOpenChange }: Props) => {
-  const [isPending, startTransition] = useTransition()
-
-  const openFile = (path: string) => {
-    startTransition(async () => {
-      const result = await callAction(() => openInEditor({ path }))
-      if (!result.success) toast.error(result.error)
-    })
-  }
+  const openFile = useOpenInEditor()
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -63,7 +54,6 @@ const VaultIssuesDialog = ({ issues, open, onOpenChange }: Props) => {
               <Button
                 size="icon-sm"
                 variant="ghost"
-                disabled={isPending}
                 onClick={() => openFile(issue.path)}
                 aria-label={`Open ${issue.path} in your editor`}
               >
