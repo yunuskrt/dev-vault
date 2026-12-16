@@ -26,11 +26,9 @@ const PromptOptimization = ({ item, input, optimize, onSaved }: Props) => {
   return (
     <>
       <AiRequestStatus
-        state={state}
+        suggestion={optimize}
         message={optimizeMessage(state, input.content)}
         isMessageHidden={optimized !== null}
-        cancelId={optimize.cancelId}
-        onCancel={optimize.cancel}
         onRetry={() => optimize.ask(input)}
       />
       {optimized !== null && (

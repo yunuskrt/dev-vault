@@ -320,7 +320,7 @@ export const abortMerge = async (
 export const openInEditor = async (
   input: unknown,
 ): Promise<ActionResult<{ path: string }>> =>
-  action('openInEditor', pathSchema, input, async ({ path }) => {
+  readAction('openInEditor', pathSchema, input, async ({ path }) => {
     await openInDefaultApp(await resolveVaultPath(), path)
     return { path }
   })

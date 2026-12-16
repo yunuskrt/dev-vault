@@ -4,27 +4,25 @@ import React from 'react'
 import { Button } from '@/components/ui/button'
 import { TOUCH_SIZE } from '@/lib/touch'
 import { cn } from '@/lib/utils'
+import type { AiSuggestion } from '@/hooks/useAiSuggestion'
 import { AI_RETRY_CODES } from '@/types/ai'
-import type { AiRequestState } from '@/types/ai'
 
 type Props = {
-  state: AiRequestState<unknown>
+  // Its state, and its Cancel
+  suggestion: Pick<AiSuggestion<unknown>, 'state' | 'cancelId' | 'cancel'>
   message: string
   // Read out, but not shown: the result itself shows below
   isMessageHidden?: boolean
-  cancelId: string
-  onCancel: () => void
   onRetry: () => void
 }
 
 const AiRequestStatus = ({
-  state,
+  suggestion,
   message,
   isMessageHidden = false,
-  cancelId,
-  onCancel,
   onRetry,
 }: Props) => {
+  const { state, cancelId, cancel } = suggestion
   const isFailed = state.status === 'failed'
   const canRetry = isFailed && AI_RETRY_CODES.includes(state.error.code)
 
@@ -52,7 +50,7 @@ const AiRequestStatus = ({
           variant="ghost"
           size="sm"
           className={TOUCH_SIZE}
-          onClick={onCancel}
+          onClick={cancel}
         >
           Cancel
         </Button>

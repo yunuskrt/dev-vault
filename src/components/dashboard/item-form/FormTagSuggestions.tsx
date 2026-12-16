@@ -27,11 +27,9 @@ const FormTagSuggestions = ({
   return (
     <>
       <AiRequestStatus
-        state={state}
+        suggestion={suggestion}
         message={tagsMessage(state)}
         isMessageHidden={tags.length > 0}
-        cancelId={suggestion.cancelId}
-        onCancel={suggestion.cancel}
         onRetry={onRetry}
       />
       {tags.length > 0 && (

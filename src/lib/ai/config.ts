@@ -9,6 +9,9 @@ export const AI_INPUT_LIMIT = 100_000
 export const AI_TIMEOUT_MS = 60_000
 export const AI_MAX_RETRIES = 1
 
+// Room for a few paragraphs: what Explain and Ask write
+export const AI_ANSWER_MAX_TOKENS = 2_000
+
 // Read on each request, as a key of only spaces looks like a wrong one
 export const readApiKey = (): string | null =>
   process.env.OPENAI_API_KEY?.trim() || null

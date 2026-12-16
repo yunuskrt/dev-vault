@@ -28,11 +28,9 @@ const FormSummarySuggestion = ({
   return (
     <>
       <AiRequestStatus
-        state={state}
+        suggestion={suggestion}
         message={summaryMessage(state)}
         isMessageHidden={state.status === 'done'}
-        cancelId={suggestion.cancelId}
-        onCancel={suggestion.cancel}
         onRetry={onRetry}
       />
       {state.status === 'done' && (

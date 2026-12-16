@@ -18,11 +18,9 @@ const Explanation = ({ explain, input }: Props) => {
   return (
     <>
       <AiRequestStatus
-        state={state}
+        suggestion={explain}
         message={explainMessage(state)}
         isMessageHidden={state.status === 'done'}
-        cancelId={explain.cancelId}
-        onCancel={explain.cancel}
         onRetry={() => explain.ask(input)}
       />
       {state.status === 'done' && (
