@@ -11,6 +11,15 @@ export const toAbsolutePath = (typed: string): string =>
     /^~($|[/\\])/.test(typed) ? path.join(os.homedir(), typed.slice(1)) : typed,
   )
 
+// The other way, so a path in the home folder reads as the user typed it
+export const toShownPath = (absolute: string): string => {
+  const home = os.homedir()
+  if (absolute === home) return '~'
+  return absolute.startsWith(home + path.sep)
+    ? `~${path.sep}${absolute.slice(home.length + 1)}`
+    : absolute
+}
+
 // Security: every vault path goes through here, or `../` could leave it
 export const resolveInVault = (root: string, relative: string): string => {
   const absoluteRoot = path.resolve(root)

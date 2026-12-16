@@ -11,6 +11,7 @@ vi.mock('next/cache', () => ({ revalidatePath }))
 
 const {
   addRemoteFromSetup,
+  addRemoteToVault,
   checkSetupFolder,
   cloneVaultFromSetup,
   connectVaultFromSetup,
@@ -18,6 +19,7 @@ const {
 } = await import('@/actions/setup')
 const { resetGitCaches } = await import('@/lib/git/simple-git-service')
 const { readSettings } = await import('@/lib/vault/settings')
+const { createVault } = await import('@/lib/vault/setup')
 
 const NOTE = `---
 id: hello
@@ -30,7 +32,9 @@ updatedAt: 2026-08-01T12:00:00Z
 Hello.
 `
 
-const IDENTITY = '[user]\n  name = Vault Tester\n  email = t@example.com\n'
+// No saved logins: a test must never reach this Mac's keychain
+const IDENTITY =
+  '[user]\n  name = Vault Tester\n  email = t@example.com\n[credential]\n  helper =\n'
 
 let base: string
 
@@ -260,6 +264,84 @@ describe('cloneVaultFromSetup', () => {
 
     expect(result.code).toBe('ADDRESS_REFUSED')
     expect(await saved()).toBeUndefined()
+  })
+})
+
+describe('addRemoteToVault', () => {
+  const remoteOf = (folder: string): string =>
+    git(folder, 'remote', 'get-url', 'origin')
+
+  it('adds the remote to the open vault, so Sync can push', async () => {
+    await createVaultFromSetup({ folder: at('vault') })
+    revalidatePath.mockClear()
+    const remote = makeEmptyRemote()
+
+    expect(await addRemoteToVault({ address: remote })).toEqual({
+      success: true,
+      data: null,
+    })
+    expect(remoteOf(at('vault'))).toBe(remote)
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
+  })
+
+  it('adds it to the vault that DEVVAULT_PATH names', async () => {
+    await createVault(at('vault'))
+    vi.stubEnv('DEVVAULT_PATH', at('vault'))
+    const remote = makeEmptyRemote()
+
+    expect((await addRemoteToVault({ address: remote })).success).toBe(true)
+    expect(remoteOf(at('vault'))).toBe(remote)
+  })
+
+  it.each([
+    ['a repository that has commits', () => makeRemoteVault(), /empty/i],
+    ['an unsafe address', async () => 'ext::sh -c true', /address/i],
+    ['no address at all', async () => '  ', /Name a Git address/],
+  ])('refuses %s, under the address field', async (_name, make, reason) => {
+    await createVaultFromSetup({ folder: at('vault') })
+    revalidatePath.mockClear()
+
+    const result = await addRemoteToVault({ address: await make() })
+
+    expect(result).toMatchObject({ success: false, code: 'ADDRESS_REFUSED' })
+    expect(result.error).toMatch(reason)
+    expect(git(at('vault'), 'remote')).toBe('')
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('refuses a second remote, under the address field', async () => {
+    await createVaultFromSetup({ folder: at('vault') })
+    const first = makeEmptyRemote()
+    await addRemoteToVault({ address: first })
+
+    const result = await addRemoteToVault({ address: at('other.git') })
+
+    expect(result).toMatchObject({ success: false, code: 'ADDRESS_REFUSED' })
+    expect(remoteOf(at('vault'))).toBe(first)
+  })
+
+  it('says so for a vault that is not in Git', async () => {
+    await write('vault/notes/hello.md', NOTE)
+    await connectVaultFromSetup({ folder: at('vault'), startGit: false })
+
+    const result = await addRemoteToVault({ address: makeEmptyRemote() })
+
+    expect(result.success).toBe(false)
+    expect(result.code).toBeUndefined()
+    expect(result.error).toMatch(/git init/)
+  })
+
+  it('keeps a login in the address out of the message', async () => {
+    await createVaultFromSetup({ folder: at('vault') })
+
+    // Nothing listens on port 9 here, so Git fails at once
+    const result = await addRemoteToVault({
+      address: 'https://someone:s3cret-token@127.0.0.1:9/vault.git',
+    })
+
+    expect(result).toMatchObject({ success: false, code: 'ADDRESS_REFUSED' })
+    expect(result.error).not.toContain('s3cret')
+    expect(result.error).not.toContain('someone')
   })
 })
 

@@ -7,6 +7,7 @@ import { VaultError } from '@/lib/errors'
 import {
   resolveInVault,
   toAbsolutePath,
+  toShownPath,
   toVaultRelative,
 } from '@/lib/filesystem/paths'
 
@@ -21,6 +22,18 @@ describe('toAbsolutePath', () => {
     [ROOT, ROOT],
   ])('reads %s as a shell would', (typed, expected) => {
     expect(toAbsolutePath(typed)).toBe(expected)
+  })
+})
+
+describe('toShownPath', () => {
+  it.each([
+    [os.homedir(), '~'],
+    [path.join(os.homedir(), 'devvault'), path.join('~', 'devvault')],
+    // Only the home folder itself, not one whose name starts the same
+    [`${os.homedir()}-other`, `${os.homedir()}-other`],
+    [ROOT, ROOT],
+  ])('shows %s as %s', (absolute, shown) => {
+    expect(toShownPath(absolute)).toBe(shown)
   })
 })
 

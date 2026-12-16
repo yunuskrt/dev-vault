@@ -1,9 +1,10 @@
 'use client'
 
-import React from 'react'
-import { GitBranch } from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { GitBranch, Plus } from 'lucide-react'
 import CommitButton from '@/components/dashboard/CommitButton'
 import SyncButton from '@/components/dashboard/SyncButton'
+import AddRemoteDialog from '@/components/vault/AddRemoteDialog'
 import {
   Tooltip,
   TooltipContent,
@@ -34,6 +35,19 @@ const GitSyncPanel = ({ git, collapsed, onOpenConflicts }: Props) => {
   const { canCommit } = useGitPanel()
 
   const canResolve = git.icon === 'conflict' || git.icon === 'paused'
+  const canAddRemote = git.icon === 'local-only'
+
+  const [isAddingRemote, setIsAddingRemote] = useState(false)
+  // Sync replaces Add remote once it is added, so the focus goes there
+  const isFocusingSync = useRef(false)
+  const addRemoteRef = useRef<HTMLButtonElement>(null)
+  const syncRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!isFocusingSync.current || !git.canSync) return
+    syncRef.current?.focus()
+    isFocusingSync.current = false
+  }, [git.canSync])
 
   if (collapsed) {
     // The collapsed sidebar has room for one control, so the urgent one wins
@@ -150,14 +164,43 @@ const GitSyncPanel = ({ git, collapsed, onOpenConflicts }: Props) => {
         </Tooltip>
       </div>
 
-      {(git.detail || git.canSync) && (
+      {(git.detail || git.canSync || canAddRemote) && (
         <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span className="truncate">{git.detail}</span>
           {git.canSync && (
-            <SyncButton description={git.description} icon={git.icon} />
+            <SyncButton
+              ref={syncRef}
+              description={git.description}
+              icon={git.icon}
+            />
+          )}
+          {canAddRemote && (
+            <button
+              ref={addRemoteRef}
+              type="button"
+              onClick={() => setIsAddingRemote(true)}
+              className={cn(
+                '-mx-1 flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 transition-colors pointer-coarse:min-h-11 pointer-coarse:py-0',
+                'hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+              )}
+            >
+              <Plus aria-hidden="true" className="size-3" />
+              Add remote
+            </button>
           )}
         </div>
       )}
+
+      {/* Outside the row, which changes once the remote is added */}
+      <AddRemoteDialog
+        open={isAddingRemote}
+        onOpenChange={setIsAddingRemote}
+        returnFocus={(isAdded) => {
+          if (!isAdded) addRemoteRef.current?.focus()
+          else if (syncRef.current) syncRef.current.focus()
+          else isFocusingSync.current = true
+        }}
+      />
     </div>
   )
 }
