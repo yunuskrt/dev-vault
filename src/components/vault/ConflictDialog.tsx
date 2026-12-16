@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { callAction } from '@/lib/call-action'
 import { pluralize } from '@/lib/format'
 import type { VaultAlerts } from '@/types/dashboard'
 
@@ -33,7 +34,7 @@ const ConflictDialog = ({ alerts, open, onOpenChange }: Props) => {
 
   const complete = () => {
     startTransition(async () => {
-      const result = await completeMerge({})
+      const result = await callAction(() => completeMerge({}))
 
       if (!result.success) {
         toast.error(result.error)
@@ -52,7 +53,7 @@ const ConflictDialog = ({ alerts, open, onOpenChange }: Props) => {
 
   const abort = () => {
     startTransition(async () => {
-      const result = await abortMerge({})
+      const result = await callAction(() => abortMerge({}))
 
       if (!result.success) {
         toast.error(result.error)

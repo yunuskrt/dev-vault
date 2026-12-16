@@ -5,6 +5,7 @@ import { Menu, Vault } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import Sidebar from '@/components/dashboard/Sidebar'
+import RefreshOnReturn from '@/components/dashboard/dashboard-shell/RefreshOnReturn'
 import TopBarSpinner from '@/components/dashboard/dashboard-shell/TopBarSpinner'
 import MainArea from '@/components/dashboard/MainArea'
 import NavigationProvider from '@/components/dashboard/NavigationProvider'
@@ -190,97 +191,99 @@ const DashboardShell = ({
             >
               <CommandPaletteContext value={{ openPalette }}>
                 <NavigationProvider>
-                  <TooltipProvider>
-                    <div className="flex h-dvh overflow-hidden">
-                      <Sidebar
-                        nav={nav}
-                        git={git}
-                        alerts={alerts}
-                        collapsed={collapsed}
-                        mobileOpen={mobileOpen}
-                        onToggle={() => setCollapsed((value) => !value)}
-                        onMobileOpenChange={setMobileOpen}
-                        onOpenConflicts={() => {
-                          // The drawer is a dialog too, and two at once would fight for the focus
-                          setMobileOpen(false)
-                          setConflictsOpen(true)
-                        }}
-                        onOpenIssues={() => {
-                          setMobileOpen(false)
-                          setIssuesOpen(true)
-                        }}
-                      />
+                  <RefreshOnReturn>
+                    <TooltipProvider>
+                      <div className="flex h-dvh overflow-hidden">
+                        <Sidebar
+                          nav={nav}
+                          git={git}
+                          alerts={alerts}
+                          collapsed={collapsed}
+                          mobileOpen={mobileOpen}
+                          onToggle={() => setCollapsed((value) => !value)}
+                          onMobileOpenChange={setMobileOpen}
+                          onOpenConflicts={() => {
+                            // The drawer is a dialog too, and two at once would fight for the focus
+                            setMobileOpen(false)
+                            setConflictsOpen(true)
+                          }}
+                          onOpenIssues={() => {
+                            setMobileOpen(false)
+                            setIssuesOpen(true)
+                          }}
+                        />
 
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-3 md:hidden">
-                          <Button
-                            ref={menuButton}
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => setMobileOpen(true)}
-                            aria-label="Open navigation"
-                          >
-                            <Menu className="size-4" />
-                          </Button>
-                          <span className="flex items-center gap-2 text-sm font-semibold">
-                            <Vault className="size-4 text-primary" />
-                            DevVault
-                          </span>
-                          <TopBarSpinner />
-                        </header>
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-3 md:hidden">
+                            <Button
+                              ref={menuButton}
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => setMobileOpen(true)}
+                              aria-label="Open navigation"
+                            >
+                              <Menu className="size-4" />
+                            </Button>
+                            <span className="flex items-center gap-2 text-sm font-semibold">
+                              <Vault className="size-4 text-primary" />
+                              DevVault
+                            </span>
+                            <TopBarSpinner />
+                          </header>
 
-                        <MainArea>{children}</MainArea>
+                          <MainArea>{children}</MainArea>
+                        </div>
                       </div>
-                    </div>
 
-                    <ConflictDialog
-                      alerts={alerts}
-                      open={conflictsOpen}
-                      onOpenChange={setConflictsOpen}
-                    />
-                    <VaultIssuesDialog
-                      issues={alerts.issues}
-                      open={issuesOpen}
-                      onOpenChange={setIssuesOpen}
-                    />
-                    <NewItemDialog
-                      key={`new-item-${newItem.key}`}
-                      initialType={newItem.type}
-                      initialCollectionIds={newItem.collectionIds}
-                      open={newItem.open}
-                      onClose={() =>
-                        setNewItem((current) => ({ ...current, open: false }))
-                      }
-                      returnFocus={returnFocus}
-                    />
-                    {collectionDialog.kind === 'form' && (
-                      <CollectionDialog
-                        key={`collection-form-${collectionDialog.key}`}
-                        collection={collectionDialog.collection}
-                        open={collectionDialog.open}
-                        onClose={closeCollectionDialog}
+                      <ConflictDialog
+                        alerts={alerts}
+                        open={conflictsOpen}
+                        onOpenChange={setConflictsOpen}
+                      />
+                      <VaultIssuesDialog
+                        issues={alerts.issues}
+                        open={issuesOpen}
+                        onOpenChange={setIssuesOpen}
+                      />
+                      <NewItemDialog
+                        key={`new-item-${newItem.key}`}
+                        initialType={newItem.type}
+                        initialCollectionIds={newItem.collectionIds}
+                        open={newItem.open}
+                        onClose={() =>
+                          setNewItem((current) => ({ ...current, open: false }))
+                        }
                         returnFocus={returnFocus}
                       />
-                    )}
-                    {collectionDialog.kind === 'delete' &&
-                      collectionDialog.collection && (
-                        <DeleteCollectionDialog
-                          key={`collection-delete-${collectionDialog.key}`}
+                      {collectionDialog.kind === 'form' && (
+                        <CollectionDialog
+                          key={`collection-form-${collectionDialog.key}`}
                           collection={collectionDialog.collection}
                           open={collectionDialog.open}
                           onClose={closeCollectionDialog}
                           returnFocus={returnFocus}
                         />
                       )}
-                    <CommandPalette
-                      key={`palette-${palette.key}`}
-                      types={nav.types}
-                      open={palette.open}
-                      onAction={runAction}
-                      onClose={closePalette}
-                      returnFocus={returnFocus}
-                    />
-                  </TooltipProvider>
+                      {collectionDialog.kind === 'delete' &&
+                        collectionDialog.collection && (
+                          <DeleteCollectionDialog
+                            key={`collection-delete-${collectionDialog.key}`}
+                            collection={collectionDialog.collection}
+                            open={collectionDialog.open}
+                            onClose={closeCollectionDialog}
+                            returnFocus={returnFocus}
+                          />
+                        )}
+                      <CommandPalette
+                        key={`palette-${palette.key}`}
+                        types={nav.types}
+                        open={palette.open}
+                        onAction={runAction}
+                        onClose={closePalette}
+                        returnFocus={returnFocus}
+                      />
+                    </TooltipProvider>
+                  </RefreshOnReturn>
                 </NavigationProvider>
               </CommandPaletteContext>
             </CollectionDialogsContext>
