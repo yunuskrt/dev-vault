@@ -108,7 +108,7 @@ const SidebarContent = ({
         <Button
           variant="outline"
           className={cn(
-            'w-full border-primary/20 bg-primary/5 text-primary/90 hover:bg-primary/10 hover:text-primary dark:border-primary/20 dark:bg-primary/5 dark:hover:bg-primary/10',
+            'w-full border-primary/20 bg-primary/5 text-primary-text hover:bg-primary/10 dark:border-primary/20 dark:bg-primary/5 dark:hover:bg-primary/10',
             collapsed && 'px-0',
           )}
           onClick={(event) =>

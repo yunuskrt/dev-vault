@@ -7,7 +7,11 @@ type Props = {
 const MainArea = ({ children }: Props) => {
   return (
     // Not a Tab stop, but `focusMain` can focus it
-    <main tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex-1 overflow-y-auto outline-none"
+    >
       {children}
     </main>
   )

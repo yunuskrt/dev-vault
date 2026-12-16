@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -35,6 +35,14 @@ The keyboard reaches everything and every stop shows a ring, but the content is 
 - Constraints:
   - Colours come from the theme tokens in `src/app/globals.css`. Change a token only where every use of it gets better, or the fix moves the problem elsewhere
   - The skip link must not show in screenshots or for the mouse until it has the focus
+- **Deviations recorded during implementation:**
+  - The focus after **Open**: sonner refocuses the element focused before the toast once the toast leaves, after the drawer took the focus. **Open** now blurs itself first, so sonner refocuses at once and the drawer's own focus comes last (`useItemCreate.ts`). The drawer is unchanged
+  - Contrast through two new tokens, `--primary-text` and `--warning-text`: darker in light mode, the same as `--primary` and amber-500 in dark. `--primary` itself stays, as the New Item button's dark text sits on it
+  - Light `--muted-foreground` from 0.556 to 0.5: the counts failed on the open page's grey row (4.35), and every use of the token is text on a light background
+  - "Last commit … ago" drops its 70% opacity, rather than a new colour
+  - Also fixed, same cause: the Git panel's green "Synced" (about 2.4:1 in light, by calculation), and amber text in the sidebar's issue row and the editor settings (about 2:1 in light)
+  - **New Collection** in the dark theme: its text was primary at 90%, brightening to 100% on hover; now always 100%, as `--primary-text` has one shade
+  - The skip link points at `#main-content`, a new id on `main`, so it also works before the page is interactive; once it is, a click focuses `main` without a hash in the URL
 - Verification, on a throwaway vault on port 3100 (New Item writes):
   - Tab from a fresh page: the first stop is the skip link, Enter puts the focus in `main`, the next Tab is the first control of the page
   - Create an item, press **Open** in the toast with the keyboard: the focus is inside the drawer, and Tab stays in it

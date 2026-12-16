@@ -22,9 +22,9 @@ type Props = {
 }
 
 const TONE_CLASS: Record<GitPanelTone, string> = {
-  ok: 'text-primary',
+  ok: 'text-primary-text',
   info: 'text-muted-foreground',
-  warn: 'text-amber-500',
+  warn: 'text-warning-text',
   danger: 'text-destructive',
 }
 
@@ -151,7 +151,7 @@ const GitSyncPanel = ({ git, collapsed, onOpenConflicts }: Props) => {
       </div>
 
       {(git.detail || git.canSync) && (
-        <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground/70">
+        <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span className="truncate">{git.detail}</span>
           {git.canSync && (
             <SyncButton description={git.description} icon={git.icon} />

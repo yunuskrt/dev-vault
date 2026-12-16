@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { callAction } from '@/lib/call-action'
 import { pluralize } from '@/lib/format'
 import type { VaultIssue } from '@/types/dashboard'
 
@@ -28,7 +29,7 @@ const VaultIssuesDialog = ({ issues, open, onOpenChange }: Props) => {
 
   const openFile = (path: string) => {
     startTransition(async () => {
-      const result = await openInEditor({ path })
+      const result = await callAction(() => openInEditor({ path }))
       if (!result.success) toast.error(result.error)
     })
   }

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import Sidebar from '@/components/dashboard/Sidebar'
 import RefreshOnReturn from '@/components/dashboard/dashboard-shell/RefreshOnReturn'
+import SkipLink from '@/components/dashboard/dashboard-shell/SkipLink'
 import TopBarSpinner from '@/components/dashboard/dashboard-shell/TopBarSpinner'
 import MainArea from '@/components/dashboard/MainArea'
 import NavigationProvider from '@/components/dashboard/NavigationProvider'
@@ -193,6 +194,7 @@ const DashboardShell = ({
                 <NavigationProvider>
                   <RefreshOnReturn>
                     <TooltipProvider>
+                      <SkipLink />
                       <div className="flex h-dvh overflow-hidden">
                         <Sidebar
                           nav={nav}
