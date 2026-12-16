@@ -195,6 +195,139 @@ describe('openInDefaultApp', () => {
     }
   })
 
+  it.each([
+    'tools/deploy.command',
+    'tools/setup.sh',
+    'tools/INSTALL.EXE',
+    'tools/run.bat',
+    'tools/build.js',
+    'tools/clean.py',
+    'tools/clean.pyw',
+    'tools/settings.reg',
+    'tools/launcher.inetloc',
+    'tools/launcher.desktop',
+  ])('refuses %s, as opening it would run it', async (file) => {
+    // A synced file of this name could reach the conflict list
+    pretendPlatform('darwin')
+    const root = await makeVault(file)
+
+    await expect(openInDefaultApp(root, file)).rejects.toThrow(/could run it/)
+    expect(spawned).toHaveLength(0)
+  })
+
+  it('refuses a folder, as an `.app` bundle is one', async () => {
+    // Windows, as elsewhere a folder's execute bits refuse it first
+    pretendPlatform('win32')
+    const root = await makeVault()
+
+    await expect(openInDefaultApp(root, 'notes')).rejects.toThrow(
+      /could run it/,
+    )
+    expect(spawned).toHaveLength(0)
+  })
+
+  it.skipIf(realPlatform === 'win32')(
+    'refuses a file anyone may execute, whatever its name',
+    async () => {
+      pretendPlatform('darwin')
+      const root = await makeVault('tools/deploy')
+      await fs.chmod(path.join(root, 'tools/deploy'), 0o755)
+
+      await expect(openInDefaultApp(root, 'tools/deploy')).rejects.toThrow(
+        /could run it/,
+      )
+      expect(spawned).toHaveLength(0)
+    },
+  )
+
+  it('refuses a file inside .git', async () => {
+    pretendPlatform('darwin')
+    const root = await makeVault('.git/config')
+
+    await expect(openInDefaultApp(root, '.git/config')).rejects.toThrow(
+      /inside `.git\/`/,
+    )
+    expect(spawned).toHaveLength(0)
+  })
+
+  it.skipIf(realPlatform === 'win32')(
+    'refuses a link that points outside the vault',
+    async () => {
+      // The path reads as inside; only the real one shows where it goes
+      pretendPlatform('darwin')
+      const root = await makeVault()
+      const outside = await makeVault('secret.txt')
+      await fs.symlink(
+        path.join(outside, 'secret.txt'),
+        path.join(root, 'notes/link.md'),
+      )
+
+      await expect(openInDefaultApp(root, 'notes/link.md')).rejects.toThrow(
+        /points outside your vault/,
+      )
+      expect(spawned).toHaveLength(0)
+    },
+  )
+
+  it.skipIf(realPlatform === 'win32')(
+    'refuses a link to a runnable file inside the vault',
+    async () => {
+      pretendPlatform('darwin')
+      const root = await makeVault('tools/deploy.command')
+      await fs.symlink(
+        path.join(root, 'tools/deploy.command'),
+        path.join(root, 'tools/link.md'),
+      )
+
+      await expect(openInDefaultApp(root, 'tools/link.md')).rejects.toThrow(
+        /could run it/,
+      )
+      expect(spawned).toHaveLength(0)
+    },
+  )
+
+  it.skipIf(realPlatform === 'win32')(
+    'opens a link to a file inside the vault',
+    async () => {
+      pretendPlatform('darwin')
+      const root = await makeVault()
+      await fs.symlink(
+        path.join(root, 'notes/docker.md'),
+        path.join(root, 'notes/link.md'),
+      )
+
+      await openInDefaultApp(root, 'notes/link.md')
+
+      expect(spawned).toHaveLength(1)
+    },
+  )
+
+  it.each([
+    'notes/a&calc.md',
+    'notes/a^b.md',
+    'notes/%PATH%.md',
+    'notes/setup.bat;x.md',
+    'notes/setup.bat,x.md',
+    'notes/setup.bat=x.md',
+  ])('refuses %s on Windows, as cmd would split or change it', async (file) => {
+    // Without a space Node doesn't quote it, so `cmd` reads the name
+    pretendPlatform('win32')
+    const root = await makeVault(file)
+
+    await expect(openInDefaultApp(root, file)).rejects.toThrow(/on Windows/)
+    expect(spawned).toHaveLength(0)
+  })
+
+  it('opens that name elsewhere, as no shell reads it', async () => {
+    pretendPlatform('darwin')
+    const file = 'notes/a&calc.md'
+    const root = await makeVault(file)
+
+    await openInDefaultApp(root, file)
+
+    expect(spawned).toHaveLength(1)
+  })
+
   it('does not spawn for a file that is no longer there', async () => {
     pretendPlatform('darwin')
     const root = await makeVault()

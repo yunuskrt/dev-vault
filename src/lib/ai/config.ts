@@ -9,6 +9,9 @@ export const AI_INPUT_LIMIT = 100_000
 export const AI_TIMEOUT_MS = 60_000
 export const AI_MAX_RETRIES = 1
 
+// ITEM_LIMITS.content at up to 3 bytes a character, plus JSON
+export const AI_BODY_LIMIT_BYTES = 4 * 1024 * 1024
+
 // Room for a few paragraphs: what Explain and Ask write
 export const AI_ANSWER_MAX_TOKENS = 2_000
 

@@ -3,6 +3,7 @@ import { describeForLog, GitError } from '@/lib/git/errors'
 import { FILE_TOO_LARGE_MESSAGE, MAX_UPLOAD_BYTES } from '@/lib/file-types'
 import { parseTags, titleFromFileName } from '@/lib/item-form'
 import { firstIssue, uploadSchema } from '@/lib/item-input'
+import { isLocalRequest } from '@/lib/local-host'
 import { isSameOrigin } from '@/lib/same-origin'
 import { createAssetItem } from '@/lib/vault/mutations'
 
@@ -22,7 +23,8 @@ const ids = (form: FormData, name: string): string[] =>
     .filter(Boolean)
 
 export const POST = async (request: Request): Promise<Response> => {
-  if (!isSameOrigin(request)) {
+  // The proxy skips uploads, so the host is checked here
+  if (!isLocalRequest(request.headers) || !isSameOrigin(request)) {
     return jsonError("This upload didn't come from DevVault.", 403)
   }
 
