@@ -1,0 +1,289 @@
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// Mocked because it throws outside a request, and to check its scope
+const revalidatePath = vi.hoisted(() => vi.fn())
+vi.mock('next/cache', () => ({ revalidatePath }))
+
+const {
+  addRemoteFromSetup,
+  checkSetupFolder,
+  cloneVaultFromSetup,
+  connectVaultFromSetup,
+  createVaultFromSetup,
+} = await import('@/actions/setup')
+const { resetGitCaches } = await import('@/lib/git/simple-git-service')
+const { readSettings } = await import('@/lib/vault/settings')
+
+const NOTE = `---
+id: hello
+title: Hello
+type: note
+createdAt: 2026-08-01T12:00:00Z
+updatedAt: 2026-08-01T12:00:00Z
+---
+
+Hello.
+`
+
+const IDENTITY = '[user]\n  name = Vault Tester\n  email = t@example.com\n'
+
+let base: string
+
+const at = (...parts: string[]): string => path.join(base, ...parts)
+
+const git = (cwd: string, ...args: string[]): string =>
+  execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim()
+
+const write = async (file: string, contents = 'x'): Promise<void> => {
+  await fs.mkdir(path.dirname(at(file)), { recursive: true })
+  await fs.writeFile(at(file), contents, 'utf8')
+}
+
+const exists = (file: string): Promise<boolean> =>
+  fs.access(file).then(
+    () => true,
+    () => false,
+  )
+
+const saved = async (): Promise<string | undefined> =>
+  (await readSettings()).vaultPath
+
+const makeEmptyRemote = (): string => {
+  git(base, 'init', '--bare', '-b', 'main', 'empty.git')
+  return at('empty.git')
+}
+
+// A bare repository with a vault in it, as another computer pushed it
+const makeRemoteVault = async (): Promise<string> => {
+  await write('source/notes/hello.md', NOTE)
+  git(at('source'), 'init', '-b', 'main')
+  git(at('source'), 'add', '.')
+  git(at('source'), 'commit', '-m', 'A vault')
+  git(base, 'clone', '--bare', 'source', 'remote.git')
+  return at('remote.git')
+}
+
+beforeEach(async () => {
+  resetGitCaches()
+  revalidatePath.mockClear()
+  base = await fs.realpath(
+    await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-setup-action-')),
+  )
+  // Empty, not left out: .env.local could name the real vault
+  vi.stubEnv('DEVVAULT_PATH', '')
+  vi.stubEnv('DEVVAULT_HOME', at('home'))
+  await write('gitconfig', IDENTITY)
+  vi.stubEnv('GIT_CONFIG_GLOBAL', at('gitconfig'))
+})
+
+afterEach(async () => {
+  vi.unstubAllEnvs()
+  await fs.rm(base, { recursive: true, force: true, maxRetries: 3 })
+})
+
+describe('checkSetupFolder', () => {
+  it('accepts a new folder for a new vault', async () => {
+    expect(
+      await checkSetupFolder({ folder: at('new'), use: 'create' }),
+    ).toEqual({
+      success: true,
+      data: { isVault: false, isRepository: false },
+    })
+  })
+
+  it('offers a vault that is there when asked to create one', async () => {
+    await write('vault/notes/hello.md', NOTE)
+
+    expect(
+      await checkSetupFolder({ folder: at('vault'), use: 'create' }),
+    ).toEqual({
+      success: true,
+      data: { isVault: true, isRepository: false },
+    })
+  })
+
+  it('puts a refused folder under the folder field', async () => {
+    await fs.mkdir(at('empty'))
+
+    const result = await checkSetupFolder({
+      folder: at('empty'),
+      use: 'connect',
+    })
+
+    expect(result).toEqual({
+      success: false,
+      error: 'There is no vault in that folder.',
+      code: 'FOLDER_REFUSED',
+    })
+  })
+
+  it('refuses a relative path, which would land beside the app', async () => {
+    const result = await checkSetupFolder({ folder: 'vault', use: 'create' })
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Use a full path, such as ~/devvault.',
+      code: 'FOLDER_REFUSED',
+    })
+  })
+
+  it('keeps the paths of the app out of a refusal', async () => {
+    // The app's own folder is a repository, so a vault can't go in it
+    const inside = path.join(process.cwd(), 'no-such-vault')
+
+    const result = await checkSetupFolder({ folder: inside, use: 'create' })
+
+    expect(result.code).toBe('FOLDER_REFUSED')
+    expect(result.error).not.toContain(process.cwd())
+    expect(await exists(inside)).toBe(false)
+  })
+})
+
+describe('createVaultFromSetup', () => {
+  it('makes the vault, saves it and opens it', async () => {
+    const result = await createVaultFromSetup({ folder: at('vault') })
+
+    expect(result).toEqual({ success: true, data: { remoteError: null } })
+    expect(await exists(at('vault/.devvault/config.json'))).toBe(true)
+    expect(await saved()).toBe(at('vault'))
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
+  })
+
+  it('adds the remote it was given', async () => {
+    const remote = makeEmptyRemote()
+
+    await createVaultFromSetup({ folder: at('vault'), remote })
+
+    expect(git(at('vault'), 'remote', 'get-url', 'origin')).toBe(remote)
+  })
+
+  it('refuses an unsafe address before it makes anything', async () => {
+    // `ext::` would run a program
+    const result = await createVaultFromSetup({
+      folder: at('vault'),
+      remote: 'ext::sh -c true',
+    })
+
+    expect(result.code).toBe('ADDRESS_REFUSED')
+    expect(await exists(at('vault'))).toBe(false)
+    expect(await saved()).toBeUndefined()
+  })
+
+  it('keeps the vault when its remote is refused, and asks again', async () => {
+    // A remote with commits would mix two histories
+    const full = await makeRemoteVault()
+
+    const result = await createVaultFromSetup({
+      folder: at('vault'),
+      remote: full,
+    })
+
+    expect(result.success).toBe(true)
+    expect(result.data?.remoteError).toMatch(/empty/i)
+    expect(await saved()).toBe(at('vault'))
+    // Or the screen would go before it could ask for another address
+    expect(revalidatePath).not.toHaveBeenCalled()
+
+    const retry = await addRemoteFromSetup({
+      folder: at('vault'),
+      address: makeEmptyRemote(),
+    })
+
+    expect(retry).toEqual({ success: true, data: null })
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
+  })
+})
+
+describe('connectVaultFromSetup', () => {
+  it('uses a vault that is there, and starts Git when asked', async () => {
+    await write('vault/notes/hello.md', NOTE)
+
+    const result = await connectVaultFromSetup({
+      folder: at('vault'),
+      startGit: true,
+    })
+
+    expect(result).toEqual({ success: true, data: null })
+    expect(await exists(at('vault/.git'))).toBe(true)
+    expect(await saved()).toBe(at('vault'))
+  })
+
+  it('leaves Git alone when not asked', async () => {
+    await write('vault/notes/hello.md', NOTE)
+
+    await connectVaultFromSetup({ folder: at('vault'), startGit: false })
+
+    expect(await exists(at('vault/.git'))).toBe(false)
+  })
+})
+
+describe('cloneVaultFromSetup', () => {
+  it('clones a vault and opens it', async () => {
+    const remote = await makeRemoteVault()
+
+    const result = await cloneVaultFromSetup({
+      address: remote,
+      folder: at('clone'),
+    })
+
+    expect(result).toEqual({ success: true, data: { kind: 'connected' } })
+    expect(await exists(at('clone/notes/hello.md'))).toBe(true)
+    expect(await saved()).toBe(at('clone'))
+  })
+
+  it('refuses a folder that is not empty', async () => {
+    const remote = await makeRemoteVault()
+    await write('full/file.txt')
+
+    const result = await cloneVaultFromSetup({
+      address: remote,
+      folder: at('full'),
+    })
+
+    expect(result.code).toBe('FOLDER_REFUSED')
+  })
+
+  it('puts an address that does not work under the address field', async () => {
+    const result = await cloneVaultFromSetup({
+      address: at('no-such-remote.git'),
+      folder: at('clone'),
+    })
+
+    expect(result.code).toBe('ADDRESS_REFUSED')
+    expect(await saved()).toBeUndefined()
+  })
+})
+
+describe('with DEVVAULT_PATH set by hand', () => {
+  it('sets up nothing, as the saved vault would be ignored', async () => {
+    vi.stubEnv('DEVVAULT_PATH', at('elsewhere'))
+    await write('vault/notes/hello.md', NOTE)
+    const remote = await makeRemoteVault()
+
+    const results = [
+      await checkSetupFolder({ folder: at('new'), use: 'create' }),
+      await createVaultFromSetup({ folder: at('new') }),
+      await connectVaultFromSetup({ folder: at('vault'), startGit: true }),
+      await cloneVaultFromSetup({ address: remote, folder: at('clone') }),
+      await addRemoteFromSetup({ folder: at('vault'), address: remote }),
+    ]
+
+    for (const result of results) {
+      expect(result.success).toBe(false)
+      expect(result.error).toMatch(/DEVVAULT_PATH/)
+    }
+    expect(await exists(at('new'))).toBe(false)
+    expect(await exists(at('clone'))).toBe(false)
+    expect(await exists(at('vault/.git'))).toBe(false)
+    expect(await exists(at('home'))).toBe(false)
+  })
+})

@@ -12,9 +12,11 @@ import { TOUCH_SIZE } from '@/lib/touch'
 type Props = {
   // From an error page. Without it the page is loaded again
   retry?: () => void
+  // Outline beside another primary button
+  variant?: 'default' | 'outline'
 }
 
-const RetryButton = ({ retry }: Props) => {
+const RetryButton = ({ retry, variant = 'default' }: Props) => {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [isUnreachable, setIsUnreachable] = useState(false)
@@ -46,7 +48,12 @@ const RetryButton = ({ retry }: Props) => {
 
   return (
     <>
-      <Button className={TOUCH_SIZE} aria-busy={isPending} onClick={tryAgain}>
+      <Button
+        variant={variant}
+        className={TOUCH_SIZE}
+        aria-busy={isPending}
+        onClick={tryAgain}
+      >
         {isPending ? <LoaderCircle className="animate-spin" /> : <RotateCw />}
         Try again
       </Button>

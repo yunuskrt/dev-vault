@@ -2,6 +2,8 @@
 export type VaultErrorCode =
   | 'VAULT_PATH_UNSET'
   | 'VAULT_PATH_INVALID'
+  // `DEVVAULT_PATH` wins, so a vault that setup saves would be ignored
+  | 'VAULT_PATH_SET_BY_HAND'
   // This computer's own settings file, not the vault's config
   | 'SETTINGS_INVALID'
   // The setup can't make or use a vault there

@@ -1,0 +1,179 @@
+'use server'
+
+import path from 'node:path'
+
+import { z } from 'zod'
+
+import { VaultError } from '@/lib/errors'
+import { toAddress } from '@/lib/git/setup'
+import {
+  action,
+  readAction,
+  revalidateVault,
+  toFailure,
+} from '@/lib/server-action'
+import { isVaultPathSetByHand } from '@/lib/vault/config'
+import {
+  addRemote,
+  checkFolder,
+  cloneVault,
+  connectVault,
+  createVault,
+  inspectFolder,
+  isAddressError,
+  isFolderError,
+} from '@/lib/vault/setup'
+import type { ActionErrorCode, ActionResult } from '@/types/actions'
+import type { FolderCheck } from '@/types/setup'
+
+// The same code as `devvault init`, so both accept the same folders
+
+// A relative one would land in the folder that DevVault runs from
+const folderSchema = z
+  .string()
+  .trim()
+  .min(1, 'Name a folder.')
+  .max(1_000, 'That path is too long.')
+  .refine((typed) => /^~($|[/\\])/.test(typed) || path.isAbsolute(typed), {
+    message: 'Use a full path, such as ~/devvault.',
+  })
+
+const addressSchema = z
+  .string()
+  .trim()
+  .min(1, 'Name a Git address.')
+  .max(2_000, 'That address is too long.')
+
+const checkSchema = z.object({
+  folder: folderSchema,
+  use: z.enum(['create', 'connect', 'clone']),
+})
+
+const createSchema = z.object({
+  folder: folderSchema,
+  remote: addressSchema.optional(),
+})
+
+const connectSchema = z.object({ folder: folderSchema, startGit: z.boolean() })
+
+const cloneSchema = z.object({ address: addressSchema, folder: folderSchema })
+
+const remoteSchema = z.object({ folder: folderSchema, address: addressSchema })
+
+const FIELD_CODES: Record<string, ActionErrorCode> = {
+  folder: 'FOLDER_REFUSED',
+  address: 'ADDRESS_REFUSED',
+  remote: 'ADDRESS_REFUSED',
+}
+
+// Input that fails the schema goes under its field too
+const setupCode = (error: unknown): ActionErrorCode | undefined => {
+  if (error instanceof z.ZodError) {
+    return FIELD_CODES[String(error.issues[0]?.path[0])]
+  }
+  if (isFolderError(error)) return 'FOLDER_REFUSED'
+  if (isAddressError(error)) return 'ADDRESS_REFUSED'
+  return undefined
+}
+
+// The path that setup saves would be ignored, so nothing is set up
+const assertNotSetByHand = (): void => {
+  if (isVaultPathSetByHand()) {
+    throw new VaultError(
+      'VAULT_PATH_SET_BY_HAND',
+      '`DEVVAULT_PATH` is set, so DevVault keeps opening that folder. Remove it from `.env.local` and restart DevVault to set up a vault here.',
+    )
+  }
+}
+
+export const checkSetupFolder = async (
+  input: unknown,
+): Promise<ActionResult<FolderCheck>> =>
+  readAction(
+    'checkSetupFolder',
+    checkSchema,
+    input,
+    async ({ folder, use }) => {
+      assertNotSetByHand()
+      const { kind } = await inspectFolder(folder)
+      // Create offers to use a vault that is there, as the terminal does
+      const asked = use === 'create' && kind === 'vault' ? 'connect' : use
+      const { isRepository } = await checkFolder(folder, asked)
+      return { isVault: kind === 'vault', isRepository }
+    },
+    setupCode,
+  )
+
+// A remote that fails leaves the vault made, so the screen asks again
+export const createVaultFromSetup = async (
+  input: unknown,
+): Promise<ActionResult<{ remoteError: string | null }>> => {
+  const result = await readAction(
+    'createVaultFromSetup',
+    createSchema,
+    input,
+    async ({ folder, remote }) => {
+      assertNotSetByHand()
+      // A wrong one must show before anything is made
+      const address = remote === undefined ? undefined : toAddress(remote)
+      await createVault(folder)
+      if (address === undefined) return { remoteError: null }
+
+      try {
+        await addRemote(folder, address)
+        return { remoteError: null }
+      } catch (error) {
+        const failure = toFailure(error, 'createVaultFromSetup', setupCode)
+        return { remoteError: failure.error }
+      }
+    },
+    setupCode,
+  )
+
+  if (result.success && result.data.remoteError === null) revalidateVault()
+  return result
+}
+
+export const addRemoteFromSetup = async (
+  input: unknown,
+): Promise<ActionResult<null>> =>
+  action(
+    'addRemoteFromSetup',
+    remoteSchema,
+    input,
+    async ({ folder, address }) => {
+      assertNotSetByHand()
+      await addRemote(folder, address)
+      return null
+    },
+    setupCode,
+  )
+
+export const connectVaultFromSetup = async (
+  input: unknown,
+): Promise<ActionResult<null>> =>
+  action(
+    'connectVaultFromSetup',
+    connectSchema,
+    input,
+    async ({ folder, startGit }) => {
+      assertNotSetByHand()
+      await connectVault(folder, { startGit })
+      return null
+    },
+    setupCode,
+  )
+
+export const cloneVaultFromSetup = async (
+  input: unknown,
+): Promise<ActionResult<{ kind: 'connected' | 'created' }>> =>
+  action(
+    'cloneVaultFromSetup',
+    cloneSchema,
+    input,
+    async ({ address, folder }) => {
+      assertNotSetByHand()
+      return cloneVault(address, folder)
+    },
+    setupCode,
+  )

@@ -8,6 +8,7 @@ import { toAbsolutePath } from '@/lib/filesystem/paths'
 import { readTextFile } from '@/lib/filesystem/read-write'
 import { isMarkdown, walkVault } from '@/lib/filesystem/walk'
 import { GitError, messageFor } from '@/lib/git/errors'
+import type { GitErrorCode } from '@/lib/git/types'
 import {
   addOrigin,
   cloneRepository,
@@ -35,6 +36,7 @@ import {
 import { itemFrontmatterSchema } from '@/lib/vault/schema'
 import { readSettings, saveVaultPath } from '@/lib/vault/settings'
 import { vaultFileExists, writeNewFile } from '@/lib/vault/writer'
+import type { FolderUse } from '@/types/setup'
 
 // Deletes and overwrites nothing. The path is saved last, after the rest
 
@@ -46,12 +48,29 @@ export type FolderState =
   | { kind: 'inside-repository' }
   | { kind: 'not-a-folder' }
 
-export type FolderUse = 'create' | 'connect' | 'clone'
+export type { FolderUse }
 
 export type GitCheck =
   { ok: true } | { ok: false; code: 'GIT_NOT_INSTALLED' | 'IDENTITY_UNSET' }
 
 const GITIGNORE = '.gitignore'
+
+// Only another answer, or a login that the user repairs meanwhile, helps
+const ADDRESS_ERRORS: readonly GitErrorCode[] = [
+  'ADDRESS_INVALID',
+  'REMOTE_NOT_EMPTY',
+  'AUTH_FAILED',
+  'REMOTE_UNREACHABLE',
+  'TIMEOUT',
+]
+
+// Another folder may work, where another try of the same one wouldn't
+export const isFolderError = (error: unknown): error is VaultError =>
+  error instanceof VaultError &&
+  (error.code === 'FOLDER_REFUSED' || error.code === 'CONFIG_INVALID')
+
+export const isAddressError = (error: unknown): error is GitError =>
+  error instanceof GitError && ADDRESS_ERRORS.includes(error.code)
 
 const REFUSALS = {
   'other-files':

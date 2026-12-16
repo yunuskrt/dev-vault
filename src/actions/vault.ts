@@ -1,15 +1,18 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { VaultError } from '@/lib/errors'
 import {
   createItemSchema,
   firstIssue,
   updateItemSchema,
 } from '@/lib/item-input'
-import { GitError, describeForLog } from '@/lib/git/errors'
+import {
+  action,
+  readAction,
+  revalidateVault,
+  toFailure,
+} from '@/lib/server-action'
 import { collectionFieldsSchema } from '@/lib/collection-input'
 import { MAX_IMPORT_FILES } from '@/lib/import-files'
 import { createGitService } from '@/lib/git/simple-git-service'
@@ -32,17 +35,9 @@ import {
   updateCollection as updateCollectionMutation,
   updateItem as updateItemMutation,
 } from '@/lib/vault/mutations'
+import type { ActionResult } from '@/types/actions'
 import type { ItemGitState } from '@/types/items'
 import type { Collection, Item } from '@/types/vault'
-
-// Input is checked here, and no path or Git text reaches the browser
-
-// Only for an error the browser answers in its own way
-export type ActionErrorCode = 'ITEM_CHANGED'
-
-export type ActionResult<T> =
-  | { success: true; data: T; error?: never; code?: never }
-  | { success: false; error: string; code?: ActionErrorCode; data?: never }
 
 const idSchema = z.object({ id: z.string().min(1) })
 
@@ -77,62 +72,6 @@ const resolveConflictSchema = z.object({
 })
 
 const pathSchema = z.object({ path: vaultPath })
-
-type Failure = { success: false; error: string; code?: ActionErrorCode }
-
-// Only our own errors are safe to show. The rest may hold a path
-const toFailure = (error: unknown, context: string): Failure => {
-  if (error instanceof VaultError && error.code === 'ITEM_CHANGED') {
-    return { success: false, error: error.message, code: error.code }
-  }
-
-  if (error instanceof VaultError || error instanceof GitError) {
-    return { success: false, error: error.message }
-  }
-
-  console.error(`[devvault] ${context} failed: ${describeForLog(error)}`)
-  return {
-    success: false,
-    error:
-      'Something went wrong saving to your vault. Check the server log for details.',
-  }
-}
-
-// Layout scope, or the sidebar keeps its old count of changes
-const revalidateVault = (): void => {
-  revalidatePath('/', 'layout')
-}
-
-const readAction = async <Input, Output>(
-  context: string,
-  schema: z.ZodType<Input>,
-  input: unknown,
-  run: (parsed: Input) => Promise<Output>,
-): Promise<ActionResult<Output>> => {
-  const parsed = schema.safeParse(input)
-
-  if (!parsed.success) {
-    return { success: false, error: firstIssue(parsed.error) }
-  }
-
-  try {
-    return { success: true, data: await run(parsed.data) }
-  } catch (error) {
-    return toFailure(error, context)
-  }
-}
-
-const action = async <Input, Output>(
-  context: string,
-  schema: z.ZodType<Input>,
-  input: unknown,
-  run: (parsed: Input) => Promise<Output>,
-): Promise<ActionResult<Output>> => {
-  const result = await readAction(context, schema, input, run)
-  if (result.success) revalidateVault()
-
-  return result
-}
 
 // --- Items ---
 

@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers'
 import { z } from 'zod'
 
-import type { ActionResult } from '@/actions/vault'
+import type { ActionResult } from '@/types/actions'
 import {
   PAGE_SIZE_COOKIE,
   PAGE_SIZES,
