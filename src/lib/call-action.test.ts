@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ActionResult } from '@/actions/vault'
+import type { ActionResult } from '@/types/actions'
 import { callAction, isActionRunning } from '@/lib/call-action'
 import { UNREACHABLE_MESSAGE } from '@/lib/messages'
 

@@ -66,9 +66,9 @@ export const resolveVaultPath = async (): Promise<string> => {
   }
 
   return existingFolder(remembered, {
-    file: 'The path of your vault is a file, not a directory. Run `npm run devvault -- init` to choose it again.',
+    file: 'The path of your vault is a file, not a directory. Choose it again on the setup screen, or with `npm run devvault -- init`.',
     missing:
-      "Your vault's directory does not exist. If it is on another disk, connect it. If you moved it, run `npm run devvault -- init` to choose it again.",
+      "Your vault's directory does not exist. If it is on another disk, connect it. If you moved it, choose it again on the setup screen, or with `npm run devvault -- init`.",
   })
 }
 

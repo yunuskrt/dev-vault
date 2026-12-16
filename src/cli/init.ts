@@ -4,7 +4,6 @@ import { VaultError } from '@/lib/errors'
 import { toAbsolutePath } from '@/lib/filesystem/paths'
 import { GitError, redactCredentials } from '@/lib/git/errors'
 import { toAddress } from '@/lib/git/setup'
-import type { GitErrorCode } from '@/lib/git/types'
 import { isVaultPathSetByHand } from '@/lib/vault/config'
 import { readSettings } from '@/lib/vault/settings'
 import {
@@ -15,6 +14,8 @@ import {
   createVault,
   describeVault,
   inspectFolder,
+  isAddressError,
+  isFolderError,
   type FolderUse,
 } from '@/lib/vault/setup'
 
@@ -37,22 +38,6 @@ const CHOICES = new Map<string, FolderUse>([
   ['2', 'connect'],
   ['3', 'clone'],
 ])
-
-// Only another answer, or a login that the user repairs meanwhile, helps
-const ADDRESS_ERRORS: readonly GitErrorCode[] = [
-  'ADDRESS_INVALID',
-  'REMOTE_NOT_EMPTY',
-  'AUTH_FAILED',
-  'REMOTE_UNREACHABLE',
-  'TIMEOUT',
-]
-
-const isFolderError = (error: unknown): error is VaultError =>
-  error instanceof VaultError &&
-  (error.code === 'FOLDER_REFUSED' || error.code === 'CONFIG_INVALID')
-
-const isAddressError = (error: unknown): error is GitError =>
-  error instanceof GitError && ADDRESS_ERRORS.includes(error.code)
 
 const isWindows = process.platform === 'win32'
 

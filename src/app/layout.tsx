@@ -15,6 +15,7 @@ import {
 import { loadGitStatus } from '@/lib/git'
 import { toGitPanelState } from '@/lib/git-panel'
 import { loadVaultAlerts } from '@/lib/vault-alerts'
+import { isVaultPathSetByHand } from '@/lib/vault/config'
 import type {
   CollectionOption,
   GitPanelState,
@@ -60,6 +61,7 @@ export default async function RootLayout({
             <VaultSetup
               message={error.message}
               isPathSet={error.code !== 'VAULT_PATH_UNSET'}
+              isPathSetByHand={isVaultPathSetByHand()}
             />
           </body>
         </html>

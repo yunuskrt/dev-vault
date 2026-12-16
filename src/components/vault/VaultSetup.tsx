@@ -1,18 +1,21 @@
 import React from 'react'
 import { FolderGit2 } from 'lucide-react'
 import RetryButton from '@/components/dashboard/RetryButton'
+import SetupChoices from '@/components/vault/vault-setup/SetupChoices'
 
 type Props = {
   // Written for users, without paths or stack traces
   message: string
   // Set, but it doesn't work, such as a disk that was removed
   isPathSet: boolean
+  // `DEVVAULT_PATH` wins, so a vault set up here would be ignored
+  isPathSetByHand: boolean
 }
 
 const CODE = 'rounded bg-muted px-1 py-0.5 font-mono text-xs'
 
 // Replaces the whole app: an empty sidebar looks like an empty vault
-const VaultSetup = ({ message, isPathSet }: Props) => {
+const VaultSetup = ({ message, isPathSet, isPathSetByHand }: Props) => {
   return (
     <main
       tabIndex={-1}
@@ -38,27 +41,24 @@ const VaultSetup = ({ message, isPathSet }: Props) => {
 
         <p className="rounded-lg border border-dashed p-4 text-sm">{message}</p>
 
-        {!isPathSet && (
-          <div className="space-y-2">
-            <h2 className="text-sm font-medium">Getting started</h2>
-            <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-              <li>
-                Run <code className={CODE}>npm run devvault -- init</code> in
-                the project folder. It creates a vault, connects one that is
-                there, or clones it from another computer.
-              </li>
-              <li>Come back here and click Try again.</li>
-            </ol>
+        {isPathSetByHand ? (
+          <p className="text-sm text-muted-foreground">
+            <code className={CODE}>DEVVAULT_PATH</code> in{' '}
+            <code className={CODE}>.env.local</code> names this vault, and it
+            wins over any vault set up here. Correct the path, or remove it to
+            set up a vault here, then restart DevVault.
+          </p>
+        ) : (
+          <>
+            <SetupChoices isAnother={isPathSet} />
             <p className="text-sm text-muted-foreground">
-              Or add{' '}
-              <code className={CODE}>DEVVAULT_PATH=/path/to/your/vault</code> to{' '}
-              <code className={CODE}>.env.local</code> in the project folder,
-              and restart DevVault.
+              Or in a terminal, in the project folder:{' '}
+              <code className={CODE}>npm run devvault -- init</code>
             </p>
-          </div>
+          </>
         )}
 
-        <RetryButton />
+        <RetryButton variant={isPathSetByHand ? 'default' : 'outline'} />
       </div>
     </main>
   )

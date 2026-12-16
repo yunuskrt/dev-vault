@@ -1,4 +1,4 @@
-import type { ActionResult } from '@/actions/vault'
+import type { ActionResult } from '@/types/actions'
 import { UNREACHABLE_MESSAGE } from '@/lib/messages'
 
 let runningActions = 0
