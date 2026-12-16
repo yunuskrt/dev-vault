@@ -2,6 +2,10 @@
 export type VaultErrorCode =
   | 'VAULT_PATH_UNSET'
   | 'VAULT_PATH_INVALID'
+  // This computer's own settings file, not the vault's config
+  | 'SETTINGS_INVALID'
+  // The setup can't make or use a vault there
+  | 'FOLDER_REFUSED'
   | 'PATH_ESCAPE'
   | 'CONFIG_INVALID'
   | 'ITEM_NOT_FOUND'

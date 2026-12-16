@@ -10,9 +10,10 @@ repository you own — there is no database.
 
 DevVault reads its content from the directory named by the **`DEVVAULT_PATH`**
 environment variable. This is a *separate* directory from this repository —
-your vault is your own Git repo, not part of the app's source tree. There is no
-fallback: if the variable is unset, DevVault fails with a setup error rather
-than guessing.
+your vault is your own Git repo, not part of the app's source tree. If the
+variable is unset, DevVault opens the vault named by `vaultPath` in
+`~/.devvault/settings.json`. Without either, it shows a setup screen rather than
+guessing.
 
 Create `.env.local` in the project root (it is gitignored):
 

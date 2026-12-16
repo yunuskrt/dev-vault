@@ -20,6 +20,9 @@ const ALL_CODES: GitErrorCode[] = [
   'REMOTE_UNREACHABLE',
   'OPERATION_IN_PROGRESS',
   'NOT_IN_CONFLICT',
+  'ADDRESS_INVALID',
+  'REMOTE_EXISTS',
+  'REMOTE_NOT_EMPTY',
   'GIT_FAILED',
 ]
 
@@ -112,6 +115,11 @@ describe('classifyGitError', () => {
     [
       "fatal: '/tmp/gone.git' does not appear to be a git repository",
       'REMOTE_UNREACHABLE',
+    ],
+    ["fatal: repository '/tmp/gone.git' does not exist", 'REMOTE_UNREACHABLE'],
+    [
+      'Host key verification failed.\nfatal: Could not read from remote repository.',
+      'AUTH_FAILED',
     ],
     [
       'fatal: unable to access: Failed to connect to github.com port 443: Connection refused',

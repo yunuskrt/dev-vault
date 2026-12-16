@@ -63,6 +63,8 @@ DEVVAULT_PATH=<temp>/vault npx next start -p 3100
 
 This runs beside the user's own `npm run dev` on port 3000 without touching it. A change after the build needs a new build. For Git work, run `git init` in the temp vault, and use a local bare repository as its remote.
 
+Anything that sets up a vault also needs `DEVVAULT_HOME=<temp>/home`. Without it, the setup changes `~/.devvault/settings.json`, and with it the vault that the user's app opens.
+
 ### Specs Track Reality
 
 A spec is a record of what was built, not only a plan for it. **When implementation, review or testing departs from the spec, update the spec file in `context/features/` or `context/fixes/` in the same turn**, and `current-feature.md` while it holds that spec.

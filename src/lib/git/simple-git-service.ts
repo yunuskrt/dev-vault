@@ -54,18 +54,20 @@ const ALLOWED_ENVIRONMENT = [
 
 const instances = new Map<string, SimpleGit>()
 
-const gitFor = (root: string): SimpleGit => {
-  const existing = instances.get(root)
-  if (existing) return existing
-
-  const git = simpleGit({
+export const openGit = (root: string, blockTimeoutMs: number): SimpleGit =>
+  simpleGit({
     baseDir: root,
-    timeout: { block: BLOCK_TIMEOUT_MS },
+    timeout: { block: blockTimeoutMs },
     config: [],
     allowEnvironment: ALLOWED_ENVIRONMENT,
     allowConfig: ['merge.autoStash'],
   })
 
+export const gitFor = (root: string): SimpleGit => {
+  const existing = instances.get(root)
+  if (existing) return existing
+
+  const git = openGit(root, BLOCK_TIMEOUT_MS)
   instances.set(root, git)
   return git
 }
@@ -107,13 +109,22 @@ export const createGitService = (root: string): GitService => {
       }
     })
 
+  // Set, but not there yet: git-vault-notes.md § Sync counts
+  const isUpstreamMissing = async (): Promise<boolean> =>
+    !(await git.raw(['rev-parse', '--verify', '--quiet', '@{upstream}'])).trim()
+
   const readStatus = async (): Promise<GitStatus> => {
     try {
       const raw = await git.status()
+      const isEven = raw.ahead === 0 && raw.behind === 0
+      const tracking =
+        raw.tracking && isEven && (await isUpstreamMissing())
+          ? null
+          : (raw.tracking ?? null)
 
       return {
         branch: raw.current ?? '',
-        tracking: raw.tracking ?? null,
+        tracking,
         ahead: raw.ahead,
         behind: raw.behind,
         staged: raw.staged,
@@ -547,21 +558,24 @@ export const createGitService = (root: string): GitService => {
   }
 }
 
-export const checkRepository = async (
-  root: string,
-): Promise<{ isRepo: boolean; hasIdentity: boolean }> => {
-  const git = gitFor(root)
-
-  const isRepo = await git.checkIsRepo().catch(() => false)
-  if (!isRepo) return { isRepo: false, hasIdentity: false }
+// Also outside a repository, where only the user's own settings count
+export const hasIdentity = async (folder: string): Promise<boolean> => {
+  const git = gitFor(folder)
 
   const [name, email] = await Promise.all([
     git.getConfig('user.name').catch(() => null),
     git.getConfig('user.email').catch(() => null),
   ])
 
-  return {
-    isRepo: true,
-    hasIdentity: Boolean(name?.value?.trim() && email?.value?.trim()),
-  }
+  return Boolean(name?.value?.trim() && email?.value?.trim())
+}
+
+export const checkRepository = async (
+  root: string,
+): Promise<{ isRepo: boolean; hasIdentity: boolean }> => {
+  const git = gitFor(root)
+
+  const isRepo = await git.checkIsRepo().catch(() => false)
+
+  return { isRepo, hasIdentity: isRepo && (await hasIdentity(root)) }
 }

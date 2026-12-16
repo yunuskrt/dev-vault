@@ -394,7 +394,7 @@ export type VaultConfig = {
   defaultBranch: string
 }
 
-/** Resolves the vault root: DEVVAULT_PATH env → ~/.devvault/config → error. */
+/** DEVVAULT_PATH env → `vaultPath` in ~/.devvault/settings.json → error. */
 export const resolveVaultPath = async (): Promise<string> => { /* … */ }
 export const readVaultConfig = async (root: string): Promise<VaultConfig> => { /* … */ }
 ```
@@ -937,9 +937,10 @@ changes** footer already has an action to call.
    This needs an explicit yes or no before phase 1.1, because it is the one
    decision the `GitService` interface only *partly* insulates you from —
    the missing `rebase` changes §5.6's strategy.
-2. **Vault location.** `~/DevVault`? A path chosen at `devvault init` and stored
-   in `~/.devvault/config.json`? Multiple vaults are roadmap phase 6, but where
-   the *first* one lives has to be answered now.
+2. **Vault location.** Answered in phase 31: the user chooses the folder, and
+   its path is saved in `~/.devvault/settings.json` on that computer.
+   `DEVVAULT_PATH` wins over it. The vault's own `.devvault/config.json` is
+   another file, shared between computers. Several vaults are phase 36.
 3. **Item `id`: slug or ULID.** §3.2 recommends slug for readable filenames;
    ULID is safer against collisions. Affects every stored file.
 4. **Are nested folders under a type user-facing?** The design permits them; the

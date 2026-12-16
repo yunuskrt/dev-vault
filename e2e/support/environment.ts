@@ -49,6 +49,8 @@ export const testEnvironment = (
     // The app writes dates in the time zone of its computer
     TZ: 'UTC',
     DEVVAULT_PATH: vaultRoot,
+    // Or the app could open the vault this computer remembers
+    DEVVAULT_HOME: path.join(path.dirname(vaultRoot), 'devvault-home'),
     OPENAI_API_KEY: '',
     OPENAI_BASE_URL: NO_OPENAI,
     GIT_CONFIG_GLOBAL: gitConfig,
