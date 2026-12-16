@@ -40,6 +40,7 @@ This is the common workflow for every feature and fix:
    - Open the affected pages in the browser (Playwright MCP): the happy path, empty, loading and error states, and the console free of errors
    - Unit tests for new logic (`/feature test`)
    - `npm run check` (typecheck, lint, format check, tests, build)
+   - `npm run test:e2e` (the main flows in Chromium, on throwaway vaults)
 5. **Iterate** - Iterate and change things if needed
 6. **Commit** - Only after `npm run check` passes and everything works
 7. **Merge** - Merge to main

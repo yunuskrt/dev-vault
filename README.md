@@ -48,6 +48,15 @@ npm run format  # prettier
 npm run check   # typecheck, lint, format check, tests and build
 ```
 
+The end-to-end tests use the built app in a real browser. Each test gets a
+vault of its own in the temp folder, so yours is never touched:
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e                  # builds the app, then runs the tests
+npx playwright show-report        # after a failure
+```
+
 ### 4. AI (optional)
 
 AI features use OpenAI's `gpt-6-luna` with your own key. Everything else works

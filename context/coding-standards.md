@@ -225,7 +225,7 @@ src/
 - Git behaviour is tested against real repositories in temp directories, with a local bare repository as the remote, never a mocked engine.
 - A test must fail when the code it covers is broken. Break the code once to prove it.
 - `src/lib/client-boundary.test.ts` keeps vault, filesystem and Git code out of the browser. Don't weaken it.
-- From phase 30, Playwright flows live in `e2e/` and run on a throwaway vault.
+- Playwright flows live in `e2e/` and run with `npm run test:e2e`. Take `test` and `expect` from `e2e/fixtures.ts`: each test gets its own vault, server and safe environment.
 
 ## Error Handling
 
