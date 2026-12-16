@@ -1,8 +1,8 @@
 import type { Output } from '@/cli/output'
 import { UsageError } from '@/cli/init'
+import { vaultLine } from '@/cli/vault-line'
 import { VaultError } from '@/lib/errors'
-import { toShownPath } from '@/lib/filesystem/paths'
-import { isVaultPathSetByHand, resolveVaultPath } from '@/lib/vault/config'
+import { resolveVaultPath } from '@/lib/vault/config'
 
 export type StartOptions = { port: string; open: boolean }
 
@@ -46,9 +46,7 @@ const toPort = (typed: string): number => {
 // The app shows its own setup screen, so only a line about it here
 const describeVault = async (output: Output): Promise<void> => {
   try {
-    const root = await resolveVaultPath()
-    const from = isVaultPathSetByHand() ? ', from DEVVAULT_PATH' : ''
-    output.info(`Vault: ${toShownPath(root)}${from}`)
+    output.info(vaultLine(await resolveVaultPath()))
   } catch (error) {
     if (!(error instanceof VaultError)) throw error
     if (error.code === 'VAULT_PATH_UNSET') {

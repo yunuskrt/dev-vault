@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -46,10 +46,18 @@ Defaults stand unless changed at load:
 
 - Depends on: 32a, only for the order of the commands in `program.ts` and the help
 - Decided at `/todo spec` on 2026-12-16: `sync` commits DevVault's changes first, then pulls and pushes
+- Answer at load on 2026-12-16: no remote gives exit code 1, after the commit (default kept)
 - Constraints:
   - CLI commands stay thin: commit and sync come from `src/lib/`, the same code as the app's Commit and Sync
   - Handle Git conflicts explicitly and never overwrite the user's changes (`context/coding-standards.md` § Git and Data Storage)
   - Git runs with `GIT_TERMINAL_PROMPT=0`, so a login prompt can't hang the command
+- **Deviations recorded during implementation:**
+  - The vault line moved to `src/cli/vault-line.ts`, which `start` uses too, so both print it the same way
+  - A paused rebase or merge is refused before the commit (`readGitOperation`), as a commit would land in the middle of it; the message names the paused operation and its abort command (`abortCommand` in `src/lib/git-panel.ts`, shared with the panel)
+  - Nothing to commit prints no line; the sync line follows
+  - Added: an empty `-m` is refused, as Git would fail on it with a vaguer message
+  - Added: with no vault set up, the line names `devvault init`, as the app's own message expects its setup screen; the CLI names its commands as `init` does
+  - The README and `CLAUDE.md` list `npm run devvault -- sync`
 - Verification:
   - **Never on the user's vault:** `DEVVAULT_HOME=<temp>/home` and `DEVVAULT_PATH=<temp>/vault` on every run, a seeded throwaway vault with a local bare repository as its remote, and a Git config with an empty `[credential] helper =`
   - Run `npm run devvault -- sync` with changes, without, with no remote and with a conflict made from a second clone; read `git log` of both sides

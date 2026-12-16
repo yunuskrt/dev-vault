@@ -30,6 +30,7 @@ Read the following to get the full context of the project:
 - **Production server**: `npm run start`
 - **Set up a vault**: `npm run devvault -- init` (changes which vault the user's app opens; test with `DEVVAULT_HOME` in a temp folder)
 - **Run the built app**: `npm run devvault -- start` (`--port`, `--no-open`)
+- **Sync a vault**: `npm run devvault -- sync` (`-m`; commits and pushes, so only with `DEVVAULT_PATH` on a throwaway vault)
 - **Seed a vault**: `DEVVAULT_PATH=<path> npm run seed`
 
 ## Important

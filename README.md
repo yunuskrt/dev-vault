@@ -67,6 +67,7 @@ npm run dev     # http://localhost:3000
 npm run build
 npm run start
 npm run devvault -- start   # the built app, opened in your browser
+npm run devvault -- sync    # commit, pull and push, as Sync in the app does
 npm test        # vitest
 npm run lint    # eslint
 npm run format  # prettier

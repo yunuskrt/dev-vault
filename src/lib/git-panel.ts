@@ -43,6 +43,9 @@ const FAILURE_SUMMARY: Record<GitErrorCode, string> = {
   GIT_FAILED: 'Git error',
 }
 
+export const abortCommand = (operation: GitOperation): string =>
+  `git ${operation} --abort`
+
 const OPERATION_LABEL: Record<GitOperation, string> = {
   rebase: 'Rebase',
   merge: 'Merge',
@@ -87,8 +90,7 @@ export const toGitPanelState = (
   // Before conflicts: nothing can be committed until this ends
   if (operation !== null) {
     const conflicts = status.conflicted.length
-    const abort =
-      operation === 'rebase' ? 'git rebase --abort' : `git ${operation} --abort`
+    const abort = abortCommand(operation)
 
     return {
       ...base,
