@@ -34,11 +34,9 @@ const AskQuestion = ({ ask, input }: Props) => {
         />
       )}
       <AiRequestStatus
-        state={state}
+        suggestion={ask}
         message={askMessage(state)}
         isMessageHidden={state.status === 'done'}
-        cancelId={ask.cancelId}
-        onCancel={ask.cancel}
         onRetry={() => send(asked)}
       />
       {state.status === 'done' && (

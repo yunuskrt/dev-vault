@@ -11,7 +11,6 @@ import {
 import { useAiSuggestion } from '@/hooks/useAiSuggestion'
 import { useAskItem } from '@/hooks/useAskItem'
 import { aiInputFromItem, canExplain, canOptimize } from '@/lib/ai-item'
-import { summaryMessage, tagsMessage } from '@/lib/ai-messages'
 import type {
   AiExplanation,
   AiOptimizedPrompt,
@@ -20,12 +19,11 @@ import type {
 } from '@/types/ai'
 import type { DashboardItem } from '@/types/dashboard'
 import AiButton from '@/components/dashboard/ai-suggestions/AiButton'
-import AiRequestStatus from '@/components/dashboard/ai-suggestions/AiRequestStatus'
 import AskQuestion from '@/components/dashboard/item-drawer/ai-suggestions/AskQuestion'
 import Explanation from '@/components/dashboard/item-drawer/ai-suggestions/Explanation'
 import PromptOptimization from '@/components/dashboard/item-drawer/ai-suggestions/PromptOptimization'
-import SummarySuggestion from '@/components/dashboard/item-drawer/ai-suggestions/SummarySuggestion'
-import TagSuggestions from '@/components/dashboard/item-drawer/ai-suggestions/TagSuggestions'
+import Summarize from '@/components/dashboard/item-drawer/ai-suggestions/Summarize'
+import SuggestTags from '@/components/dashboard/item-drawer/ai-suggestions/SuggestTags'
 
 type Props = {
   item: DashboardItem
@@ -53,8 +51,6 @@ const AiSuggestions = ({ item, idPrefix, onContentSaved }: Props) => {
 
   const input = aiInputFromItem(item)
   if (!input) return null
-
-  const suggested = tags.state.status === 'done' ? tags.state.data.tags : []
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
@@ -108,40 +104,8 @@ const AiSuggestions = ({ item, idPrefix, onContentSaved }: Props) => {
         </div>
       </div>
 
-      <AiRequestStatus
-        state={tags.state}
-        message={tagsMessage(tags.state)}
-        isMessageHidden={suggested.length > 0}
-        cancelId={tags.cancelId}
-        onCancel={tags.cancel}
-        onRetry={() => tags.ask(input)}
-      />
-      {suggested.length > 0 && (
-        <TagSuggestions
-          item={item}
-          tags={suggested}
-          idPrefix={idPrefix}
-          onEmpty={() => tags.clear()}
-          onSaved={() => tags.clear()}
-        />
-      )}
-
-      <AiRequestStatus
-        state={summary.state}
-        message={summaryMessage(summary.state)}
-        isMessageHidden={summary.state.status === 'done'}
-        cancelId={summary.cancelId}
-        onCancel={summary.cancel}
-        onRetry={() => summary.ask(input)}
-      />
-      {summary.state.status === 'done' && (
-        <SummarySuggestion
-          item={item}
-          summary={summary.state.data.summary}
-          onDismiss={() => summary.clear()}
-          onSaved={() => summary.clear()}
-        />
-      )}
+      <SuggestTags item={item} idPrefix={idPrefix} tags={tags} input={input} />
+      <Summarize item={item} summary={summary} input={input} />
 
       <Explanation explain={explain} input={input} />
       <PromptOptimization

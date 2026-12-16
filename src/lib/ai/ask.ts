@@ -2,6 +2,7 @@ import 'server-only'
 
 import { z } from 'zod'
 import { askForText } from '@/lib/ai/client'
+import { AI_ANSWER_MAX_TOKENS } from '@/lib/ai/config'
 import {
   aiItemSchema,
   assertSomethingToSend,
@@ -38,7 +39,7 @@ export const askAboutItem = async (
   const text = await askForText({
     instructions: INSTRUCTIONS,
     input: `${itemText(item)}\n\nQuestion: ${question}`,
-    maxOutputTokens: 2_000,
+    maxOutputTokens: AI_ANSWER_MAX_TOKENS,
     effort: 'low',
     signal,
   })
