@@ -66,7 +66,7 @@ const VaultAlertRow = ({
             <button
               type="button"
               onClick={onOpenIssues}
-              className={cn(rowClass, 'text-amber-500')}
+              className={cn(rowClass, 'text-warning-text')}
             >
               <FileWarning aria-hidden="true" className="size-3.5 shrink-0" />
               <span className={collapsed ? 'sr-only' : 'flex-1 truncate'}>

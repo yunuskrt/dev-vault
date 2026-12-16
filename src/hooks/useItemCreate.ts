@@ -187,7 +187,14 @@ export const useItemCreate = ({
       onDone()
     })
     toast.success(`Created "${item.title}"`, {
-      action: { label: 'Open', onClick: () => openCreated(item) },
+      action: {
+        label: 'Open',
+        onClick: (event) => {
+          // Sonner refocuses the page when the toast goes; now, not later
+          event.currentTarget.blur()
+          openCreated(item)
+        },
+      },
     })
   }
 

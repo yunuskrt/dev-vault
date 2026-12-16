@@ -39,7 +39,7 @@ const EditorSettingsSection = ({}: Props) => {
           For code you edit and code you read. Kept in this browser, so your
           vault doesn&apos;t change.
         </p>
-        <p role="status" className="text-sm text-amber-500">
+        <p role="status" className="text-sm text-warning-text">
           {!isStored &&
             'Your browser refuses to save these. They last until you close or reload this tab.'}
         </p>
