@@ -15,9 +15,9 @@ const SUMMARY =
 const IMPROVED = 'Improved by the fake OpenAI server.'
 
 const KEY_REFUSED =
-  'OpenAI refused the key. Check OPENAI_API_KEY in .env.local; a key set in the terminal wins over the file.'
+  'OpenAI refused the key. Check OPENAI_API_KEY in ~/.devvault/.env; a key set in the terminal wins over the file.'
 const NO_KEY =
-  "AI isn't set up. Add OPENAI_API_KEY to .env.local and restart DevVault."
+  "AI isn't set up. Add OPENAI_API_KEY to ~/.devvault/.env and restart DevVault."
 
 const openSnippet = async (page: Page): Promise<Locator> => {
   await visit(page, '/items/snippet')

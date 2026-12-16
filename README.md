@@ -15,6 +15,9 @@ One command sets it up on each computer:
 npm run devvault -- init
 ```
 
+`npm run devvault -- <command>` runs a command from this source folder. Where
+DevVault is installed with npm, the same command is `devvault <command>`.
+
 It asks whether to create a new vault, use a folder on this computer, or clone
 the vault from a Git address. With arguments it asks nothing:
 
@@ -33,8 +36,10 @@ npm run devvault -- init ~/devvault --clone <address>    # from another computer
   command again to change to another vault.
 
 **`DEVVAULT_PATH`** wins over the saved path. You only need it to use another
-vault for a while, or for the sample vault below. Set it in your shell or in
-`.env.local` in the project root (it is gitignored):
+vault for a while, or for the sample vault below. Set it in your shell, in
+`~/.devvault/.env` (next to `settings.json`), or, in this source folder, in
+`.env.local` in the project root (it is gitignored). The shell wins over
+`.env.local`, and `.env.local` wins over `~/.devvault/.env`:
 
 ```bash
 DEVVAULT_PATH=~/devvault
@@ -88,7 +93,8 @@ npx playwright show-report        # after a failure
 ### 4. AI (optional)
 
 AI features use OpenAI's `gpt-6-luna` with your own key. Everything else works
-without one. Add the key to `.env.local`:
+without one. Add the key to `~/.devvault/.env`, or, in this source folder, to
+`.env.local`:
 
 ```bash
 OPENAI_API_KEY=sk-...
@@ -96,8 +102,8 @@ OPENAI_API_KEY=sk-...
 
 - Restart DevVault after changing it.
 - A key set in your terminal (for example in your shell profile) wins over
-  `.env.local`, so a new key in the file changes nothing while the old one is
-  still set there.
+  both files, and `.env.local` wins over `~/.devvault/.env`. A new key in a
+  file changes nothing while an old one is still set before it.
 - DevVault never writes the key and never stores it in your vault.
 - An item's text is sent to OpenAI only when you click an AI button, with
   `store: false`: it isn't kept in your account's logs, but OpenAI may hold it

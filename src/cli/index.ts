@@ -3,12 +3,16 @@ import { createOutput, ignoreClosedPipe } from '@/cli/output'
 import { runCli } from '@/cli/program'
 import { createAsk } from '@/cli/questions'
 import { createStartSystem } from '@/cli/start-system'
+import { loadSettingsEnv } from '@/lib/vault/settings-env'
 
 const main = async (): Promise<void> => {
   const { stdin, stdout, stderr } = process
   ignoreClosedPipe(stdout)
   ignoreClosedPipe(stderr)
   const output = createOutput(stdout, stderr)
+  // Before any command reads DEVVAULT_PATH; `start` passes it to the app
+  const { warning } = loadSettingsEnv()
+  if (warning) output.warning(warning)
   // `start` stops the app itself, and calls that a normal end
   const interrupts = createInterrupts()
 

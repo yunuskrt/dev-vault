@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { VAULT_PATH_UNSET_MESSAGE, VaultError } from '@/lib/errors'
 import { resolveInVault, toAbsolutePath } from '@/lib/filesystem/paths'
+import { SETTINGS_ENV_FILE } from '@/lib/messages'
 import { CONFIG_PATH } from '@/lib/vault/layout'
 import { vaultConfigSchema } from '@/lib/vault/schema'
 import { readSettings } from '@/lib/vault/settings'
@@ -43,13 +44,13 @@ export const resolveEnvVaultPath = async (): Promise<string> => {
   if (!raw) {
     throw new VaultError(
       'VAULT_PATH_UNSET',
-      `${ENV_VAR} is not set. Add \`${ENV_VAR}=/absolute/path/to/your/vault\` to .env.local in the project root — see the README.`,
+      `${ENV_VAR} is not set. Set it in the terminal to the full path of the vault to seed — see the README.`,
     )
   }
 
   return existingFolder(toAbsolutePath(raw), {
-    file: `${ENV_VAR} points at a file, not a directory. Correct the path in .env.local and restart DevVault.`,
-    missing: `${ENV_VAR} points at a directory that does not exist. If your vault is on another disk, connect it. If you moved it, correct the path in .env.local and restart DevVault. For a new vault, create the directory first.`,
+    file: `${ENV_VAR} points at a file, not a directory. Correct it in ${SETTINGS_ENV_FILE} or the terminal, wherever it is set, and restart DevVault.`,
+    missing: `${ENV_VAR} points at a directory that does not exist. If your vault is on another disk, connect it. If you moved it, correct it in ${SETTINGS_ENV_FILE} or the terminal, wherever it is set, and restart DevVault. For a new vault, create the directory first.`,
   })
 }
 
@@ -63,9 +64,9 @@ export const resolveVaultPath = async (): Promise<string> => {
   }
 
   return existingFolder(remembered, {
-    file: 'The path of your vault is a file, not a directory. Choose it again on the setup screen, or with `npm run devvault -- init`.',
+    file: 'The path of your vault is a file, not a directory. Choose it again on the setup screen, or with `devvault init`.',
     missing:
-      "Your vault's directory does not exist. If it is on another disk, connect it. If you moved it, choose it again on the setup screen, or with `npm run devvault -- init`.",
+      "Your vault's directory does not exist. If it is on another disk, connect it. If you moved it, choose it again on the setup screen, or with `devvault init`.",
   })
 }
 

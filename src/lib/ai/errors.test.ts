@@ -88,4 +88,13 @@ describe('toAiError', () => {
     })
     expect(error.message).not.toContain('private text')
   })
+
+  it('names the settings file where a key is set', () => {
+    expect(new AiError('NO_KEY').message).toBe(
+      "AI isn't set up. Add OPENAI_API_KEY to ~/.devvault/.env and restart DevVault.",
+    )
+    expect(toAiError(apiError(401)).message).toBe(
+      'OpenAI refused the key. Check OPENAI_API_KEY in ~/.devvault/.env; a key set in the terminal wins over the file.',
+    )
+  })
 })

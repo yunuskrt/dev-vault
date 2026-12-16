@@ -2,6 +2,7 @@
 
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -23,6 +24,20 @@ type Packed = {
 }
 
 type Ran = { code: number | null; out: string }
+
+// A path of the app, and a text it must show
+type PageCheck = [string, string]
+
+const DASHBOARD: PageCheck[] = [['/', 'Dashboard']]
+
+// Only the settings file can have set these two
+const FROM_SETTINGS_FILE: PageCheck[] = [
+  ['/settings', 'From DEVVAULT_PATH'],
+  ['/settings', 'Key set'],
+]
+
+// Nothing listens here, so the fake key can't reach OpenAI
+const NO_OPENAI = 'http://127.0.0.1:9/v1'
 
 const fail = (message: string): never => {
   throw new Error(message)
@@ -173,10 +188,19 @@ const waitFor = async (
   }
 }
 
+const expectPages = async (base: string, pages: PageCheck[]): Promise<void> => {
+  for (const [page, text] of pages) {
+    if (!(await (await fetch(`${base}${page}`)).text()).includes(text)) {
+      throw new Error(`${page} did not show "${text}".`)
+    }
+  }
+}
+
 // In its own group, so Ctrl+C reaches it as it does from a terminal
 const checkStart = async (
   command: string[],
   options: { cwd: string; env: NodeJS.ProcessEnv },
+  pages: PageCheck[],
 ): Promise<void> => {
   const port = await freePort()
   const [program, ...rest] = command
@@ -201,19 +225,82 @@ const checkStart = async (
     const base = `http://127.0.0.1:${port}`
     const ping = await fetch(`${base}/api/ping`)
     if (ping.status !== 204) throw new Error(`/api/ping gave ${ping.status}.`)
-    if (!(await (await fetch(base)).text()).includes('Dashboard')) {
-      throw new Error('The dashboard did not open.')
-    }
+    await expectPages(base, pages)
     process.kill(group, 'SIGINT')
     await waitFor(() => exitCode !== undefined, 'the app to stop')
     if (exitCode !== 0 || !printed.includes('DevVault stopped.')) {
       throw new Error(`Ctrl+C gave ${exitCode}:\n${printed}`)
     }
     if (!(await isFree(port))) throw new Error(`Port ${port} is still taken.`)
-    console.log('✓ start answered, opened the dashboard and stopped on Ctrl+C')
+    console.log(`✓ start served ${pages[0][0]} and stopped on Ctrl+C`)
   } finally {
     if (exitCode === undefined) process.kill(group, 'SIGKILL')
   }
+}
+
+const isAnswering = async (base: string): Promise<boolean> => {
+  try {
+    return (await fetch(`${base}/api/ping`)).ok
+  } catch {
+    return false
+  }
+}
+
+// Without the CLI, so the app must read the settings file itself
+const checkAppAlone = async (
+  prefix: string,
+  env: NodeJS.ProcessEnv,
+): Promise<void> => {
+  const root = path.join(prefix, 'lib', 'node_modules', packageJson.name)
+  const next = createRequire(path.join(root, 'package.json')).resolve(
+    'next/dist/bin/next',
+  )
+  const node = process.env.DEVVAULT_TEST_NODE?.trim() || process.execPath
+  const port = await freePort()
+  const app = spawn(node, [next, 'start', '-H', '127.0.0.1', '-p', `${port}`], {
+    cwd: root,
+    env,
+    stdio: ['ignore', 'ignore', 'pipe'],
+  })
+  let printed = ''
+  let exitCode: number | null | undefined
+  app.stderr.on('data', (chunk: Buffer) => (printed += chunk.toString()))
+  app.once('exit', (code) => (exitCode = code))
+  const base = `http://127.0.0.1:${port}`
+
+  try {
+    const until = Date.now() + LIMIT_MS.command
+    while (!(await isAnswering(base))) {
+      if (exitCode !== undefined) throw new Error(`next start:\n${printed}`)
+      if (Date.now() > until) throw new Error('next start did not answer.')
+      await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+    await expectPages(base, FROM_SETTINGS_FILE)
+    console.log('✓ The app alone read DEVVAULT_PATH and the key from the file')
+  } finally {
+    if (exitCode === undefined) app.kill('SIGTERM')
+    await waitFor(() => exitCode !== undefined, 'next start to stop')
+  }
+}
+
+// The installed copy has no .env.local, so the file is all there is
+const checkSettingsFile = async (
+  command: string[],
+  options: { cwd: string; env: NodeJS.ProcessEnv },
+  prefix: string,
+  vault: string,
+): Promise<void> => {
+  const home = options.env.DEVVAULT_HOME ?? fail('No DEVVAULT_HOME')
+  fs.writeFileSync(
+    path.join(home, '.env'),
+    `DEVVAULT_PATH=${vault}\nOPENAI_API_KEY=sk-fake-for-tests\n`,
+  )
+  const env: NodeJS.ProcessEnv = { ...options.env, OPENAI_BASE_URL: NO_OPENAI }
+  delete env.DEVVAULT_PATH
+  delete env.OPENAI_API_KEY
+
+  await checkStart(command, { cwd: options.cwd, env }, FROM_SETTINGS_FILE)
+  await checkAppAlone(prefix, env)
 }
 
 const checkCommands = async (base: string, prefix: string): Promise<void> => {
@@ -240,7 +327,7 @@ const checkCommands = async (base: string, prefix: string): Promise<void> => {
   }).out.trim()
   console.log(`✓ --version and init ran on Node ${nodeVersion}`)
 
-  await checkStart([program, ...rest], { cwd, env })
+  await checkStart([program, ...rest], { cwd, env }, DASHBOARD)
 
   git('init', '--bare', path.join(base, 'remote.git'))
   git('-C', vault, 'remote', 'add', 'origin', path.join(base, 'remote.git'))
@@ -252,6 +339,8 @@ const checkCommands = async (base: string, prefix: string): Promise<void> => {
   }
   git('--git-dir', path.join(base, 'remote.git'), 'log', '-1')
   console.log('✓ sync committed the note and pushed it')
+
+  await checkSettingsFile([program, ...rest], { cwd, env }, prefix, vault)
 }
 
 const main = async (): Promise<void> => {

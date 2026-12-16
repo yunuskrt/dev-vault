@@ -25,11 +25,12 @@ const settingsSchema = z.looseObject({
 
 export type Settings = z.infer<typeof settingsSchema>
 
-const settingsFile = (): string =>
-  path.join(
-    process.env.DEVVAULT_HOME?.trim() || path.join(os.homedir(), '.devvault'),
-    'settings.json',
-  )
+// Also the folder of `.env`, which settings-env.ts reads
+export const settingsFolder = (
+  env: Record<string, string | undefined> = process.env,
+): string => env.DEVVAULT_HOME?.trim() || path.join(os.homedir(), '.devvault')
+
+const settingsFile = (): string => path.join(settingsFolder(), 'settings.json')
 
 const invalid = (reason: string): VaultError =>
   new VaultError(

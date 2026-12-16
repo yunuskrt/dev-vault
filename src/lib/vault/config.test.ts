@@ -52,7 +52,7 @@ describe('resolveVaultPath', () => {
       await expect(resolveEnvVaultPath()).rejects.toThrow(
         /DEVVAULT_PATH is not set/,
       )
-      await expect(resolveEnvVaultPath()).rejects.toThrow(/\.env\.local/)
+      await expect(resolveEnvVaultPath()).rejects.toThrow(/in the terminal/)
     })
   })
 
@@ -77,6 +77,7 @@ describe('resolveVaultPath', () => {
       expect(message).toMatch(/connect it/)
       expect(message).not.toMatch(/seed/)
       expect(message).not.toContain('/nope')
+      expect(message).toContain('~/.devvault/.env or the terminal')
     })
   })
 
@@ -87,6 +88,9 @@ describe('resolveVaultPath', () => {
 
     await withEnv(file, async () => {
       await expect(resolveVaultPath()).rejects.toThrow(/not a directory/)
+      await expect(resolveVaultPath()).rejects.toThrow(
+        '~/.devvault/.env or the terminal',
+      )
     })
   })
 
@@ -157,8 +161,9 @@ describe('the remembered vault', () => {
       const { code, message } = error as VaultError
       expect(code).toBe('VAULT_PATH_INVALID')
       expect(message).toMatch(/connect it/)
-      expect(message).toContain('npm run devvault -- init')
-      expect(message).not.toContain('.env.local')
+      expect(message).toContain('`devvault init`')
+      expect(message).not.toContain('npm run')
+      expect(message).not.toContain('.env')
       expect(message).not.toContain('/nope')
     })
   })

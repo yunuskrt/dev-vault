@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { VaultError } from '@/lib/errors'
 import { GitError } from '@/lib/git/errors'
 import { toAddress } from '@/lib/git/setup'
+import { SETTINGS_ENV_FILE } from '@/lib/messages'
 import {
   action,
   readAction,
@@ -93,7 +94,7 @@ const assertNotSetByHand = (): void => {
   if (isVaultPathSetByHand()) {
     throw new VaultError(
       'VAULT_PATH_SET_BY_HAND',
-      '`DEVVAULT_PATH` is set, so DevVault keeps opening that folder. Remove it from `.env.local` and restart DevVault to set up a vault here.',
+      `\`DEVVAULT_PATH\` is set, so DevVault keeps opening that folder. Remove it from \`${SETTINGS_ENV_FILE}\` or the terminal and restart DevVault to set up a vault here.`,
     )
   }
 }
