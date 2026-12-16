@@ -61,6 +61,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 ## Part 7 — CLI & Release
 
 - [ ] **Phase 31 — CLI Init**: `devvault init` creates or connects a vault and remembers where it is.
+- [ ] **Phase 41 — Setup in the UI**: Create or clone a vault and add a remote without the terminal.
 - [ ] **Phase 32 — CLI Start & Sync**: `devvault start` runs the app; `devvault sync` commits, pulls, pushes.
 - [ ] **Phase 33 — Packaging**: App and CLI in one npm package, tested from a clean install.
 - [ ] **Phase 34 — Release**: CI, README, license and changelog, then publish to npm.
@@ -68,7 +69,6 @@ This file is for developer-side use and is edited only through `/todo` or on req
 ## Part 8 — After Release
 
 - [ ] **Phase 40 — MCP Server**: AI tools on the same computer search, read and save vault items.
-- [ ] **Phase 35 — Item History**: See an item's past versions and restore one.
 - [ ] **Phase 36 — Multiple Vaults**: Add, switch and manage vault repositories.
 
 ---
@@ -88,6 +88,8 @@ This file is for developer-side use and is edited only through `/todo` or on req
 | 34 | Gap | Never opened on a real phone. Part 4 of the same guide covers Android; a real iPhone can't reach the app |
 | 34 | Gap | The end-to-end tests have only run on macOS, never on Windows or Linux |
 | 40 | Decide | Which actions AI tools get; may they delete, commit and sync |
+| 41 | Gap | Choosing the vault, cloning it and adding a remote only work in the terminal and `.env.local`; share the code with `devvault init` |
+| 41 | Decide | What the UI does when `DEVVAULT_PATH` is already set by hand |
 
 ## Deferred
 

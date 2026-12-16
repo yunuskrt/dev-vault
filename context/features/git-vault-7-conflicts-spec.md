@@ -126,7 +126,6 @@ Drive real conflicts against a second clone:
 
 - A three-way merge editor. Keep mine / keep theirs / open in editor is the
   scope; a diff view inside DevVault is not.
-- Per-item history and version restore — todo phase 6.
 - Multi-vault management — todo phase 6.
 - `devvault init` — todo phase 4.
 

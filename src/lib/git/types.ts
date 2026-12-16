@@ -58,7 +58,7 @@ export interface GitService {
   conflictedPaths(): Promise<string[]>
   // Those that Git's ignore rules hide, except files it already tracks
   ignoredPaths(paths: string[]): Promise<string[]>
-  log(opts?: { path?: string; limit?: number }): Promise<GitCommit[]>
+  log(opts?: { limit?: number }): Promise<GitCommit[]>
   isInLastCommit(path: string): Promise<boolean>
   hasChanges(path: string): Promise<boolean>
   stage(paths: string[]): Promise<void>

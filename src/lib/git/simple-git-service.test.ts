@@ -264,33 +264,6 @@ describe('log', () => {
     expect(commits).toHaveLength(1)
     expect(commits[0].message).toBe('third')
   })
-
-  it('follows a path across a rename', async () => {
-    const root = await makeRepo()
-    await write(root, 'old.md', 'a')
-    commitAll(root, 'create')
-    git(root, 'mv', 'old.md', 'new.md')
-    commitAll(root, 'rename')
-    // Shows that the path filter works, and that history crosses the rename
-    await write(root, 'unrelated.md', 'x')
-    commitAll(root, 'unrelated')
-
-    const commits = await createGitService(root).log({ path: 'new.md' })
-
-    expect(commits.map((c) => c.message)).toEqual(['rename', 'create'])
-  })
-
-  it('reports only the commits touching the given path', async () => {
-    const root = await makeRepo()
-    await write(root, 'a.md', 'a')
-    commitAll(root, 'touches a')
-    await write(root, 'b.md', 'b')
-    commitAll(root, 'touches b')
-
-    const commits = await createGitService(root).log({ path: 'a.md' })
-
-    expect(commits.map((c) => c.message)).toEqual(['touches a'])
-  })
 })
 
 describe('ignoredPaths', () => {

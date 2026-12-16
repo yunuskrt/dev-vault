@@ -66,13 +66,13 @@ Answered at load on 2026-12-14:
 
 - Commit only this item, or everything? **Everything**, the same as the sidebar. Two buttons with the same name must do the same thing
 - Hide the footer when there is nothing to commit, or show it disabled? **Hide it** (default), so the content gets the space
-- An Undo in the toast after a delete? **No** (default). `new` items would need a copy kept somewhere, and phase 35 restores old versions
+- An Undo in the toast after a delete? **No** (default). `new` items would need a copy kept somewhere
 - Fix the drawer that can't close while a save is running? **Yes, here**. It was found in 19a and wasn't in this spec before
 
 ## Out of Scope
 
 - Deleting a collection: phase 22. It can use the same dialog
-- Bringing a deleted item back: phase 35
+- Bringing a deleted item back
 - Sync from the drawer: the sidebar has it
 - A commit message typed by the user: the CLI may offer it later
 

@@ -24,7 +24,7 @@ Four short notes in `context/docs/`, already adapted to the vault. `/todo spec` 
 
 Phases 25–27 have a second note, `ai-notes.md`, with the decisions and the technical side. It doesn't come from DevStash.
 
-Phases 31–36 (CLI, packaging, release, item history, several vaults) have no match in DevStash.
+Phases 31–34, 36 and 41 (CLI, packaging, release, several vaults, setup in the UI) have no match in DevStash.
 
 ## What changes for a vault
 

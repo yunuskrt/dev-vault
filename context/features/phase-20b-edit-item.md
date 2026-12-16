@@ -66,7 +66,6 @@ Defaults confirmed at load on 2026-12-14:
 - Code and Markdown editors: 20c
 - Changing the type or the id of an item
 - Choosing collections: phase 22. The form doesn't touch them
-- Older versions of an item: phase 35
 
 ## Notes
 

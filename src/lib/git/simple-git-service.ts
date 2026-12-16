@@ -341,16 +341,12 @@ export const createGitService = (root: string): GitService => {
 
     remotes: listRemotes,
 
-    async log({ path, limit }: { path?: string; limit?: number } = {}): Promise<
-      GitCommit[]
-    > {
+    async log({ limit }: { limit?: number } = {}): Promise<GitCommit[]> {
       try {
         const result = await git.log({
           // `%cI` is ISO 8601, which Git's default format is not
           format: { hash: '%H', message: '%s', author: '%an', date: '%cI' },
           ...(limit === undefined ? {} : { maxCount: limit }),
-          // simple-git adds `--follow` for a file, so history survives a rename
-          ...(path === undefined ? {} : { file: path }),
         })
 
         return result.all.map((commit) => ({

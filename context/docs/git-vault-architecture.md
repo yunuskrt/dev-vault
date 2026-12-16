@@ -365,7 +365,7 @@ one more entry in the §2.4 column.
         │      ├──► lib/markdown/         frontmatter ⇄ Item
         │      └──► lib/vault/schema.ts   Zod, at the boundary
         │
-        └──► lib/git/                     status, commit, sync, history
+        └──► lib/git/                     status, commit, sync
                └──► simple-git ──► git binary
 ```
 
@@ -515,7 +515,7 @@ export interface GitService {
   stage(paths: string[]): Promise<void>
   commit(message: string): Promise<{ hash: string }>
   sync(): Promise<SyncOutcome>
-  log(opts?: { path?: string; limit?: number }): Promise<GitCommit[]>
+  log(opts?: { limit?: number }): Promise<GitCommit[]>
   fileAtRevision(path: string, hash: string): Promise<string>
   discard(paths: string[]): Promise<void>
   resolve(path: string, side: 'ours' | 'theirs'): Promise<void>
@@ -658,16 +658,6 @@ Because items are one-file-per-item with stable frontmatter serialization, a
 conflict is almost always *"this item changed on both machines"* — which makes
 per-item "keep mine / keep theirs" a genuinely adequate UI. That is a payoff of
 §3.4's decision not to keep a central index file.
-
-### 5.8 History (roadmap phase 6)
-
-```ts
-await git.log({ file: path, maxCount: 20 })     // per-item history
-await git.show([`${hash}:${path}`])             // an item at a revision
-```
-
-`git log --follow` tracks a file through renames — worth it given §3.2 lets paths
-change.
 
 ### 5.9 Isolation and safety
 

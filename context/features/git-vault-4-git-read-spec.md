@@ -70,8 +70,9 @@ instead of blocking a request on an invisible password prompt (§5.9).
 - `status()` — one `git.status()` call mapped to `GitStatus`. `simple-git` runs
   `git status --porcelain=v2 --branch`, giving branch, upstream, ahead/behind and
   every changed path in a single subprocess.
-- `log({ path?, limit? })` — for the panel's "last commit" timestamp and, later,
-  item history. Use `--follow` when a path is given (§3.2 lets paths change).
+- `log({ path?, limit? })` — for the panel's "last commit" timestamp. Use
+  `--follow` when a path is given (§3.2 lets paths change). The `path` option was
+  removed on 2026-12-16, as nothing used it.
 - Repository preflight, run once and cached for the process: `git --version`
   present, `checkIsRepo()` true, `user.name` and `user.email` configured. A vault
   directory that is not a Git repository is a normal state (spec 1's seed script
@@ -133,7 +134,6 @@ Exercise real repository states against the seeded vault:
 - The Sync button doing anything.
 - Conflict resolution UI — spec 7. Detecting the conflict *state* for the panel
   is in scope; acting on it is not.
-- Per-item history UI — todo phase 6.
 
 ## References
 

@@ -82,6 +82,6 @@ None of these block phase 15.
 1. **Groundwork first, or features first?** Phases 15 to 17 change nothing you can see. Doing them first means new code is linted from the start. Phase 17 could wait; run `/todo list 18` after phase 16 to skip ahead.
 2. **The OpenAI key.** With no hosted version, each user brings their own key and AI is optional. This follows from the npm decision, so say so if you expected something else.
 3. **AI before release?** Search, editing and the CLI make a complete first version. Releasing before phases 25 to 27 would be quicker.
-4. **Item history and multiple vaults** are placed after release, as in the old list.
+4. **Multiple vaults** are placed after release, as in the old list.
 5. **Permissions and alerts.** `.claude/settings.json` was left alone. It could allow more browser tools for fewer prompts, play a sound when Claude finishes, and drop its broad read access to your whole home folder.
 6. **A pull request per feature?** `/feature complete` merges to main directly. Once CI exists (phase 34), pull requests would let it check each change first.
