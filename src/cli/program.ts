@@ -4,10 +4,16 @@ import packageJson from '@/../package.json'
 import { init, UsageError, type InitOptions } from '@/cli/init'
 import type { Output } from '@/cli/output'
 import { CancelledError, type Ask } from '@/cli/questions'
+import { start, type StartOptions, type StartSystem } from '@/cli/start'
 import { VaultError } from '@/lib/errors'
 import { describeForLog, GitError, redactCredentials } from '@/lib/git/errors'
 
-export type Tools = { ask: Ask | null; output: Output }
+// `startSystem` only for `start`, which fails without one
+export type Tools = {
+  ask: Ask | null
+  output: Output
+  startSystem?: StartSystem
+}
 
 const NO_GIT =
   'Git is not installed. On a Mac, run `xcode-select --install`. Otherwise, get it from https://git-scm.com/downloads. Then run this again.'
@@ -27,7 +33,10 @@ const messageOf = (error: unknown): string => {
   return `Something went wrong: ${describeForLog(error)}`
 }
 
-const createProgram = (tools: Tools): Command => {
+// A command that ends on its own code, such as `start`, sets it here
+type ExitCode = { value: number }
+
+const createProgram = (tools: Tools, exitCode: ExitCode): Command => {
   const { output } = tools
   // Copied to each command, so it has to come before them
   const program = new Command('devvault')
@@ -59,12 +68,28 @@ const createProgram = (tools: Tools): Command => {
         init({ folder, ...options }, tools),
     )
 
+  program
+    .command('start')
+    .description(
+      'Run DevVault on this computer and open it in your browser. Ctrl+C stops it.',
+    )
+    .option('-p, --port <port>', 'the port to run on', '3000')
+    .option('--no-open', "don't open a browser")
+    .action(async (options: StartOptions) => {
+      if (!tools.startSystem) throw new Error('No way to start the app.')
+      exitCode.value = await start(options, {
+        output,
+        system: tools.startSystem,
+      })
+    })
+
   return program
 }
 
 // Returns the exit code. `args` is what the user typed after `devvault`
 export const runCli = async (args: string[], tools: Tools): Promise<number> => {
-  const program = createProgram(tools)
+  const exitCode: ExitCode = { value: 0 }
+  const program = createProgram(tools, exitCode)
 
   if (args.length === 0) {
     tools.output.info(program.helpInformation().trimEnd())
@@ -73,7 +98,7 @@ export const runCli = async (args: string[], tools: Tools): Promise<number> => {
 
   try {
     await program.parseAsync(args, { from: 'user' })
-    return 0
+    return exitCode.value
   } catch (error) {
     // Commander has already said what is wrong
     if (error instanceof CommanderError) return error.exitCode

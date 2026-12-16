@@ -1,11 +1,11 @@
 import 'server-only'
 
-import { spawn } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { VaultError } from '@/lib/errors'
 import { resolveInVault } from '@/lib/filesystem/paths'
+import { runOpener } from '@/lib/opener'
 
 // Security: no shell, path checked. See code-notes.md § Opening a file
 
@@ -54,24 +54,6 @@ const RUNNABLE_EXTENSIONS = new Set([
 const WINDOWS_COMMAND_CHARACTERS = /[&^%;,=]/
 
 const ANY_EXECUTE_BIT = 0o111
-
-// The editor outlives the request, and unread output would block it
-const SPAWN_OPTIONS = { detached: true, stdio: 'ignore' } as const
-
-// Each command is written out: context/docs/code-notes.md § Opening a file
-const spawnOpener = (target: string) => {
-  switch (process.platform) {
-    case 'darwin':
-      return spawn('open', [target], SPAWN_OPTIONS)
-    case 'win32':
-      // The first argument is a window title, so it has to be there
-      return spawn('cmd', ['/c', 'start', '', target], SPAWN_OPTIONS)
-    case 'linux':
-      return spawn('xdg-open', [target], SPAWN_OPTIONS)
-    default:
-      return null
-  }
-}
 
 const refuse = (message: string): VaultError =>
   new VaultError('OPEN_FAILED', message)
@@ -125,32 +107,17 @@ export const openInDefaultApp = async (
   const target = resolveInVault(root, relativePath)
   await checkOpenable(root, relativePath, target)
 
-  await new Promise<void>((resolve, reject) => {
-    const child = spawnOpener(target)
-
-    if (!child) {
-      reject(
-        new VaultError(
-          'OPEN_FAILED',
-          'DevVault cannot open files on this platform. Open the file in your editor manually.',
-        ),
-      )
-      return
-    }
-
-    child.once('error', () => {
-      reject(
-        new VaultError(
-          'OPEN_FAILED',
-          'DevVault could not open that file. Open it in your editor manually.',
-        ),
-      )
-    })
-
-    // Lets the server exit while the editor is still open
-    child.once('spawn', () => {
-      child.unref()
-      resolve()
-    })
-  })
+  const result = await runOpener(target)
+  if (result === 'unsupported') {
+    throw new VaultError(
+      'OPEN_FAILED',
+      'DevVault cannot open files on this platform. Open the file in your editor manually.',
+    )
+  }
+  if (result === 'failed') {
+    throw new VaultError(
+      'OPEN_FAILED',
+      'DevVault could not open that file. Open it in your editor manually.',
+    )
+  }
 }

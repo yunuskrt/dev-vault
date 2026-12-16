@@ -1,4 +1,5 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import net from 'node:net'
 import path from 'node:path'
 
 import { expect, test } from './fixtures'
@@ -53,4 +54,73 @@ test('sets up a vault, which the app then opens', async ({
   expect(run(folder, 'git', 'status', '--short')).toBe(
     'A  notes/first-note.md\n',
   )
+})
+
+const START_LIMIT_MS = 30_000
+
+// Free now; nothing else on this computer is likely to take it meanwhile
+const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const server = net.createServer()
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as net.AddressInfo
+      server.close(() => resolve(port))
+    })
+  })
+
+const isFree = (port: number): Promise<boolean> =>
+  new Promise((resolve) => {
+    const server = net.createServer()
+    server.once('error', () => resolve(false))
+    server.listen(port, '127.0.0.1', () => server.close(() => resolve(true)))
+  })
+
+test('starts the app with devvault start, and Ctrl+C stops it', async ({
+  page,
+  vault,
+}) => {
+  const port = await freePort()
+  // Through npm, in its own group, as a person runs it in a terminal
+  const cli = spawn(
+    'npm',
+    ['run', '-s', 'devvault', '--', 'start', '--no-open', '--port', `${port}`],
+    {
+      cwd: PROJECT_ROOT,
+      env: vault.env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      detached: true,
+    },
+  )
+  if (cli.pid === undefined) throw new Error('npm did not start')
+  const group = -cli.pid
+  let printed = ''
+  cli.stdout.on('data', (chunk: Buffer) => (printed += chunk.toString()))
+  cli.stderr.on('data', (chunk: Buffer) => (printed += chunk.toString()))
+  const exited = new Promise<number | null>((resolve) =>
+    cli.once('exit', (code) => resolve(code)),
+  )
+
+  try {
+    await expect
+      .poll(() => printed, { timeout: START_LIMIT_MS })
+      .toContain(`DevVault is running at http://127.0.0.1:${port}`)
+    expect(printed).toContain(`Vault: ${vault.root}, from DEVVAULT_PATH`)
+
+    const ping = await fetch(`http://127.0.0.1:${port}/api/ping`)
+    expect(ping.status).toBe(204)
+    await page.goto(`http://127.0.0.1:${port}/`)
+    await expect(
+      page.getByRole('heading', { name: 'Dashboard', level: 1 }),
+    ).toBeVisible()
+
+    // Ctrl+C reaches the whole group: npm passes it on a second time
+    process.kill(group, 'SIGINT')
+    expect(await exited).toBe(0)
+    expect(printed).toContain('DevVault stopped.')
+    expect(printed).not.toContain('✗')
+    expect(await isFree(port)).toBe(true)
+  } finally {
+    if (cli.exitCode === null) process.kill(group, 'SIGKILL')
+  }
 })
