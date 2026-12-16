@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useRef, useState } from 'react'
-import { Menu, Vault } from 'lucide-react'
+import { Boxes, Menu } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import Sidebar from '@/components/dashboard/Sidebar'
@@ -75,7 +75,7 @@ const DashboardShell = ({
   hasAiKey,
   children,
 }: Props) => {
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState<boolean | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [conflictsOpen, setConflictsOpen] = useState(false)
   const [issuesOpen, setIssuesOpen] = useState(false)
@@ -200,7 +200,7 @@ const DashboardShell = ({
                           alerts={alerts}
                           collapsed={collapsed}
                           mobileOpen={mobileOpen}
-                          onToggle={() => setCollapsed((value) => !value)}
+                          onCollapsedChange={setCollapsed}
                           onMobileOpenChange={setMobileOpen}
                           onOpenConflicts={() => {
                             // The drawer is a dialog too, and two at once would fight for the focus
@@ -225,7 +225,9 @@ const DashboardShell = ({
                               <Menu className="size-4" />
                             </Button>
                             <span className="flex items-center gap-2 text-sm font-semibold">
-                              <Vault className="size-4 text-primary" />
+                              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                                <Boxes aria-hidden="true" className="size-4" />
+                              </span>
                               DevVault
                             </span>
                             <TopBarSpinner />

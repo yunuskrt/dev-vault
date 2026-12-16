@@ -10,9 +10,10 @@ type Props = {
   nav: SidebarNav
   git: GitPanelState
   alerts: VaultAlerts
-  collapsed: boolean
+  // Null until the user chooses: the rail below `lg`, full from there
+  collapsed: boolean | null
   mobileOpen: boolean
-  onToggle: () => void
+  onCollapsedChange: (collapsed: boolean) => void
   onMobileOpenChange: (open: boolean) => void
   onOpenConflicts: () => void
   onOpenIssues: () => void
@@ -24,29 +25,36 @@ const Sidebar = ({
   alerts,
   collapsed,
   mobileOpen,
-  onToggle,
+  onCollapsedChange,
   onMobileOpenChange,
   onOpenConflicts,
   onOpenIssues,
 }: Props) => {
+  const desktop = (isCollapsed: boolean, shownClass: string) => (
+    <aside
+      className={cn(
+        'hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200',
+        isCollapsed ? 'w-16' : 'w-64',
+        shownClass,
+      )}
+    >
+      <SidebarContent
+        nav={nav}
+        git={git}
+        alerts={alerts}
+        collapsed={isCollapsed}
+        onToggle={() => onCollapsedChange(!isCollapsed)}
+        onOpenConflicts={onOpenConflicts}
+        onOpenIssues={onOpenIssues}
+      />
+    </aside>
+  )
+
   return (
     <>
-      <aside
-        className={cn(
-          'hidden shrink-0 border-r border-sidebar-border transition-[width] duration-200 md:block',
-          collapsed ? 'w-16' : 'w-64',
-        )}
-      >
-        <SidebarContent
-          nav={nav}
-          git={git}
-          alerts={alerts}
-          collapsed={collapsed}
-          onToggle={onToggle}
-          onOpenConflicts={onOpenConflicts}
-          onOpenIssues={onOpenIssues}
-        />
-      </aside>
+      {/* One per width, so the first paint fits before any choice */}
+      {desktop(collapsed ?? true, 'md:block lg:hidden')}
+      {desktop(collapsed ?? false, 'lg:block')}
 
       <Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
         <SheetContent

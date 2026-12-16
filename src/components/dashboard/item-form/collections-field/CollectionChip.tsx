@@ -21,7 +21,7 @@ const CollectionChip = ({ id, name, onRemove }: Props) => {
         type="button"
         onClick={onRemove}
         aria-label={`Remove ${name}`}
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 pointer-coarse:size-8"
+        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 pointer-coarse:size-11"
       >
         <X className="size-3.5" />
       </button>

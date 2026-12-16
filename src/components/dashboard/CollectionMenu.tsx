@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useCollectionDialogs } from '@/hooks/useCollectionDialogs'
+import { TOUCH_ICON } from '@/lib/touch'
 import { cn } from '@/lib/utils'
 import type { CollectionTarget } from '@/types/collection-form'
 
@@ -34,6 +35,7 @@ const CollectionMenu = ({ collection, className }: Props) => {
         aria-label={`Actions for ${collection.name}`}
         className={cn(
           'shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-[state=open]:bg-muted data-[state=open]:text-foreground',
+          TOUCH_ICON,
           className,
         )}
       >
