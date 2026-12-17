@@ -15,10 +15,10 @@ The checks that need a person, then the publish. Follow it top to bottom. Each s
 | 1.3 Simulated iPhone, by hand | Nobody | 2026-12-17 | ⏭ Skipped: the user chose to leave it out |
 | 2 Android phone | Nobody | 2026-12-17 | ⏭ Not run: the user chose to leave it out |
 | 3 Real login | User | 2026-12-17 | ✅ A private GitHub repository over HTTPS, with the login saved on this Mac: cloned empty, pushed, cloned again, changed, pushed and pulled. Both clones and GitHub ended on the same commit. SSH wasn't tried |
-| 4 Before the publish | | | |
-| 5 Publish | | | |
-| 6 Install from npm | | | |
-| 7 Tag and release | | | |
+| 4 Before the publish | Claude | 2026-12-17 | ✅ For commit `4dba6c6`: every check and the dry run on this Mac, and CI on Ubuntu, Windows and macOS (run 50097899216) |
+| 5 Publish | User | 2026-12-17 | ✅ `+ devvault@0.1.0`. npm accepted the name. 0.1.0 could be installed about 10 minutes later |
+| 6 Install from npm | Claude, the npm page: user | 2026-12-17 | ✅ Version, `init --remote`, `sync`, `start` and Ctrl+C worked, with no path of this Mac in the package. The npm page shows the README with its picture |
+| 7 Tag and release | Claude the tag, user the release | 2026-12-17 | ✅ `v0.1.0` on `4dba6c6`, with a GitHub release |
 
 ## Part 0 — Setup
 
@@ -138,6 +138,8 @@ npm publish
 If npm refuses the **name**, stop: nothing is published. The other choice is `@yunuskrt/devvault`, and it needs changes first.
 
 ## Part 6 — Install from npm
+
+npm needs some minutes after a publish. For a new package, it shows a placeholder, `0.0.0-stage`, until then. Wait until `npm view` prints the new version.
 
 ```bash
 npm view devvault version

@@ -1,47 +1,18 @@
-# Current Feature: 34c Publish
+# Current Feature
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-In Progress
+Not Started
 
 ## Goals
 
 <!-- Goals & requirements -->
 
-- Release guide `context/docs/release-manual-testing.md`, short, followed by the user from start to end, with a Results table. A failure is fixed and its step run again before publishing:
-  - Safari on the Mac: steps 1.2, 2.1–2.6 and 3.4–3.6 of `context/docs/real-checks-manual-testing.md`, pointed to, not copied
-  - A real Android phone: Part 4 of the same guide
-  - A real login: `devvault init --clone` of a private repository of the user into a throwaway folder, then a change and `devvault sync`
-- Release checklist, in the same guide:
-  1. `main` is clean and CI is green on all three systems
-  2. `npm run verify` and `npm run test:package` pass on this Mac
-  3. `npm publish --dry-run` looks right
-  4. The date of `0.1.0` in `CHANGELOG.md`, and "Not tested yet" in the README, are right
-  5. The user runs `npm login` and `npm publish`
-  6. Tag `v0.1.0`, pushed, and a GitHub release with the changelog entry
-- From the registry: `npm install -g devvault` into a temp prefix, then `devvault --version`, `init`, `start --no-open` and `sync` on a throwaway vault with a local bare remote
-
 ## Notes
 
 <!-- Any extra notes -->
-
-- Spec: context/features/phase-34c-publish.md
-- Depends on: 34b
-- Defaults taken at load: the user runs `npm publish`; a GitHub release goes next to the tag
-- Nothing is published, tagged or pushed without the user's word. A published version can't be reused
-- The private repository check never touches `~/devvault` or `~/.devvault`: `DEVVAULT_HOME` is a temp folder and `DEVVAULT_PATH=`
-- If npm refuses the name `devvault`, ask about `@yunuskrt/devvault`
-- Open at load: the macOS job of CI run 50070158342 never started, as GitHub had no free computer. It has to run again before the publish
-- Out of scope: a real iPhone; Ctrl+C in a real Windows terminal, unless the user has a Windows computer; publishing from CI
-- Verification: the Results table is filled in; `npm view devvault version` shows `0.1.0`; the install from the registry runs every command
-- After this spec: `/todo done` ticks Phase 34 and deletes its rows in Known gaps
-- **Deviations recorded during implementation** (reasons in the spec):
-  - Publish only after the merge into `main` and a green CI there; the spec is completed after the publish
-  - The device checks use the installed package, at `http://127.0.0.1:3100`
-  - The real login uses a new, empty private repository, deleted afterwards
-  - Left out by the user: the steps by finger on the simulated iPhone, and the Android phone
 
 ## History
 
@@ -134,3 +105,4 @@ In Progress
 - 33b Settings File: ~/.devvault/.env for the key and path; devvault init.
 - 34a CI and Platforms: CI on three systems, safe saves, English Git.
 - 34b Release Files: npm details, MIT, README, no build path in package.
+- 34c Publish: devvault 0.1.0 on npm, with a tag and a GitHub release.
