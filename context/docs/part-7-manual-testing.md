@@ -15,7 +15,7 @@ In a terminal, in the project folder:
 ```bash
 export T=$(mktemp -d)
 npm pack --pack-destination "$T"
-npm install --global --prefix "$T/prefix" "$T"/dev-vault-0.1.0.tgz --no-audit --no-fund
+npm install --global --prefix "$T/prefix" "$T"/devvault-0.1.0.tgz --no-audit --no-fund
 mkdir "$T/home"
 git config --file "$T/home/.gitconfig" user.name "$(git config --global user.name)"
 git config --file "$T/home/.gitconfig" user.email "$(git config --global user.email)"
@@ -33,7 +33,7 @@ source "$T/env.sh"
 
 **Expect:**
 
-- `npm pack` builds the CLI and the app (a few minutes), then names `dev-vault-0.1.0.tgz`
+- `npm pack` builds the CLI and the app (a few minutes), then names `devvault-0.1.0.tgz`
 - The install ends with `added … packages`
 - Copy the `source …/env.sh` line it printed: any extra terminal in this guide runs it first
 - `which devvault` prints `<temp>/prefix/bin/devvault`
@@ -53,7 +53,7 @@ source "$T/env.sh"
 **1.3** A copy without its build:
 
 ```bash
-B="$T/prefix/lib/node_modules/dev-vault/.next/BUILD_ID"
+B="$T/prefix/lib/node_modules/devvault/.next/BUILD_ID"
 mv "$B" "$B.bak"; devvault start --no-open; mv "$B.bak" "$B"
 ```
 

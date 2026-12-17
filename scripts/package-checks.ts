@@ -1,4 +1,4 @@
-// The rules of test-package.ts, apart so the unit tests can reach them
+// What the package may hold, apart so the unit tests can reach it
 
 const REQUIRED = ['bin/devvault.js', 'dist/cli.js', '.next/BUILD_ID']
 
@@ -35,6 +35,25 @@ export const splitSecrets = (
     skipped: entries.filter(([, value]) => isPublic(value)).map(([n]) => n),
   }
 }
+
+// JSON doubles the backslashes of Windows, and some tools write `/` there
+const spellingsOf = (folder: string): string[] => [
+  ...new Set([
+    folder,
+    JSON.stringify(folder).slice(1, -1),
+    folder.replaceAll('\\', '/'),
+  ]),
+]
+
+// A short one, such as `/root`, would be found in other people's code
+export const buildPaths = (folders: string[]): string[] =>
+  folders
+    .filter((folder) => folder.length >= MIN_SECRET_LENGTH)
+    .flatMap(spellingsOf)
+
+// `.` is the folder the app is started in, which is the package
+export const withoutBuildPath = (text: string, root: string): string =>
+  spellingsOf(root).reduce((rest, path) => rest.replaceAll(path, '.'), text)
 
 // Names the files only: printing a value would leak it
 export const findLeaks = (

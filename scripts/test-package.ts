@@ -10,7 +10,12 @@ import path from 'node:path'
 import packageJson from '../package.json'
 import { buildPackage } from './build-package'
 import { readEnvFiles } from './env-files'
-import { checkFileList, findLeaks, splitSecrets } from './package-checks'
+import {
+  buildPaths,
+  checkFileList,
+  findLeaks,
+  splitSecrets,
+} from './package-checks'
 import { CAN_SEND_CTRL_C, killTree, OWN_GROUP, sendCtrlC } from './process-tree'
 
 const ROOT = path.resolve(__dirname, '..')
@@ -139,17 +144,18 @@ const scanContents = (unpacked: string): void => {
     bytes: fs.readFileSync(file),
   }))
   const leaking = findLeaks(files, secretValues())
-  const withPath = findLeaks(files, [ROOT])
+  const withPath = findLeaks(files, buildPaths([ROOT, os.homedir()]))
 
   if (leaking.length > 0) {
     throw new Error(`A value from the .env files is in: ${leaking.join(', ')}`)
   }
   console.log('✓ No value from the .env files is in the package')
   if (withPath.length > 0) {
-    console.log(
-      `! ${withPath.length} files hold this project's path, such as ${withPath.slice(0, 5).join(', ')}`,
+    throw new Error(
+      `${withPath.length} files hold a path of this computer, such as ${withPath.slice(0, 5).join(', ')}`,
     )
   }
+  console.log('✓ No path of this computer is in the package')
 }
 
 // What the installed copy may see: nothing of this project or computer
