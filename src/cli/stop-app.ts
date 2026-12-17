@@ -14,7 +14,8 @@ const hasExited = (child: Child): boolean =>
 // Next waits for open connections when it stops, such as a tab's
 export const stopApp = (child: Child, graceMs = STOP_GRACE_MS): void => {
   if (hasExited(child)) return
-  child.kill('SIGINT')
+  // Windows: the console told it already, and kill() would cut off a save
+  if (process.platform !== 'win32') child.kill('SIGINT')
   const timer = setTimeout(() => {
     if (!hasExited(child)) child.kill('SIGKILL')
   }, graceMs)

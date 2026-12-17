@@ -20,11 +20,31 @@ const makeChild = ({ isStubborn }: { isStubborn: boolean }) => {
     },
     once: (event: 'exit', listener: () => void) => events.once(event, listener),
   }
-  return { child, signals }
+  // As after a Ctrl+C that didn't come from us
+  const exit = () => {
+    child.exitCode = 0
+    events.emit('exit')
+  }
+  return { child, signals, exit }
 }
 
-beforeEach(() => vi.useFakeTimers())
-afterEach(() => vi.useRealTimers())
+const realPlatform = process.platform
+
+const pretendPlatform = (platform: NodeJS.Platform): void => {
+  Object.defineProperty(process, 'platform', {
+    value: platform,
+    configurable: true,
+  })
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  pretendPlatform('linux')
+})
+afterEach(() => {
+  vi.useRealTimers()
+  pretendPlatform(realPlatform)
+})
 
 describe('stopApp', () => {
   it('asks once, and leaves an app that stops alone', () => {
@@ -55,5 +75,29 @@ describe('stopApp', () => {
     vi.advanceTimersByTime(STOP_GRACE_MS)
 
     expect(signals).toEqual([])
+  })
+
+  describe('on Windows, where a signal ends a program at once', () => {
+    beforeEach(() => pretendPlatform('win32'))
+
+    it('lets the app finish what the Ctrl+C of the console started', () => {
+      const { child, signals, exit } = makeChild({ isStubborn: false })
+
+      stopApp(child)
+      vi.advanceTimersByTime(STOP_GRACE_MS - 1)
+      exit()
+      vi.advanceTimersByTime(STOP_GRACE_MS)
+
+      expect(signals).toEqual([])
+    })
+
+    it('ends an app that is still there after the wait', () => {
+      const { child, signals } = makeChild({ isStubborn: true })
+
+      stopApp(child)
+      vi.advanceTimersByTime(STOP_GRACE_MS)
+
+      expect(signals).toEqual(['SIGKILL'])
+    })
   })
 })

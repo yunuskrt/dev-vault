@@ -29,6 +29,8 @@ process.env.GIT_TERMINAL_PROMPT = '0'
 process.env.GIT_EDITOR = 'true'
 // Why: context/docs/git-vault-notes.md § Index lock
 process.env.GIT_OPTIONAL_LOCKS = '0'
+// Why not LC_MESSAGES: context/docs/git-vault-notes.md § Language
+process.env.LANGUAGE = 'en'
 
 // simple-git drops every other Git variable before it starts Git
 const ALLOWED_ENVIRONMENT = [

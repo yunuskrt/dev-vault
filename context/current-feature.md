@@ -1,18 +1,40 @@
-# Current Feature
+# Current Feature: 34a CI and Platforms
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-Not Started
+In Progress
 
 ## Goals
 
 <!-- Goals & requirements -->
 
+- CI workflow `.github/workflows/ci.yml` on every push to `main` and every pull request: Ubuntu, Windows and macOS, Node 22; `npm ci`, `npm run check`, Playwright Chromium, `npx playwright test`, `npm run test:package`; Git name and email set; Playwright report kept on failure; no secrets
+- Fixes for what fails on Linux or Windows, each recorded as a deviation with its cause; the Windows Ctrl+C path (`stop-app.ts`, `start-system.ts`) checked against Node's docs, with a unit test for what differs
+- `npm run test:package` works on all three systems (`tar`, the prefix's `bin` folder, `devvault.cmd`)
+- Git messages in English whatever the user's language: set on our process in `simple-git-service.ts`, let through simple-git; only messages change, not file names; reason in `git-vault-notes.md`; unit test with a non-English language (skips without Git translations)
+- ESLint 10 if `npm run lint` passes with no rule turned off; otherwise stay on 9 and record why
+
 ## Notes
 
 <!-- Any extra notes -->
+
+- Spec: context/features/phase-34a-ci-and-platforms.md
+- Depends on: 33b
+- Answered at load: the repository is public, so the full matrix runs on every push and pull request; ESLint 10 is tried
+- Pushing a branch to GitHub to see CI run needs the user's yes at `/feature test`; `/feature complete` pushes `main`
+- Don't skip more Windows tests to make CI green: fix the cause or record why
+- `src/lib/client-boundary.test.ts` stays as it is
+- Verification: `npm run verify` and `npm run test:package` on macOS; the Git language unit test, and by hand with another installed language on a throwaway repository; the CI run green on all three systems, its link in the spec
+- Not checkable here: Ctrl+C in a real Windows terminal
+- **Deviations recorded during implementation** (reasons in the spec):
+  - Git's language is set with `LANGUAGE=en`; opened apps and browsers don't get it
+  - Ctrl+C on Windows needed a fix: DevVault waits for the app instead of ending it at once
+  - `.gitattributes` keeps LF on Windows
+  - ESLint 10.17.0, although three plugins don't name it as supported
+  - On Windows the package test and the `devvault start` test end the app with `taskkill`
+  - CI adds German on Linux; here Git's language was only measured with GNU gettext
 
 ## History
 

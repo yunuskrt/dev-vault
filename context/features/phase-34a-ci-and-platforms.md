@@ -1,0 +1,60 @@
+# Phase 34a — CI and Platforms
+
+## Status
+
+In Progress
+
+## Goals
+
+Every push is checked on Linux, Windows and macOS, the package included, so a release is never the first run on a system.
+
+- **CI workflow** `.github/workflows/ci.yml`, on every push to `main` and every pull request:
+  - A matrix of `ubuntu-latest`, `windows-latest` and `macos-latest`, on Node 22 (the lowest we support, 22.12, or the newest 22)
+  - Steps: `npm ci`, `npm run check`, `npx playwright install --with-deps chromium`, `npx playwright test`, then `npm run test:package`
+  - Git gets a name and email in the job, as the tests' own repositories need them
+  - Playwright's report is kept as an artifact when a run fails
+  - No secrets: nothing in it needs an OpenAI key or an npm token
+- **Fixes for what fails on Linux or Windows.** Each one is recorded as a deviation with its cause. The CLI's Ctrl+C path on Windows (`src/cli/stop-app.ts`, `start-system.ts`) is read against Node's docs and given a unit test for what Windows does differently, if anything
+- **`npm run test:package` on all three systems** (`scripts/test-package.ts`): `tar`, the global prefix's `bin` folder and the command's name differ on Windows (`devvault.cmd`)
+- **Git messages in English.** `src/lib/git/errors.ts` matches Git's English text, so DevVault starts Git with English messages, whatever the user's language:
+  - Set on our own process next to `GIT_TERMINAL_PROMPT` in `src/lib/git/simple-git-service.ts`, and allowed through simple-git if it drops it
+  - Only messages change: file names with other letters must still work
+  - The reason goes in `context/docs/git-vault-notes.md`, with a pointer comment
+  - Unit test: with a non-English language set in the environment, a known Git error still maps to its code (skips where Git has no translations installed)
+- **ESLint 10**, if `eslint-config-next` and its plugins work with it: `npm run lint` passes with no rule turned off to make it pass. Otherwise stay on 9 and record why
+
+## Open Questions
+
+Defaults stand unless changed at load:
+
+- Run the full matrix on every push? Default: yes, on pushes to `main` and on pull requests, because a public repository's Actions minutes are free. If the repository is private, Windows and macOS minutes count double and tenfold, and the matrix moves to pull requests and tags only
+- Move to ESLint 10 now? Default: yes if lint passes unchanged, because `eslint-config-next` 16.5.2 accepts `eslint >=9` and ESLint 9 gets no more updates
+
+## Out of Scope
+
+- Publishing, the README, the license and the version: 34b and 34c
+- Checks with a real finger, Safari and a real phone: 34c
+- Running CI against a real OpenAI key or a real remote with a login: never in CI
+
+## Notes
+
+- Depends on: 33b
+- Answered at load: the repository is public, so the full matrix runs on every push to `main` and every pull request; ESLint 10 is tried
+- Constraints:
+  - CI is outward-facing: pushing a branch to GitHub to see it run needs the user's yes at `/feature test`. `/feature complete` pushes `main`
+  - Windows tests that only make sense on Unix already skip there (Fix Windows Tests); don't skip more to make CI green, fix the cause or record why
+  - `src/lib/client-boundary.test.ts` stays as it is
+- Verification:
+  - Locally: `npm run verify` and `npm run test:package` on macOS
+  - Git language: the unit test, and by hand `LANG=de_DE.UTF-8` (or another installed language) against a throwaway repository
+  - CI: the workflow run on the pushed branch is green on all three systems; its link goes in the spec
+  - Not checkable here: Ctrl+C in a real Windows terminal
+- **Deviations recorded during implementation:**
+  - Git's language is set with `LANGUAGE=en`, which no goal names. `LC_MESSAGES` loses to a user's `LC_ALL`, and `LANGUAGE` needs no permission from simple-git, as it doesn't start with `GIT_`
+  - An app or browser that DevVault opens doesn't get our `LANGUAGE`, or on Linux it could start in English (`src/lib/opener.ts`)
+  - Ctrl+C on Windows needed a fix, not only a test: `kill('SIGINT')` ends the app at once there and could cut off a save. DevVault now waits for the Ctrl+C that the console has sent, and ends the app after 5 seconds
+  - `.gitattributes` is new: Git on Windows would check the files out with CRLF, and the format check would fail
+  - ESLint is 10.17.0. Three plugins don't name it as supported, but the same rules are active and the same planted mistakes are found as with 9.39.5. `eslint-config-next` is 16.5.1, not 16.5.2, and accepts it too
+  - `npm run test:package` and the end-to-end test of `devvault start` end the app on Windows with `taskkill`, as a script can't send a Ctrl+C there (`scripts/process-tree.ts`)
+  - The CI job on Linux adds the German language, or the test with a German Git would skip everywhere
+  - By hand, Git's language was measured with GNU gettext, the library Git uses, as Apple's Git has no translations. A real German Git is checked only by the CI run on Linux

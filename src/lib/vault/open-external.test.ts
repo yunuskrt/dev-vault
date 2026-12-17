@@ -79,6 +79,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   pretendPlatform(realPlatform)
+  vi.unstubAllEnvs()
   await Promise.all(
     temporaryDirs
       .splice(0)
@@ -98,10 +99,26 @@ describe('openInDefaultApp', () => {
     expect(spawned).toHaveLength(1)
     expect(spawned[0].command).toBe('open')
     expect(spawned[0].args).toEqual([path.join(root, 'notes/docker.md')])
-    expect(spawned[0].options).toEqual({ detached: true, stdio: 'ignore' })
+    expect(spawned[0].options).toMatchObject({
+      detached: true,
+      stdio: 'ignore',
+    })
 
     // Or the open editor would keep the server from exiting
     expect(spawned[0].child.unrefCalls).toBe(1)
+  })
+
+  it('does not give the opened app the language we set for Git', async () => {
+    pretendPlatform('linux')
+    vi.stubEnv('LANGUAGE', 'en')
+    vi.stubEnv('LANG', 'tr_TR.UTF-8')
+    const root = await makeVault()
+
+    await openInDefaultApp(root, 'notes/docker.md')
+
+    const { env } = spawned[0].options as { env: NodeJS.ProcessEnv }
+    expect(env).not.toHaveProperty('LANGUAGE')
+    expect(env).toMatchObject({ LANG: 'tr_TR.UTF-8', PATH: process.env.PATH })
   })
 
   it('never hands the filename to a shell', async () => {

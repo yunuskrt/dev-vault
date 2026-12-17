@@ -186,6 +186,18 @@ Read in the source of `cmdk` 1.1.1 on 2026-12-15.
 
 **`package.json` overrides `postcss-selector-parser` for `@tailwindcss/typography`.** The plugin pins 6.0.10, which has a moderate advisory (GHSA-rj75-hqrm-r3gf, fixed in 6.1.5). It only reads our own CSS at build time, so nothing was at risk, but `npm audit` should stay clean. Checked with 0.5.20 on 2026-12-14. Remove the override once the plugin ships a newer version.
 
+**ESLint 10 works, although three plugins don't say so.** `eslint-plugin-react`, `-import` and `-jsx-a11y`, which `eslint-config-next` 16.5.1 brings, name ESLint 9 as their newest, so `npm install` warns and `npm ls eslint` calls it invalid. Checked on 2026-12-17 with 10.17.0: the same rules are active as with 9.39.5, and a file with 16 planted mistakes got the same 16 reports. ESLint 10 needs Node 22.13, one more than DevVault itself. Only developers need it.
+
+## Ctrl+C on Windows
+
+Code: `src/cli/stop-app.ts`. Tests: `stop-app.test.ts`. Read in Node's documentation on 2026-12-17, not tried on Windows.
+
+**`child.kill('SIGINT')` is no request there.** Windows has no signals, so Node ends the program at once, like `SIGKILL`. On macOS and Linux the app gets the signal and finishes what it is doing.
+
+**The console has told the app already.** Ctrl+C goes to every program in the console, so Next.js starts to close by itself. A `kill` on top of that would cut off a save or a commit in the middle. So on Windows `devvault start` only waits, and ends the app after the same 5 seconds as elsewhere.
+
+**A script can't send that Ctrl+C.** `npm run test:package` and the end-to-end test end the app on Windows with `taskkill`, so the way it stops there is only unit tested.
+
 ## Skipping the checks
 
 Measured on 2026-12-16 with Next.js 16.5.1 and Tailwind CSS 4. Code: `scripts/verify.ts`, `scripts/fingerprint.ts`. Tests: `src/lib/fingerprint.test.ts`.

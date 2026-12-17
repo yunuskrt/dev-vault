@@ -12,11 +12,12 @@ Checked with `simple-git` 4.3.0 on 2026-12-14. Code: `src/lib/git/simple-git-ser
 
 **What `simple-git` 4 does.** It removes every variable starting with `GIT_` before it starts Git, plus a few others such as `EDITOR`, `PAGER` and `SSH_ASKPASS`. It says nothing about it. Only the names in `allowEnvironment` get through. Version 3 passed everything on.
 
-**The three we set ourselves:**
+**The four we set ourselves:**
 
 - `GIT_TERMINAL_PROMPT=0`: Git fails at once when a remote asks for a password, instead of waiting for one nobody can type
 - `GIT_EDITOR=true`: `rebase --continue` opens an editor for the commit message. `true` exits at once, so Git keeps the message it has. Without it the rebase waits until the 20-second timeout
 - `GIT_OPTIONAL_LOCKS=0`: `git status` doesn't take the index lock. See § Index lock
+- `LANGUAGE=en`: Git answers in English. See § Language. It doesn't start with `GIT_`, so `simple-git` lets it through without being told
 
 They are set on our own process, not passed through `.env()` or `-c core.editor`. `.env()` replaces the whole environment, so `PATH`, `HOME` and the SSH agent would have to be copied in, and `simple-git` then refuses to run if the copy holds any guarded variable that isn't allowed. It refuses `-c core.editor` as unsafe too.
 
@@ -34,6 +35,26 @@ They are set on our own process, not passed through `.env()` or `-c core.editor`
 **Also dropped:** `GIT_CONFIG_COUNT` with its numbered `GIT_CONFIG_KEY_0` and `GIT_CONFIG_VALUE_0`. They can set any Git option, and `allowEnvironment` takes exact names only. A user who needs such a setting puts it in their Git config file.
 
 **Config settings.** `allowConfig` names `merge.autoStash`, the one setting passed with `-c`. Version 4 prints a warning for a setting that isn't listed, and the next major version blocks it.
+
+## Language
+
+Code: `src/lib/git/simple-git-service.ts`, `src/lib/opener.ts`. Tests: `environment.test.ts`, `open-external.test.ts`.
+
+`errors.ts` matches Git's English text, and Git translates it. With a German Git every error became the general message, also "not a repository" and a failed login.
+
+Git gets its translations from GNU gettext. Measured on 2026-12-17 with the gettext of Homebrew and a small German catalog:
+
+| The user has | We add | Message |
+| --- | --- | --- |
+| `LC_ALL=de_DE.UTF-8` | `LC_MESSAGES=C` | German |
+| `LANG=de_DE.UTF-8` | `LC_MESSAGES=C` | English |
+| `LC_ALL` or `LANG`, `de_DE.UTF-8` | `LANGUAGE=en` | English |
+| `LANGUAGE=de`, `LANG=en_US.UTF-8` | `LANGUAGE=en` | English |
+
+- **`LANGUAGE` is looked at first,** so it wins over all the others. `LC_MESSAGES` loses to `LC_ALL`
+- **`LC_ALL=C` sets more than the messages,** such as which letters a program knows. `LANGUAGE` is only about translations
+- **An opened file or browser must not get it.** On Linux `xdg-open` hands its environment to the app, which would then be in English, so `opener.ts` takes it out. The user's own `LANGUAGE`, if there was one, is lost there, and the app falls back to `LC_ALL` or `LANG`
+- **Apple's Git has no translations,** so the test with a German Git skips on a Mac. The CI run on Linux adds the language first
 
 ## Conflict sides
 

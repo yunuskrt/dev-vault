@@ -2,6 +2,13 @@ import { execFileSync, spawn } from 'node:child_process'
 import net from 'node:net'
 import path from 'node:path'
 
+import {
+  CAN_SEND_CTRL_C,
+  killTree,
+  OWN_GROUP,
+  sendCtrlC,
+} from '@scripts/process-tree'
+
 import { expect, test } from './fixtures'
 import { PROJECT_ROOT } from './support/environment'
 import { cardLink, openNewItem, sidebar, visit } from './support/pages'
@@ -89,11 +96,13 @@ test('starts the app with devvault start, and Ctrl+C stops it', async ({
       cwd: PROJECT_ROOT,
       env: vault.env,
       stdio: ['ignore', 'pipe', 'pipe'],
-      detached: true,
+      // npm is a `.cmd` file there, which only a shell can start
+      shell: process.platform === 'win32',
+      ...OWN_GROUP,
     },
   )
   if (cli.pid === undefined) throw new Error('npm did not start')
-  const group = -cli.pid
+  const { pid } = cli
   let printed = ''
   cli.stdout.on('data', (chunk: Buffer) => (printed += chunk.toString()))
   cli.stderr.on('data', (chunk: Buffer) => (printed += chunk.toString()))
@@ -114,14 +123,17 @@ test('starts the app with devvault start, and Ctrl+C stops it', async ({
       page.getByRole('heading', { name: 'Dashboard', level: 1 }),
     ).toBeVisible()
 
-    // Ctrl+C reaches the whole group: npm passes it on a second time
-    process.kill(group, 'SIGINT')
-    expect(await exited).toBe(0)
-    expect(printed).toContain('DevVault stopped.')
-    expect(printed).not.toContain('✗')
-    expect(await isFree(port)).toBe(true)
+    if (CAN_SEND_CTRL_C) {
+      // It reaches the whole group: npm passes it on a second time
+      sendCtrlC(pid)
+      expect(await exited).toBe(0)
+      expect(printed).toContain('DevVault stopped.')
+      expect(printed).not.toContain('✗')
+      expect(await isFree(port)).toBe(true)
+    }
   } finally {
-    if (cli.exitCode === null) process.kill(group, 'SIGKILL')
+    if (cli.exitCode === null) killTree(pid)
+    await exited
   }
 })
 

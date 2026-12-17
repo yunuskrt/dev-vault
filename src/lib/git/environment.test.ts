@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -48,6 +48,18 @@ const environmentSeenByGit = async (
   )
 }
 
+const GERMAN = { LC_ALL: 'de_DE.UTF-8', LANG: 'de_DE.UTF-8' }
+
+// Git's own translation, and the language itself, may not be installed
+const speaksGerman = (): boolean => {
+  const { stderr } = spawnSync('git', ['rev-parse', 'HEAD'], {
+    cwd: os.tmpdir(),
+    env: { ...process.env, ...GERMAN, LANGUAGE: 'de' },
+    encoding: 'utf8',
+  })
+  return stderr.includes('kein Git-Repository')
+}
+
 afterEach(async () => {
   vi.unstubAllEnvs()
   resetGitCaches()
@@ -77,8 +89,24 @@ describe('the environment a real git fetch runs in', () => {
       GIT_TERMINAL_PROMPT: '0',
       GIT_EDITOR: 'true',
       GIT_OPTIONAL_LOCKS: '0',
+      LANGUAGE: 'en',
     })
   })
+
+  it.skipIf(!speaksGerman())(
+    'reads an error of Git when the user has another language',
+    async () => {
+      const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-env-'))
+      temporaryDirs.push(folder)
+      for (const [name, value] of Object.entries(GERMAN)) {
+        vi.stubEnv(name, value)
+      }
+
+      await expect(createGitService(folder).status()).rejects.toMatchObject({
+        code: 'NOT_A_REPOSITORY',
+      })
+    },
+  )
 
   it('drops variables that could point Git at another repository', async () => {
     const seen = await environmentSeenByGit({
