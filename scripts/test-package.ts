@@ -17,7 +17,8 @@ const ROOT = path.resolve(__dirname, '..')
 
 const IS_WINDOWS = process.platform === 'win32'
 
-const LIMIT_MS = { pack: 120_000, install: 300_000, command: 60_000 }
+// GitHub's Windows is slow: the whole test took over five minutes
+const LIMIT_MS = { pack: 120_000, install: 600_000, command: 60_000 }
 
 type Packed = {
   filename: string
@@ -48,13 +49,23 @@ const fail = (message: string): never => {
 
 const megabytes = (bytes: number): string => `${(bytes / 1e6).toFixed(1)} MB`
 
+// A timeout alone doesn't say which command was too slow
+const explain = (
+  error: NodeJS.ErrnoException,
+  command: string[],
+  { timeout }: { timeout: number },
+): Error =>
+  error.code === 'ETIMEDOUT'
+    ? new Error(`Not done after ${timeout / 1000} s: ${command.join(' ')}`)
+    : error
+
 const run = (
   program: string,
   args: string[],
   options: { cwd: string; env?: NodeJS.ProcessEnv; timeout: number },
 ): Ran => {
   const result = spawnSync(program, args, { encoding: 'utf8', ...options })
-  if (result.error) throw result.error
+  if (result.error) throw explain(result.error, [program, ...args], options)
   const { status, stdout, stderr } = result
   return { code: status, out: `${stdout}${stderr}`, stdout }
 }
@@ -430,8 +441,9 @@ const main = async (): Promise<void> => {
     console.log('✓ The package installs and runs.')
   } finally {
     if (isPassed) {
-      // Windows can hold a file for a moment after its program ended
-      fs.rmSync(base, { recursive: true, force: true, maxRetries: 10 })
+      // Windows can keep a folder busy: rmSync would not try that again
+      const options = { recursive: true, force: true, maxRetries: 10 }
+      await fs.promises.rm(base, options)
     } else console.log(`Kept for a look: ${base}`)
   }
 }

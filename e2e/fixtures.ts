@@ -31,9 +31,9 @@ export const test = base.extend<Fixtures & SlowOption>({
   isSlowRun: [false, { option: true }],
 
   vault: async ({}, provide) => {
-    const vault = makeVault()
+    const vault = await makeVault()
     await provide(vault)
-    vault.remove()
+    await vault.remove()
   },
 
   other: async ({ vault }, provide) => provide(makeOther(vault)),

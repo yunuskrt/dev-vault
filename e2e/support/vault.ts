@@ -32,7 +32,7 @@ export type Checkout = {
 
 export type TestVault = Checkout & {
   env: NodeJS.ProcessEnv
-  remove: () => void
+  remove: () => Promise<void>
 }
 
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/
@@ -94,12 +94,12 @@ export const makeOther = (vault: TestVault): Checkout => {
 }
 
 // The sample vault of `npm run seed`, in Git with one commit
-export const makeVault = (): TestVault => {
+export const makeVault = async (): Promise<TestVault> => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'devvault-e2e-'))
-  const remove = () => {
+  const remove = async () => {
     assertTemporary(base)
-    // Windows can hold a file for a moment after its program ended
-    fs.rmSync(base, { recursive: true, force: true, maxRetries: 10 })
+    // Windows can keep a folder busy: rmSync would not try that again
+    await fs.promises.rm(base, { recursive: true, force: true, maxRetries: 10 })
   }
 
   try {
@@ -120,7 +120,7 @@ export const makeVault = (): TestVault => {
 
     return { ...checkout, env, remove }
   } catch (error) {
-    remove()
+    await remove()
     throw error
   }
 }

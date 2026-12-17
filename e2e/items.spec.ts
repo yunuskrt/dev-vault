@@ -50,7 +50,9 @@ test('creates a snippet with the code editor', async ({ page, vault }) => {
 
   await dialog.getByLabel('Title').fill('Wait a moment')
   await dialog.getByRole('combobox', { name: 'Language' }).click()
-  await page.getByRole('option', { name: 'TypeScript', exact: true }).click()
+  // Not a click: a long list can still move between press and release
+  const language = page.getByRole('option', { name: 'TypeScript', exact: true })
+  await language.press('Enter')
   await dialog.getByRole('textbox', { name: 'Content' }).fill(code)
   await dialog.getByRole('button', { name: 'Save' }).click()
 
