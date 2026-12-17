@@ -624,7 +624,8 @@ through a path with no failure mode is most of the reliability you will get.
 
 For the **diverged** case:
 
-> **Recommendation: `git pull --rebase --autostash`.**
+> **Recommendation: `git pull --rebase --autostash`.** Replaced in 0.1.1, as it
+> can drop commits: `git-vault-notes.md` § A replaced remote.
 
 A DevVault vault is a single user's notes on two machines. Rebase replays your
 local commits on top of the remote's, giving a linear, readable history — no

@@ -111,16 +111,16 @@ export const createGitService = (root: string): GitService => {
       }
     })
 
-  // Set, but not there yet: git-vault-notes.md § Sync counts
-  const isUpstreamMissing = async (): Promise<boolean> =>
-    !(await git.raw(['rev-parse', '--verify', '--quiet', '@{upstream}'])).trim()
+  const isMissing = async (ref: string): Promise<boolean> =>
+    !(await git.raw(['rev-parse', '--verify', '--quiet', ref])).trim()
 
   const readStatus = async (): Promise<GitStatus> => {
     try {
       const raw = await git.status()
       const isEven = raw.ahead === 0 && raw.behind === 0
+      // Set, but not there: context/docs/git-vault-notes.md § Sync counts
       const tracking =
-        raw.tracking && isEven && (await isUpstreamMissing())
+        raw.tracking && isEven && (await isMissing('@{upstream}'))
           ? null
           : (raw.tracking ?? null)
 
@@ -212,6 +212,23 @@ export const createGitService = (root: string): GitService => {
     }
   }
 
+  // The one the branch follows, which need not be `origin`
+  const remoteToSync = async (remotes: string[]): Promise<string> => {
+    const branch = (await git.raw(['symbolic-ref', '--quiet', 'HEAD'])).trim()
+    const followed = branch
+      ? await git.raw([
+          'for-each-ref',
+          '--format=%(upstream:remotename)',
+          branch,
+        ])
+      : ''
+
+    return (
+      [followed.trim(), 'origin'].find((name) => remotes.includes(name)) ??
+      remotes[0]
+    )
+  }
+
   // Git can exit 0 here: context/docs/git-vault-notes.md § Autostash
   const conflictsInWorkingTree = async (): Promise<SyncOutcome | null> => {
     const after = await readStatus()
@@ -266,31 +283,35 @@ export const createGitService = (root: string): GitService => {
       const remotes = await listRemotes()
       if (remotes.length === 0) return { kind: 'no-remote' }
 
-      // A vault cloned with `-o upstream` has no `origin`
-      const remote = remotes.includes('origin') ? 'origin' : remotes[0]
+      const remote = await remoteToSync(remotes)
 
-      await git.fetch(remote)
+      // Why prune: context/docs/git-vault-notes.md § A replaced remote
+      await git.fetch(['--prune', remote])
 
       const status = await readStatus()
 
-      // Never pushed yet, so the push has to set the upstream branch
+      // Not on the remote, so the push has to set the upstream branch
       if (!status.tracking) {
-        if (!status.branch) {
+        // `simple-git` calls a detached HEAD `HEAD`
+        if (!status.branch || status.branch === 'HEAD') {
           throw new GitError(
             'GIT_FAILED',
-            'Your vault is not on a branch (detached HEAD). Check it out onto a branch before syncing.',
+            'Your vault is not on a branch (detached HEAD). Run `git switch -c <name>` in your vault, which keeps every commit, then sync again.',
           )
         }
 
-        const commits = await countAhead(
-          status.branch,
-          remote,
-          `${remote}/${status.branch}`,
-        )
-        if (commits === 0) return { kind: 'up-to-date' }
+        const upstream = `${remote}/${status.branch}`
+        const commits = await countAhead(status.branch, remote, upstream)
+        // Other branches there can hold every commit, but not this branch
+        const hasToPush =
+          commits > 0 ||
+          (!(await isMissing('HEAD')) && (await isMissing(upstream)))
+        if (!hasToPush) return { kind: 'up-to-date' }
 
         await git.push(['-u', remote, status.branch])
-        return { kind: 'pushed', commits }
+        return commits > 0
+          ? { kind: 'pushed', commits }
+          : { kind: 'up-to-date' }
       }
 
       const { ahead, behind, tracking } = status
@@ -321,7 +342,8 @@ export const createGitService = (root: string): GitService => {
 
       // Rebase, not merge: one person's notes read best as a straight history
       try {
-        await git.raw(['pull', '--rebase', '--autostash'])
+        // Never `pull --rebase`: git-vault-notes.md § A replaced remote
+        await git.raw(['rebase', '--no-fork-point', '--autostash', tracking])
       } catch (error) {
         const [operation, after] = await Promise.all([
           readGitOperation(root),
@@ -340,9 +362,12 @@ export const createGitService = (root: string): GitService => {
       const stalled = await conflictsInWorkingTree()
       if (stalled) return stalled
 
-      // Our commits now sit on top of theirs and still need a push
+      // The rebase leaves out commits that the remote already has
+      const { ahead: left } = await readStatus()
+      if (left === 0) return { kind: 'pulled', commits: behind }
+
       await git.push()
-      return { kind: 'synced', pulled: behind, pushed: ahead }
+      return { kind: 'synced', pulled: behind, pushed: left }
     })
 
   return {

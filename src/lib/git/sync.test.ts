@@ -255,6 +255,21 @@ describe('sync — first push (§5.5)', () => {
     })
   })
 
+  it('says what to do when the vault is not on a branch', async () => {
+    const { local, remote } = await makeWorld()
+    git(local, 'checkout', '--detach')
+    await commitLocally(local, 'notes/new.md', 'new\n', 'add new')
+    const service = createGitService(local)
+
+    await expect(service.sync()).rejects.toThrow('git switch -c <name>')
+
+    // The advice, followed
+    git(local, 'switch', '-c', 'kept')
+    expect(await service.sync()).toEqual({ kind: 'pushed', commits: 1 })
+    await expect(read(local, 'notes/new.md')).resolves.toBe('new\n')
+    expect(git(remote, 'show', 'kept:notes/new.md')).toBe('new\n')
+  })
+
   it('uses the remote it finds when it is not called origin', async () => {
     const base = await temp('upstream-name')
     const remote = path.join(base, 'remote.git')
@@ -276,6 +291,171 @@ describe('sync — first push (§5.5)', () => {
     expect(
       git(local, 'rev-parse', '--abbrev-ref', 'main@{upstream}').trim(),
     ).toBe('upstream/main')
+  })
+})
+
+// Git drops commits here: git-vault-notes.md § A replaced remote
+describe('sync — a remote whose history was replaced', () => {
+  const remake = async (remote: string): Promise<void> => {
+    await fs.rm(remote, { recursive: true, force: true })
+    git(path.dirname(remote), 'init', '--bare', '-b', 'main', remote)
+  }
+
+  // As GitHub does with "Add a README" ticked
+  const remakeWithReadme = async (remote: string): Promise<void> => {
+    await remake(remote)
+    const web = path.join(await temp('web'), 'web')
+    git(path.dirname(web), 'clone', remote, web)
+    identify(web)
+    await commitLocally(web, 'README.md', 'hello\n', 'Initial commit')
+    git(web, 'push', '-u', 'origin', 'main')
+  }
+
+  const filesOn = (remote: string, branch = 'main'): string[] =>
+    git(remote, 'ls-tree', '-r', '--name-only', branch).trim().split('\n')
+
+  it('keeps notes that were pushed before, when it was made again with a README', async () => {
+    const { local, remote } = await makeWorld()
+    await remakeWithReadme(remote)
+
+    const outcome = await createGitService(local).sync()
+
+    expect(outcome).toEqual({ kind: 'synced', pulled: 1, pushed: 1 })
+    await expect(read(local, 'notes/a.md')).resolves.toBe('one\n')
+    expect(filesOn(remote)).toEqual(['README.md', 'notes/a.md'])
+  })
+
+  it('keeps the old notes, a new one and an uncommitted edit', async () => {
+    const { local, remote } = await makeWorld()
+    await remakeWithReadme(remote)
+    await commitLocally(local, 'notes/new.md', 'new\n', 'add new')
+    await fs.writeFile(path.join(local, 'notes/a.md'), 'scratch\n', 'utf8')
+
+    const outcome = await createGitService(local).sync()
+
+    expect(outcome).toEqual({ kind: 'synced', pulled: 1, pushed: 2 })
+    await expect(read(local, 'notes/a.md')).resolves.toBe('scratch\n')
+    expect(filesOn(remote)).toEqual(['README.md', 'notes/a.md', 'notes/new.md'])
+  })
+
+  it('keeps a note that another computer removed with a force push', async () => {
+    const { local, remote, other } = await makeWorld()
+    await commitLocally(local, 'notes/mine.md', 'mine\n', 'add mine')
+    const service = createGitService(local)
+    await service.sync()
+    // The other computer never saw that note
+    await commitLocally(other, 'notes/theirs.md', 'theirs\n', 'add theirs')
+    git(other, 'push', '--force')
+
+    const outcome = await service.sync()
+
+    expect(outcome).toEqual({ kind: 'synced', pulled: 1, pushed: 1 })
+    await expect(read(local, 'notes/mine.md')).resolves.toBe('mine\n')
+    expect(filesOn(remote)).toEqual([
+      'notes/a.md',
+      'notes/mine.md',
+      'notes/theirs.md',
+    ])
+  })
+
+  it('counts no push when another computer filled it again first', async () => {
+    const { local, remote, other } = await makeWorld()
+    await remakeWithReadme(remote)
+    await createGitService(other).sync()
+    const filled = git(remote, 'rev-parse', 'main')
+
+    const outcome = await createGitService(local).sync()
+
+    expect(outcome).toEqual({ kind: 'pulled', commits: 2 })
+    await expect(read(local, 'notes/a.md')).resolves.toBe('one\n')
+    expect(git(remote, 'rev-parse', 'main')).toBe(filled)
+    expect(git(local, 'rev-parse', 'HEAD')).toBe(filled)
+  })
+
+  it('pauses when the new history has another version of a note', async () => {
+    const { local, remote } = await makeWorld()
+    await remakeWithReadme(remote)
+    const web = path.join(await temp('web'), 'web')
+    git(path.dirname(web), 'clone', remote, web)
+    identify(web)
+    await pushFrom(web, 'notes/a.md', 'another version\n', 'add a again')
+    const mine = git(local, 'rev-parse', 'HEAD').trim()
+
+    const outcome = await createGitService(local).sync()
+
+    expect(outcome).toEqual({ kind: 'conflict', paths: ['notes/a.md'] })
+    await expect(readGitOperation(local)).resolves.toBe('rebase')
+    expect(git(remote, 'show', 'main:notes/a.md')).toBe('another version\n')
+
+    git(local, 'rebase', '--abort')
+
+    expect(git(local, 'rev-parse', 'HEAD').trim()).toBe(mine)
+    await expect(read(local, 'notes/a.md')).resolves.toBe('one\n')
+  })
+
+  it('still removes a note that another computer deleted normally', async () => {
+    const { local, other } = await makeWorld()
+    git(other, 'rm', 'notes/a.md')
+    git(other, 'commit', '-m', 'delete a')
+    git(other, 'push')
+    await commitLocally(local, 'notes/mine.md', 'mine\n', 'add mine')
+
+    await createGitService(local).sync()
+
+    await expect(read(local, 'notes/a.md')).rejects.toThrow('ENOENT')
+  })
+
+  it('pushes everything to a remote that was made again, empty', async () => {
+    const { local, remote } = await makeWorld()
+    await remake(remote)
+    const service = createGitService(local)
+
+    expect(await service.sync()).toEqual({ kind: 'pushed', commits: 1 })
+    expect(filesOn(remote)).toEqual(['notes/a.md'])
+    expect(await service.sync()).toEqual({ kind: 'up-to-date' })
+  })
+
+  it('counts the old commits too, when there is a new one to push', async () => {
+    const { local, remote } = await makeWorld()
+    await remake(remote)
+    await commitLocally(local, 'notes/new.md', 'new\n', 'add new')
+
+    const outcome = await createGitService(local).sync()
+
+    expect(outcome).toEqual({ kind: 'pushed', commits: 2 })
+    expect(filesOn(remote)).toEqual(['notes/a.md', 'notes/new.md'])
+  })
+
+  it('brings back a branch that was deleted there', async () => {
+    const { local, remote, other } = await makeWorld()
+    // Holds every commit, so there is none to count
+    git(other, 'push', 'origin', 'main:backup')
+    git(remote, 'update-ref', '-d', 'refs/heads/main')
+    const service = createGitService(local)
+
+    expect(await service.sync()).toEqual({ kind: 'up-to-date' })
+    expect(filesOn(remote)).toEqual(['notes/a.md'])
+    expect((await service.status()).tracking).toBe('origin/main')
+  })
+})
+
+describe('sync — two remotes', () => {
+  it('syncs with the one the branch follows, not with origin', async () => {
+    const { local, remote, other } = await makeWorld()
+    git(local, 'remote', 'rename', 'origin', 'work')
+    const unused = path.join(await temp('unused'), 'unused.git')
+    git(path.dirname(unused), 'init', '--bare', '-b', 'main', unused)
+    git(local, 'remote', 'add', 'origin', unused)
+    await pushFrom(other, 'notes/theirs.md', 'theirs\n', 'add theirs')
+    await commitLocally(local, 'notes/mine.md', 'mine\n', 'add mine')
+
+    const outcome = await createGitService(local).sync()
+
+    expect(outcome).toEqual({ kind: 'synced', pulled: 1, pushed: 1 })
+    expect(git(remote, 'log', '-1', '--format=%s', 'main').trim()).toBe(
+      'add mine',
+    )
+    expect(git(unused, 'branch', '--list').trim()).toBe('')
   })
 })
 

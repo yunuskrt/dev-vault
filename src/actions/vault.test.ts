@@ -427,6 +427,17 @@ describe('syncVault', () => {
     ).resolves.toBeUndefined()
   })
 
+  it('revalidates when the push failed after the fetch', async () => {
+    const { root } = await makeSyncedVault()
+    git(root, 'remote', 'set-url', '--push', 'origin', `${root}-gone.git`)
+    git(root, 'commit', '--allow-empty', '-m', 'mine')
+
+    const result = await syncVault({})
+
+    expect(result.success).toBe(false)
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
+  })
+
   it('treats a conflict as data, not as an error', async () => {
     // As an error, it would show a toast and never the paused state
     const { root, remote } = await makeSyncedVault()
@@ -495,7 +506,7 @@ describe('syncVault', () => {
 
     expect(result.success).toBe(false)
     expect(result.error).toBe(
-      'Could not reach the remote. Check your connection and the remote URL.',
+      'Could not reach the remote. Check your connection and the remote URL. The repository may have been deleted, renamed or moved.',
     )
     expect(result.error).not.toContain('ghp_actionlayersecret')
     expect(result.error).not.toContain('nonexistent-host')
