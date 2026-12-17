@@ -28,7 +28,7 @@ const MESSAGES: Record<GitErrorCode, string> = {
   AUTH_FAILED:
     'Could not authenticate with the remote. Check your Git credentials.',
   REMOTE_UNREACHABLE:
-    'Could not reach the remote. Check your connection and the remote URL.',
+    'Could not reach the remote. Check your connection and the remote URL. The repository may have been deleted, renamed or moved.',
   OPERATION_IN_PROGRESS:
     'Your vault is in the middle of a rebase or merge. Finish it, or run `git rebase --abort` in your vault, before syncing again.',
   // Normally handled by the caller before a user sees them

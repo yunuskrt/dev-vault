@@ -4,7 +4,7 @@ Measured behaviour of Git and `simple-git` that the code relies on. Comments in 
 
 The design of the vault and the Git layer is in `git-vault-architecture.md`. Where the two disagree, this file is right: it was measured later, against real repositories.
 
-Every section except Environment was first measured on Git 2.39.3 and checked again on Git 2.54.0 on 2026-12-14. All of it still holds. The two points marked **2.54.0** were first seen then.
+Every section except Environment was first measured on Git 2.39.3 and checked again on Git 2.54.0 on 2026-12-14. All of it still holds. The points marked **2.54.0** were first seen then, or later.
 
 ## Environment
 
@@ -65,7 +65,7 @@ A conflicted file has two versions in Git's index: stage 2 (`--ours`) and stage 
 | `git merge` | `MERGE_HEAD` | mine | incoming | 2 |
 | `git cherry-pick` | `CHERRY_PICK_HEAD` | mine | picked commit | 2 |
 | `git revert` | `REVERT_HEAD` | mine | the version before the reverted commit | 2 |
-| `git pull --rebase` | `rebase-merge/` | other computer | mine | 3 |
+| `git rebase origin/main` | `rebase-merge/` | other computer | mine | 3 |
 | Autostash could not be restored | none | other computer | mine | 3 |
 
 **Stage 2 is always the HEAD side.** A merge, cherry-pick or revert applies something on top of our branch, so HEAD is ours. A rebase checks out the remote's commits and replays ours on top, so HEAD is theirs.
@@ -164,6 +164,38 @@ The number of commits to push is normally "ours minus `origin/<branch>`". On the
 
 - **What DevVault does:** when both counts are 0, `status()` asks for `@{upstream}`. If it isn't there, the branch counts as never pushed. The extra call takes about 10 ms
 - **Test:** `sync.test.ts`, "pushes the first commit of a clone that was empty"
+
+**Every commit can be on another branch of the remote** while our own branch isn't there. The count is then 0, but the branch still has to be pushed, or the next clone doesn't get it.
+
+- **What DevVault does:** it pushes the branch and reports "Already up to date", because no commit was new to the remote
+- **Test:** `sync.test.ts`, "brings back a branch that was deleted there"
+
+## A replaced remote
+
+A repository can be deleted and made again at the same address, or its history rewritten with a force push. All of this was measured on **2.54.0** on 2026-12-17, with DevVault 0.1.0.
+
+**`git pull --rebase` drops commits.** It looks in the reflog of `origin/main` for the commit where our work left the remote's branch, the "fork point". Our commits before that point count as the remote's, so if the new history lacks them, Git takes it that they were removed on purpose and leaves them out. It exits 0. A vault with two synced notes held only `README.md` after the repository was made again with one.
+
+| Command | Keeps every commit |
+| --- | --- |
+| `git pull --rebase --autostash` | No |
+| `git -c rebase.forkPoint=false pull --rebase` | No |
+| `git rebase --no-fork-point --autostash origin/main` | Yes |
+
+- **What DevVault does:** Sync fetches, then runs the last one. Conflicts, the paused state and the autostash work as they did with `pull`
+- **What follows from it:** a note that another computer removed by rewriting the history comes back. A note deleted by a normal commit stays deleted
+- **A second computer** finds its own commits there already, once the first one has filled the repository again. The rebase leaves them out, so Sync counts again before it pushes. Test: "counts no push when another computer filled it again first"
+- **Getting notes back after 0.1.0:** the commit before "pull --rebase --autostash (start)" in `git reflog` has them. Git may clear it after 30 days. The steps are in `CHANGELOG.md`
+
+**`git fetch` keeps branches that are gone.** After the repository was made again, empty, or `main` was deleted there, the old `origin/main` stayed. Sync compared with it and said "Already up to date".
+
+- **What DevVault does:** it fetches with `--prune`. The upstream is then gone, so the branch counts as never pushed. See § Sync counts
+
+**The remote to fetch from is the one the branch follows.** `git pull` finds it by itself, `git fetch origin` doesn't. With `origin` and a second remote that `main` follows, the comparison used an old copy.
+
+- **What DevVault does:** it reads `%(upstream:remotename)`, then falls back to `origin`, then to the first remote
+
+**Tests:** `sync.test.ts`, "sync — a remote whose history was replaced" and "sync — two remotes"
 
 ## Sidebar states
 

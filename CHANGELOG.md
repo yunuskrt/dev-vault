@@ -4,6 +4,40 @@ What changed in each version of DevVault, for the people who use it.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0, the format of the vault may still change. If it does, it is said here.
 
+## [0.1.1] - 2026-12-17
+
+Please update from 0.1.0: its Sync could remove notes from your vault.
+
+### Fixed
+
+- **Sync no longer removes notes when the repository was replaced.** This happened when the repository was deleted and made again with a README, or when another computer pushed with force. Notes that were synced before disappeared from the vault, and Sync reported success. To get them back, see below
+- **Sync no longer says "Already up to date" when the repository is empty.** If the repository was made again, or its branch was deleted, Sync now pushes your whole vault again
+- **Sync uses the remote that your branch follows,** if the vault has more than one
+- **Sync says so when your vault is not on a branch,** and what to do. Before, it said "Already up to date" or showed a general error
+- **Sync counts only the commits that it pushed.** It could also count commits that the repository already had
+- **The sidebar is right after a Sync that failed.** It could still say "Synced"
+- **"Could not reach the remote" names another cause:** the repository may have been deleted, renamed or moved
+
+### Getting lost notes back
+
+Git keeps them in the history of the vault on your computer, normally for at least 30 days. Update to 0.1.1 first, then open a terminal in the folder of your vault.
+
+1. Run `git reflog`. Find the line with `pull --rebase --autostash (start)` from the Sync that removed the notes. The line **below** it starts with the ID you need, such as `d4d10e0`
+2. List the files that were there before that Sync and are missing now:
+
+   ```bash
+   git diff --name-only --diff-filter=D d4d10e0 HEAD
+   ```
+
+   The list can also hold notes that you deleted yourself
+3. Bring back each file that you want:
+
+   ```bash
+   git checkout d4d10e0 -- "notes/docker-networking.md"
+   ```
+
+4. Run `devvault sync`, or commit and sync in the app
+
 ## [0.1.0] - 2026-12-17
 
 The first release.
@@ -21,4 +55,5 @@ The first release.
 - **AI, if you want it:** with your own OpenAI key, suggest tags, summarize, explain code, improve a prompt, or ask about an item. Everything else works without a key
 - **Editor settings:** font size, tab size, line wrapping and six themes
 
+[0.1.1]: https://github.com/yunuskrt/dev-vault/releases/tag/v0.1.1
 [0.1.0]: https://github.com/yunuskrt/dev-vault/releases/tag/v0.1.0

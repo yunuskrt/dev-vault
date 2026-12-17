@@ -207,10 +207,16 @@ export const commitChanges = async (
 // A vault without Git fails at the first Git call with the right message
 export const syncVault = async (
   input: unknown = {},
-): Promise<ActionResult<SyncOutcome>> =>
-  action('syncVault', syncSchema, input, async () =>
+): Promise<ActionResult<SyncOutcome>> => {
+  const result = await action('syncVault', syncSchema, input, async () =>
     createGitService(await resolveVaultPath()).sync(),
   )
+
+  // The fetch can work and the push fail, so the sidebar is out of date
+  if (!result.success) revalidateVault()
+
+  return result
+}
 
 // --- Conflicts ---
 
