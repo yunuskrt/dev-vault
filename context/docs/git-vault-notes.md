@@ -54,7 +54,7 @@ Git gets its translations from GNU gettext. Measured on 2026-12-17 with the gett
 - **`LANGUAGE` is looked at first,** so it wins over all the others. `LC_MESSAGES` loses to `LC_ALL`
 - **`LC_ALL=C` sets more than the messages,** such as which letters a program knows. `LANGUAGE` is only about translations
 - **An opened file or browser must not get it.** On Linux `xdg-open` hands its environment to the app, which would then be in English, so `opener.ts` takes it out. The user's own `LANGUAGE`, if there was one, is lost there, and the app falls back to `LC_ALL` or `LANG`
-- **Apple's Git has no translations,** so the test with a German Git skips on a Mac. The CI run on Linux adds the language first
+- **Apple's Git has no translations,** so the test with a German Git skips on a Mac. CI installs `language-pack-de` on Linux, and there the test has to run
 
 ## Conflict sides
 

@@ -63,3 +63,7 @@ Defaults stand unless changed at load:
   - The package test runs even after a failed test, so one run shows every problem
   - Second CI run, Windows: a folder name of more than 255 characters looked like a new folder, as Windows only answers "not there". `inspectFolder` now refuses it on every system, before anything is made. Two more tests expected a full path instead of `~`
   - Second CI run, Ubuntu: the test of `devvault start` expected npm to end with 0 after Ctrl+C. On Linux the shell that npm starts dies of the same Ctrl+C, so npm reports `SIGINT`. DevVault itself stopped correctly. Repeated here with `dash`; the test now accepts both, and still asks for "DevVault stopped." and a free port. `npm run test:package` checks DevVault's own exit code, without npm in between
+  - Third CI run, Windows: the end-to-end tests needed `autocrlf` off too, and more time to delete a vault that a program has just left. 75 of 82 passed before that
+  - Third CI run, Ubuntu: its Git has no German, so CI installs `language-pack-de`. The test is mandatory there, or it would have skipped without anyone noticing
+  - Third CI run, macOS: "comes back when a missing vault is there again" could hang. When the page came back just after a check, the next try waited for a button that was gone. Repeated here with a shorter check; a fault of the test only
+  - `npm run test:package` shows its error on the run's page too

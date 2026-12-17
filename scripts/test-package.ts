@@ -26,7 +26,7 @@ type Packed = {
   files: { path: string }[]
 }
 
-type Ran = { code: number | null; out: string }
+type Ran = { code: number | null; out: string; stdout: string }
 
 // A path of the app, and a text it must show
 type PageCheck = [string, string]
@@ -55,7 +55,8 @@ const run = (
 ): Ran => {
   const result = spawnSync(program, args, { encoding: 'utf8', ...options })
   if (result.error) throw result.error
-  return { code: result.status, out: `${result.stdout}${result.stderr}` }
+  const { status, stdout, stderr } = result
+  return { code: status, out: `${stdout}${stderr}`, stdout }
 }
 
 const expectRan = (ran: Ran, what: string): string => {
@@ -75,14 +76,13 @@ const runNpm = (
 }
 
 const pack = (into: string): Packed => {
-  const out = expectRan(
-    runNpm(['pack', '--ignore-scripts', '--json', '--pack-destination', into], {
-      cwd: ROOT,
-      timeout: LIMIT_MS.pack,
-    }),
-    'npm pack',
+  const ran = runNpm(
+    ['pack', '--ignore-scripts', '--json', '--pack-destination', into],
+    { cwd: ROOT, timeout: LIMIT_MS.pack },
   )
-  const [packed] = JSON.parse(out) as Packed[]
+  expectRan(ran, 'npm pack')
+  // npm's warnings go to stderr, and would break the JSON
+  const [packed] = JSON.parse(ran.stdout) as Packed[]
   return packed
 }
 
@@ -436,7 +436,15 @@ const main = async (): Promise<void> => {
   }
 }
 
+// On the run's page, as GitHub shows the log only after a login
+const annotate = (message: string): void => {
+  const oneLine = message.replaceAll('%', '%25').replace(/\r?\n/g, '%0A')
+  console.log(`::error title=Package test::${oneLine}`)
+}
+
 main().catch((error: unknown) => {
-  console.error(`✗ ${error instanceof Error ? error.message : String(error)}`)
+  const message = error instanceof Error ? error.message : String(error)
+  console.error(`✗ ${message}`)
+  if (process.env.GITHUB_ACTIONS) annotate(message)
   process.exit(1)
 })

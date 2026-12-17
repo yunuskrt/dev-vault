@@ -98,7 +98,8 @@ export const makeVault = (): TestVault => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'devvault-e2e-'))
   const remove = () => {
     assertTemporary(base)
-    fs.rmSync(base, { recursive: true, force: true, maxRetries: 3 })
+    // Windows can hold a file for a moment after its program ended
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 10 })
   }
 
   try {

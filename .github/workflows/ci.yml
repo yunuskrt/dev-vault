@@ -42,9 +42,11 @@ jobs:
           git config --global user.email "ci@example.com"
 
       # For the test that Git answers in English: environment.test.ts
-      - name: Add a German locale
+      - name: Add German, with Git's translation
         if: runner.os == 'Linux'
-        run: sudo locale-gen de_DE.UTF-8
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes language-pack-de
 
       - run: npm ci
 
