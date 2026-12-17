@@ -87,6 +87,7 @@ const isFree = (port: number): Promise<boolean> =>
 test('starts the app with devvault start, and Ctrl+C stops it', async ({
   page,
   vault,
+  consoleErrors,
 }) => {
   const port = await freePort()
   // Through npm, in its own group, as a person runs it in a terminal
@@ -126,6 +127,8 @@ test('starts the app with devvault start, and Ctrl+C stops it', async ({
       page.getByRole('heading', { name: 'Dashboard', level: 1 }),
     ).toBeVisible()
 
+    expect(consoleErrors).toEqual([])
+
     if (CAN_SEND_CTRL_C) {
       // It reaches the whole group: npm passes it on a second time
       sendCtrlC(pid)
@@ -138,6 +141,11 @@ test('starts the app with devvault start, and Ctrl+C stops it', async ({
   } finally {
     if (cli.exitCode === null && cli.signalCode === null) killTree(pid)
     await exited
+    // The open page may still ask the server that we have just stopped
+    const others = consoleErrors.filter(
+      (error) => !error.includes('ERR_CONNECTION_REFUSED'),
+    )
+    consoleErrors.splice(0, consoleErrors.length, ...others)
   }
 })
 
