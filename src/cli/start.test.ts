@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Output } from '@/cli/output'
 import { runCli } from '@/cli/program'
 import type { AppProcess, StartSystem } from '@/cli/start'
+import { toShownPath } from '@/lib/filesystem/paths'
 import { resetGitCaches } from '@/lib/git/simple-git-service'
 import { saveVaultPath } from '@/lib/vault/settings'
 import { createVault } from '@/lib/vault/setup'
@@ -136,7 +137,7 @@ describe('devvault start', () => {
 
     expect(code).toBe(0)
     expect(lines).toEqual([
-      `Vault: ${at('vault')}`,
+      `Vault: ${toShownPath(at('vault'))}`,
       '✓ DevVault is running at http://127.0.0.1:3100. Press Ctrl+C to stop.',
       'DevVault stopped.',
     ])
@@ -187,7 +188,9 @@ describe('the vault line', () => {
 
     const { lines } = await run([], makeFake('ctrl-c'))
 
-    expect(lines[0]).toBe(`Vault: ${at('by-hand')}, from DEVVAULT_PATH`)
+    expect(lines[0]).toBe(
+      `Vault: ${toShownPath(at('by-hand'))}, from DEVVAULT_PATH`,
+    )
   })
 
   it('says that the app will ask for a vault when none is set up', async () => {

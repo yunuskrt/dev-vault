@@ -1,0 +1,11 @@
+# The unit tests' own, or their result depends on this computer's settings
+[user]
+	name = Vault Tester
+	email = t@example.com
+[init]
+	defaultBranch = main
+[core]
+	# Git for Windows turns it on, and checks files out with CRLF
+	autocrlf = false
+[credential]
+	helper =

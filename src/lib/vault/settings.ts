@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -8,6 +9,7 @@ import { z } from 'zod'
 
 import { VaultError } from '@/lib/errors'
 import { toAbsolutePath } from '@/lib/filesystem/paths'
+import { replaceFile } from '@/lib/filesystem/read-write'
 
 // What belongs to this computer, so never in the vault
 
@@ -62,18 +64,14 @@ export const readSettings = async (): Promise<Settings> => {
   return result.data
 }
 
-// Renamed into place, so a crash can't leave half a file
 export const saveVaultPath = async (vaultPath: string): Promise<void> => {
   const settings = { ...(await readSettings()), vaultPath }
   const file = settingsFile()
-  const draft = `${file}.${process.pid}.tmp`
+  const draft = `${file}.${randomUUID()}.tmp`
 
   try {
-    await fs.mkdir(path.dirname(file), { recursive: true })
-    await fs.writeFile(draft, `${JSON.stringify(settings, null, 2)}\n`, 'utf8')
-    await fs.rename(draft, file)
+    await replaceFile(file, draft, `${JSON.stringify(settings, null, 2)}\n`)
   } catch {
-    await fs.rm(draft, { force: true }).catch(() => undefined)
     throw new VaultError(
       'SETTINGS_INVALID',
       "`~/.devvault/settings.json` can't be written, so DevVault can't remember your vault. Check that you may write there.",

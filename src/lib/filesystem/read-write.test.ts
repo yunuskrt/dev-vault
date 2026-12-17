@@ -2,10 +2,11 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { VaultError } from '@/lib/errors'
 import {
+  DRAFTS_DIR,
   ensureDir,
   fileInfo,
   fileModifiedAt,
@@ -13,6 +14,7 @@ import {
   removeFile,
   writeTextFile,
 } from '@/lib/filesystem/read-write'
+import { isVaultManagedPath } from '@/lib/vault/layout'
 
 const temporaryDirs: string[] = []
 
@@ -23,6 +25,7 @@ const makeRoot = async (): Promise<string> => {
 }
 
 afterEach(async () => {
+  vi.restoreAllMocks()
   await Promise.all(
     temporaryDirs
       .splice(0)
@@ -74,6 +77,105 @@ describe('writeTextFile', () => {
     await writeTextFile(root, 'a.md', 'second\n')
 
     expect(await readTextFile(root, 'a.md')).toBe('second\n')
+  })
+})
+
+describe('writeTextFile, when something goes wrong', () => {
+  const failure = (code: string) => Object.assign(new Error(code), { code })
+  const draftsIn = (root: string) => fs.readdir(path.join(root, DRAFTS_DIR))
+
+  const makeNote = async (): Promise<string> => {
+    const root = await makeRoot()
+    await fs.writeFile(path.join(root, 'a.md'), 'old\n')
+    return root
+  }
+
+  it('keeps the old text when the disk is full', async () => {
+    const root = await makeNote()
+    const write = fs.writeFile
+    vi.spyOn(fs, 'writeFile').mockImplementationOnce(async (file) => {
+      await write(file, 'ne')
+      throw failure('ENOSPC')
+    })
+
+    await expect(writeTextFile(root, 'a.md', 'new\n')).rejects.toThrow('ENOSPC')
+    expect(await readTextFile(root, 'a.md')).toBe('old\n')
+    expect(await draftsIn(root)).toEqual([])
+  })
+
+  it('has the whole new text ready before the old one goes', async () => {
+    const root = await makeNote()
+    const rename = fs.rename
+    const seen: string[] = []
+    vi.spyOn(fs, 'rename').mockImplementationOnce(async (from, to) => {
+      seen.push(await fs.readFile(to, 'utf8'), await fs.readFile(from, 'utf8'))
+      await rename(from, to)
+    })
+
+    await writeTextFile(root, 'a.md', 'new\n')
+    expect(seen).toEqual(['old\n', 'new\n'])
+    expect(await readTextFile(root, 'a.md')).toBe('new\n')
+    expect(await draftsIn(root)).toEqual([])
+  })
+
+  it('has the new text on the disk first, as the power can go', async () => {
+    const root = await makeNote()
+    const write = vi.spyOn(fs, 'writeFile')
+
+    await writeTextFile(root, 'a.md', 'new\n')
+    expect(write).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(path.join(root, DRAFTS_DIR)),
+      'new\n',
+      expect.objectContaining({ flush: true }),
+    )
+  })
+
+  it.each(['EBUSY', 'EPERM', 'EACCES'])(
+    'tries again while another program has the file open: %s',
+    async (code) => {
+      const root = await makeNote()
+      const rename = vi
+        .spyOn(fs, 'rename')
+        .mockRejectedValueOnce(failure(code))
+        .mockRejectedValueOnce(failure(code))
+
+      await writeTextFile(root, 'a.md', 'new\n')
+      expect(rename).toHaveBeenCalledTimes(3)
+      expect(await readTextFile(root, 'a.md')).toBe('new\n')
+    },
+  )
+
+  it('gives up on a file that stays open, and keeps the old text', async () => {
+    const root = await makeNote()
+    vi.spyOn(fs, 'rename').mockRejectedValue(failure('EBUSY'))
+
+    await expect(writeTextFile(root, 'a.md', 'new\n')).rejects.toThrow('EBUSY')
+    expect(await readTextFile(root, 'a.md')).toBe('old\n')
+    expect(await draftsIn(root)).toEqual([])
+  })
+
+  it('does not replace a read-only file', async () => {
+    const root = await makeNote()
+    await fs.chmod(path.join(root, 'a.md'), 0o444)
+
+    await expect(writeTextFile(root, 'a.md', 'new\n')).rejects.toThrow()
+    expect(await readTextFile(root, 'a.md')).toBe('old\n')
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'keeps who may read the file',
+    async () => {
+      const root = await makeNote()
+      await fs.chmod(path.join(root, 'a.md'), 0o600)
+
+      await writeTextFile(root, 'a.md', 'new\n')
+      const { mode } = await fs.stat(path.join(root, 'a.md'))
+      expect(mode & 0o777).toBe(0o600)
+    },
+  )
+
+  it('keeps its drafts where Commit never takes them from', () => {
+    expect(isVaultManagedPath(`${DRAFTS_DIR}/a.tmp`)).toBe(false)
   })
 })
 

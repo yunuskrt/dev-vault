@@ -7,14 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Output } from '@/cli/output'
 import { runCli } from '@/cli/program'
+import { readTextFile } from '@/lib/filesystem/read-write'
+import { toShownPath } from '@/lib/filesystem/paths'
 import { messageFor } from '@/lib/git/errors'
 import { resetGitCaches } from '@/lib/git/simple-git-service'
 
 // Real repositories and a bare remote: what Git does is being tested
 
 // No saved logins of this computer: an address can't sign in by itself
-const GIT_CONFIG =
-  '[user]\n  name = Vault Tester\n  email = t@example.com\n[credential]\n  helper =\n'
+const gitConfig = ({ autocrlf }: { autocrlf: boolean }): string =>
+  `[user]\n  name = Vault Tester\n  email = t@example.com\n[credential]\n  helper =\n[core]\n  autocrlf = ${autocrlf}\n`
 
 let base: string
 
@@ -79,7 +81,7 @@ beforeEach(async () => {
   base = await fs.realpath(
     await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-sync-cli-')),
   )
-  await write('gitconfig', GIT_CONFIG)
+  await write('gitconfig', gitConfig({ autocrlf: false }))
   vi.stubEnv('GIT_CONFIG_GLOBAL', at('gitconfig'))
   vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1')
   vi.stubEnv('DEVVAULT_HOME', at('home'))
@@ -100,7 +102,7 @@ describe('devvault sync', () => {
 
     expect(code).toBe(0)
     expect(lines).toEqual([
-      `Vault: ${at('vault')}, from DEVVAULT_PATH`,
+      `Vault: ${toShownPath(at('vault'))}, from DEVVAULT_PATH`,
       '✓ Committed 1 file.',
       '✓ Pushed 1 commit.',
     ])
@@ -117,6 +119,32 @@ describe('devvault sync', () => {
     expect(code).toBe(0)
     expect(lines.slice(1)).toEqual(['✓ Pulled 1 commit.'])
     expect(await read('vault/notes/theirs.md')).toBe('theirs\n')
+  })
+
+  // The default of Git for Windows
+  it('works when Git checks files out with CRLF', async () => {
+    await makeWorld()
+    await pushFromOther('notes/theirs.md', 'theirs\n')
+    await write('gitconfig', gitConfig({ autocrlf: true }))
+
+    expect((await run()).code).toBe(0)
+    expect(await read('vault/notes/theirs.md')).toBe('theirs\r\n')
+    expect(await readTextFile(at('vault'), 'notes/theirs.md')).toBe('theirs\n')
+
+    // The app writes LF, so the file changes its line ends as well
+    await write('vault/notes/theirs.md', 'theirs\nmine\n')
+
+    expect((await run()).lines.slice(1)).toEqual([
+      '✓ Committed 1 file.',
+      '✓ Pushed 1 commit.',
+    ])
+    expect(git(at('vault'), 'status', '--porcelain')).toBe('')
+    expect(
+      execFileSync('git', ['show', 'main:notes/theirs.md'], {
+        cwd: at('remote.git'),
+        encoding: 'utf8',
+      }),
+    ).toBe('theirs\nmine\n')
   })
 
   it('pulls and pushes at once', async () => {

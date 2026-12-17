@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { toShownPath } from '@/lib/filesystem/paths'
 import { resetGitCaches } from '@/lib/git/simple-git-service'
 import { createVault } from '@/lib/vault/setup'
 import { readVaultInfo } from '@/lib/vault/vault-info'
@@ -42,7 +43,7 @@ describe('readVaultInfo', () => {
     await createVault(at('vault'))
 
     expect(await readVaultInfo()).toEqual({
-      folder: at('vault'),
+      folder: toShownPath(at('vault')),
       source: 'setup',
       savedFolder: null,
       git: { kind: 'no-remote' },
@@ -71,9 +72,9 @@ describe('readVaultInfo', () => {
     vi.stubEnv('DEVVAULT_PATH', at('by-hand'))
 
     expect(await readVaultInfo()).toEqual({
-      folder: at('by-hand'),
+      folder: toShownPath(at('by-hand')),
       source: 'env',
-      savedFolder: at('saved'),
+      savedFolder: toShownPath(at('saved')),
       git: { kind: 'not-a-repository' },
     })
   })

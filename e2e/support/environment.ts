@@ -17,11 +17,14 @@ export const assertTemporary = (folder: string): void => {
   }
 }
 
+// Git for Windows turns `autocrlf` on, and the tests compare whole files
 const GIT_CONFIG = `[user]
   name = E2E Tester
   email = e2e@example.com
 [init]
   defaultBranch = main
+[core]
+  autocrlf = false
 [credential]
   helper =
 `

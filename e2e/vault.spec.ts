@@ -84,7 +84,9 @@ test('comes back when a missing vault is there again', async ({
 
   fs.renameSync(away, vault.root)
   await expect(async () => {
-    await page.getByRole('button', { name: 'Try again' }).click()
+    // Gone once the page is back, and a click would wait for it forever
+    const again = page.getByRole('button', { name: 'Try again' })
+    if (await again.isVisible()) await again.click({ timeout: 2_000 })
     await expect(
       page.getByRole('heading', { name: 'Dashboard', level: 1 }),
     ).toBeVisible({ timeout: 2_000 })

@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Reads the code and needs no secret
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push replaces a pull request's run, but never one of main
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      # One system's failure must not hide another's
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # The tests commit in repositories of their own
+      - name: Set a name and email for Git
+        run: |
+          git config --global user.name "DevVault CI"
+          git config --global user.email "ci@example.com"
+
+      # For the test that Git answers in English: environment.test.ts
+      - name: Add German, with Git's translation
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes language-pack-de
+
+      - run: npm ci
+
+      - name: Typecheck, lint, format, unit tests and build
+        run: npm run check
+
+      - run: npx playwright install --with-deps chromium
+
+      # `check` has just built the app
+      - name: End-to-end tests
+        run: npx playwright test
+
+      - name: Keep the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ matrix.os }}
+          path: playwright-report/
+          if-no-files-found: ignore
+
+      # Also after a failed test, so that one run shows every problem
+      - name: Pack, install and run the package
+        if: ${{ !cancelled() }}
+        run: npm run test:package

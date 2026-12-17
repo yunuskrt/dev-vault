@@ -82,6 +82,12 @@ const REFUSALS = {
 
 const NO_VAULT = 'There is no vault in that folder.'
 
+const UNUSABLE =
+  "DevVault can't use that folder. Check its path, and that the disk isn't full."
+
+// The limit of one folder name on macOS, Linux and Windows
+const MAX_NAME_LENGTH = 255
+
 const refuse = (message: string): VaultError =>
   new VaultError('FOLDER_REFUSED', message)
 
@@ -97,9 +103,7 @@ const withFolderErrors = async <T>(task: () => Promise<T>): Promise<T> => {
       throw refuse("DevVault can't read and write in that folder.")
     }
     if (typeof code === 'string') {
-      throw refuse(
-        "DevVault can't use that folder. Check its path, and that the disk isn't full.",
-      )
+      throw refuse(UNUSABLE)
     }
     throw error
   }
@@ -166,6 +170,10 @@ const isWithoutContent = (name: string): boolean =>
 export const inspectFolder = (typed: string): Promise<FolderState> =>
   withFolderErrors(async () => {
     const folder = toAbsolutePath(typed)
+    // Windows only says that it isn't there, so it would look new
+    if (folder.split(path.sep).some((name) => name.length > MAX_NAME_LENGTH)) {
+      throw refuse(UNUSABLE)
+    }
     const existing = await nearestExisting(folder)
 
     if (!(await fs.stat(existing)).isDirectory()) {

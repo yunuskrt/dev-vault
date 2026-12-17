@@ -11,10 +11,14 @@ import packageJson from '../package.json'
 import { buildPackage } from './build-package'
 import { readEnvFiles } from './env-files'
 import { checkFileList, findLeaks, splitSecrets } from './package-checks'
+import { CAN_SEND_CTRL_C, killTree, OWN_GROUP, sendCtrlC } from './process-tree'
 
 const ROOT = path.resolve(__dirname, '..')
 
-const LIMIT_MS = { pack: 120_000, install: 300_000, command: 60_000 }
+const IS_WINDOWS = process.platform === 'win32'
+
+// GitHub's Windows is slow: the whole test took over five minutes
+const LIMIT_MS = { pack: 120_000, install: 600_000, command: 60_000 }
 
 type Packed = {
   filename: string
@@ -23,7 +27,7 @@ type Packed = {
   files: { path: string }[]
 }
 
-type Ran = { code: number | null; out: string }
+type Ran = { code: number | null; out: string; stdout: string }
 
 // A path of the app, and a text it must show
 type PageCheck = [string, string]
@@ -45,14 +49,25 @@ const fail = (message: string): never => {
 
 const megabytes = (bytes: number): string => `${(bytes / 1e6).toFixed(1)} MB`
 
+// A timeout alone doesn't say which command was too slow
+const explain = (
+  error: NodeJS.ErrnoException,
+  command: string[],
+  { timeout }: { timeout: number },
+): Error =>
+  error.code === 'ETIMEDOUT'
+    ? new Error(`Not done after ${timeout / 1000} s: ${command.join(' ')}`)
+    : error
+
 const run = (
   program: string,
   args: string[],
   options: { cwd: string; env?: NodeJS.ProcessEnv; timeout: number },
 ): Ran => {
   const result = spawnSync(program, args, { encoding: 'utf8', ...options })
-  if (result.error) throw result.error
-  return { code: result.status, out: `${result.stdout}${result.stderr}` }
+  if (result.error) throw explain(result.error, [program, ...args], options)
+  const { status, stdout, stderr } = result
+  return { code: status, out: `${stdout}${stderr}`, stdout }
 }
 
 const expectRan = (ran: Ran, what: string): string => {
@@ -60,19 +75,25 @@ const expectRan = (ran: Ran, what: string): string => {
   return ran.out
 }
 
+// npm's own file: Windows starts `npm.cmd` only through a shell
+const runNpm = (
+  args: string[],
+  options: { cwd: string; timeout: number },
+): Ran => {
+  const cli = process.env.npm_execpath
+  return cli
+    ? run(process.execPath, [cli, ...args], options)
+    : run('npm', args, options)
+}
+
 const pack = (into: string): Packed => {
-  const out = expectRan(
-    run(
-      'npm',
-      ['pack', '--ignore-scripts', '--json', '--pack-destination', into],
-      {
-        cwd: ROOT,
-        timeout: LIMIT_MS.pack,
-      },
-    ),
-    'npm pack',
+  const ran = runNpm(
+    ['pack', '--ignore-scripts', '--json', '--pack-destination', into],
+    { cwd: ROOT, timeout: LIMIT_MS.pack },
   )
-  const [packed] = JSON.parse(out) as Packed[]
+  expectRan(ran, 'npm pack')
+  // npm's warnings go to stderr, and would break the JSON
+  const [packed] = JSON.parse(ran.stdout) as Packed[]
   return packed
 }
 
@@ -152,11 +173,44 @@ const cleanEnv = (base: string): NodeJS.ProcessEnv => {
   }
 }
 
+// npm leaves out `lib` on Windows
+const installedIn = (prefix: string): string =>
+  path.join(
+    prefix,
+    ...(IS_WINDOWS ? [] : ['lib']),
+    'node_modules',
+    packageJson.name,
+  )
+
 // The bin link as npm made it, or the package's file run by another Node
 const commandOf = (prefix: string): string[] => {
-  const link = path.join(prefix, 'bin', 'devvault')
   const node = process.env.DEVVAULT_TEST_NODE?.trim()
+  // A link there is a `.cmd` file: checkWindowsLink runs that one
+  if (IS_WINDOWS) {
+    const file = path.join(installedIn(prefix), 'bin', 'devvault.js')
+    return [node || process.execPath, file]
+  }
+  const link = path.join(prefix, 'bin', 'devvault')
   return node ? [node, link] : [link]
+}
+
+// What a person types there. Only a shell can start it
+const checkWindowsLink = (
+  prefix: string,
+  options: { cwd: string; env: NodeJS.ProcessEnv },
+): void => {
+  const link = path.join(prefix, 'devvault.cmd')
+  const { status, stdout, stderr, error } = spawnSync(`"${link}" --version`, {
+    ...options,
+    shell: true,
+    encoding: 'utf8',
+    timeout: LIMIT_MS.command,
+  })
+  if (error) throw error
+  if (status !== 0 || stdout.trim() !== packageJson.version) {
+    throw new Error(`devvault.cmd --version printed:\n${stdout}${stderr}`)
+  }
+  console.log('✓ devvault.cmd runs')
 }
 
 const freePort = (): Promise<number> =>
@@ -177,12 +231,12 @@ const isFree = (port: number): Promise<boolean> =>
   })
 
 const waitFor = async (
-  check: () => boolean,
+  check: () => boolean | Promise<boolean>,
   what: string,
   limit = LIMIT_MS.command,
 ): Promise<void> => {
   const until = Date.now() + limit
-  while (!check()) {
+  while (!(await check())) {
     if (Date.now() > until) throw new Error(`Timed out waiting for ${what}.`)
     await new Promise((resolve) => setTimeout(resolve, 250))
   }
@@ -207,14 +261,14 @@ const checkStart = async (
   const app = spawn(
     program,
     [...rest, 'start', '--no-open', '--port', `${port}`],
-    { ...options, detached: true, stdio: ['ignore', 'pipe', 'pipe'] },
+    { ...options, ...OWN_GROUP, stdio: ['ignore', 'pipe', 'pipe'] },
   )
   let printed = ''
   let exitCode: number | null | undefined
   app.stdout.on('data', (chunk: Buffer) => (printed += chunk.toString()))
   app.stderr.on('data', (chunk: Buffer) => (printed += chunk.toString()))
   app.once('exit', (code) => (exitCode = code))
-  const group = -(app.pid ?? fail('start did not run'))
+  const pid = app.pid ?? fail('start did not run')
 
   try {
     await waitFor(
@@ -226,15 +280,20 @@ const checkStart = async (
     const ping = await fetch(`${base}/api/ping`)
     if (ping.status !== 204) throw new Error(`/api/ping gave ${ping.status}.`)
     await expectPages(base, pages)
-    process.kill(group, 'SIGINT')
+    if (CAN_SEND_CTRL_C) sendCtrlC(pid)
+    else killTree(pid)
     await waitFor(() => exitCode !== undefined, 'the app to stop')
-    if (exitCode !== 0 || !printed.includes('DevVault stopped.')) {
+    if (
+      CAN_SEND_CTRL_C &&
+      (exitCode !== 0 || !printed.includes('DevVault stopped.'))
+    ) {
       throw new Error(`Ctrl+C gave ${exitCode}:\n${printed}`)
     }
-    if (!(await isFree(port))) throw new Error(`Port ${port} is still taken.`)
-    console.log(`✓ start served ${pages[0][0]} and stopped on Ctrl+C`)
+    await waitFor(() => isFree(port), `port ${port} to be free`, 5_000)
+    const how = CAN_SEND_CTRL_C ? 'stopped on Ctrl+C' : 'was ended'
+    console.log(`✓ start served ${pages[0][0]} and ${how}`)
   } finally {
-    if (exitCode === undefined) process.kill(group, 'SIGKILL')
+    if (exitCode === undefined) killTree(pid)
   }
 }
 
@@ -251,7 +310,7 @@ const checkAppAlone = async (
   prefix: string,
   env: NodeJS.ProcessEnv,
 ): Promise<void> => {
-  const root = path.join(prefix, 'lib', 'node_modules', packageJson.name)
+  const root = installedIn(prefix)
   const next = createRequire(path.join(root, 'package.json')).resolve(
     'next/dist/bin/next',
   )
@@ -319,6 +378,7 @@ const checkCommands = async (base: string, prefix: string): Promise<void> => {
 
   const version = devvault('--version').trim()
   if (version !== packageJson.version) throw new Error(`--version: ${version}`)
+  if (IS_WINDOWS) checkWindowsLink(prefix, { cwd, env })
   devvault('init', vault)
   const node = process.env.DEVVAULT_TEST_NODE?.trim() || 'node'
   const nodeVersion = run(node, ['--version'], {
@@ -344,9 +404,6 @@ const checkCommands = async (base: string, prefix: string): Promise<void> => {
 }
 
 const main = async (): Promise<void> => {
-  if (process.platform === 'win32') {
-    throw new Error('test:package runs on macOS and Linux for now.')
-  }
   const base = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), 'devvault-package-')),
   )
@@ -358,7 +415,8 @@ const main = async (): Promise<void> => {
     checkFiles(packed)
     const tarball = path.join(base, packed.filename)
     expectRan(
-      run('tar', ['-xzf', tarball, '-C', path.join(base, 'unpacked')], {
+      // Short names: one `tar` on Windows reads `C:` as another computer
+      run('tar', ['-xzf', packed.filename, '-C', 'unpacked'], {
         cwd: base,
         timeout: LIMIT_MS.pack,
       }),
@@ -370,7 +428,7 @@ const main = async (): Promise<void> => {
     const installArgs = ['install', '--global', '--prefix', prefix, tarball]
     const quiet = ['--prefer-offline', '--no-audit', '--no-fund']
     expectRan(
-      run('npm', [...installArgs, ...quiet], {
+      runNpm([...installArgs, ...quiet], {
         cwd: base,
         timeout: LIMIT_MS.install,
       }),
@@ -382,12 +440,23 @@ const main = async (): Promise<void> => {
     isPassed = true
     console.log('✓ The package installs and runs.')
   } finally {
-    if (isPassed) fs.rmSync(base, { recursive: true, force: true })
-    else console.log(`Kept for a look: ${base}`)
+    if (isPassed) {
+      // Windows can keep a folder busy: rmSync would not try that again
+      const options = { recursive: true, force: true, maxRetries: 10 }
+      await fs.promises.rm(base, options)
+    } else console.log(`Kept for a look: ${base}`)
   }
 }
 
+// On the run's page, as GitHub shows the log only after a login
+const annotate = (message: string): void => {
+  const oneLine = message.replaceAll('%', '%25').replace(/\r?\n/g, '%0A')
+  console.log(`::error title=Package test::${oneLine}`)
+}
+
 main().catch((error: unknown) => {
-  console.error(`✗ ${error instanceof Error ? error.message : String(error)}`)
+  const message = error instanceof Error ? error.message : String(error)
+  console.error(`✗ ${message}`)
+  if (process.env.GITHUB_ACTIONS) annotate(message)
   process.exit(1)
 })

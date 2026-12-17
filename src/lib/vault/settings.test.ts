@@ -100,6 +100,18 @@ describe('saveVaultPath', () => {
     expect(await fs.readFile(file, 'utf8')).toBe('{ nope')
   })
 
+  it('tries again while another program has the file open', async () => {
+    await write('{"vaultPath": "/old"}')
+    const busy = Object.assign(new Error('busy'), { code: 'EBUSY' })
+    const rename = vi.spyOn(fs, 'rename').mockRejectedValueOnce(busy)
+
+    await saveVaultPath('/new')
+    expect(rename).toHaveBeenCalledTimes(2)
+    rename.mockRestore()
+
+    await expect(readSettings()).resolves.toEqual({ vaultPath: '/new' })
+  })
+
   it('keeps the old file when the new one can not be put in place', async () => {
     await write('{"vaultPath": "/old"}')
     const rename = vi.spyOn(fs, 'rename').mockRejectedValue(new Error('full'))

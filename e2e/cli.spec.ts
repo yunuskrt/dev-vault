@@ -1,6 +1,14 @@
 import { execFileSync, spawn } from 'node:child_process'
 import net from 'node:net'
+import os from 'node:os'
 import path from 'node:path'
+
+import {
+  CAN_SEND_CTRL_C,
+  killTree,
+  OWN_GROUP,
+  sendCtrlC,
+} from '@scripts/process-tree'
 
 import { expect, test } from './fixtures'
 import { PROJECT_ROOT } from './support/environment'
@@ -79,6 +87,7 @@ const isFree = (port: number): Promise<boolean> =>
 test('starts the app with devvault start, and Ctrl+C stops it', async ({
   page,
   vault,
+  consoleErrors,
 }) => {
   const port = await freePort()
   // Through npm, in its own group, as a person runs it in a terminal
@@ -89,23 +98,27 @@ test('starts the app with devvault start, and Ctrl+C stops it', async ({
       cwd: PROJECT_ROOT,
       env: vault.env,
       stdio: ['ignore', 'pipe', 'pipe'],
-      detached: true,
+      // npm is a `.cmd` file there, which only a shell can start
+      shell: process.platform === 'win32',
+      ...OWN_GROUP,
     },
   )
   if (cli.pid === undefined) throw new Error('npm did not start')
-  const group = -cli.pid
+  const { pid } = cli
   let printed = ''
   cli.stdout.on('data', (chunk: Buffer) => (printed += chunk.toString()))
   cli.stderr.on('data', (chunk: Buffer) => (printed += chunk.toString()))
-  const exited = new Promise<number | null>((resolve) =>
-    cli.once('exit', (code) => resolve(code)),
+  const exited = new Promise<number | string | null>((resolve) =>
+    cli.once('exit', (code, signal) => resolve(code ?? signal)),
   )
 
   try {
     await expect
       .poll(() => printed, { timeout: START_LIMIT_MS })
       .toContain(`DevVault is running at http://127.0.0.1:${port}`)
-    expect(printed).toContain(`Vault: ${vault.root}, from DEVVAULT_PATH`)
+    // Without the start: a folder in the home folder is shown with `~`
+    const shown = path.relative(os.tmpdir(), vault.root)
+    expect(printed).toContain(`${shown}, from DEVVAULT_PATH`)
 
     const ping = await fetch(`http://127.0.0.1:${port}/api/ping`)
     expect(ping.status).toBe(204)
@@ -114,14 +127,25 @@ test('starts the app with devvault start, and Ctrl+C stops it', async ({
       page.getByRole('heading', { name: 'Dashboard', level: 1 }),
     ).toBeVisible()
 
-    // Ctrl+C reaches the whole group: npm passes it on a second time
-    process.kill(group, 'SIGINT')
-    expect(await exited).toBe(0)
-    expect(printed).toContain('DevVault stopped.')
-    expect(printed).not.toContain('✗')
-    expect(await isFree(port)).toBe(true)
+    expect(consoleErrors).toEqual([])
+
+    if (CAN_SEND_CTRL_C) {
+      // It reaches the whole group: npm passes it on a second time
+      sendCtrlC(pid)
+      // Linux: the shell of npm dies of it, and npm then ends the same way
+      expect([0, 'SIGINT']).toContain(await exited)
+      expect(printed).toContain('DevVault stopped.')
+      expect(printed).not.toContain('✗')
+      expect(await isFree(port)).toBe(true)
+    }
   } finally {
-    if (cli.exitCode === null) process.kill(group, 'SIGKILL')
+    if (cli.exitCode === null && cli.signalCode === null) killTree(pid)
+    await exited
+    // The open page may still ask the server that we have just stopped
+    const others = consoleErrors.filter(
+      (error) => !error.includes('ERR_CONNECTION_REFUSED'),
+    )
+    consoleErrors.splice(0, consoleErrors.length, ...others)
   }
 })
 

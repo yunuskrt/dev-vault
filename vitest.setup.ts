@@ -7,3 +7,9 @@ process.env.DEVVAULT_HOME = path.join(
   os.tmpdir(),
   `devvault-home-${randomUUID()}`,
 )
+
+// Wins over the system's settings, and simple-git lets it through
+process.env.GIT_CONFIG_GLOBAL = path.join(
+  import.meta.dirname,
+  'vitest.gitconfig',
+)

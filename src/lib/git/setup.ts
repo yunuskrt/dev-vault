@@ -42,7 +42,7 @@ const isGitEntry = async (entry: string): Promise<boolean> => {
   )
 }
 
-// Looks on disk: Git says "not a repository" in the user's own language
+// Looks on disk, so it needs no answer from Git
 export const findRepositoryTop = async (
   folder: string,
 ): Promise<string | null> => {

@@ -103,3 +103,4 @@ Not Started
 - 32b devvault sync: commit DevVault's files, then pull and push.
 - 33a Package Build: npm pack makes one tarball with the CLI and the app.
 - 33b Settings File: ~/.devvault/.env for the key and path; devvault init.
+- 34a CI and Platforms: CI on three systems, safe saves, English Git.
