@@ -36,6 +36,7 @@ In Progress
   - On Windows the package test and the `devvault start` test end the app with `taskkill`
   - CI adds German on Linux; here Git's language was only measured with GNU gettext
   - The unit tests have their own Git settings, as Git for Windows uses CRLF
+  - Saving an item or collection never leaves half a file: a fault CI found
 
 ## History
 

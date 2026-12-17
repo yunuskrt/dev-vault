@@ -62,6 +62,18 @@ An image or file item is the trap. Its file is named after the asset, not the sl
 
 A title with no Latin letters or digits gives an empty slug. The file would be named `.md`, which the reader skips as hidden, so `item` is used instead.
 
+## Saving a file
+
+Code: `writeTextFile` in `src/lib/filesystem/read-write.ts`. Tests: `read-write.test.ts`. Measured on 2026-12-17.
+
+**A plain `writeFile` empties the file first.** While one process saved a note without a pause, 19,102 of 86,000 reads found it empty. When a save failed part-way, as on a full disk, the old text was gone and only a part of the new one was there. So DevVault writes a draft and renames it into place: the old text stays until the new one is complete and on the disk. The same test then found no empty file in 924,400 reads, at about 5 ms a save.
+
+- **Drafts are in `.devvault/cache/`.** The vault's `.gitignore` ignores it, and Commit never takes a file from there. A draft beside the note, left by a crash, would be committed
+- **Windows can refuse the rename** while another program, such as a virus scanner, has the file open. DevVault tries 10 times in about a second, then reports the error and keeps the old text
+- **A rename would replace a read-only file too**, so DevVault asks first whether it may write there. It also keeps the file's permissions
+- **What is lost:** the file is a new one for the system, so its creation date and a Finder tag don't survive a save. DevVault uses neither
+- New files are written directly, as there is no old text to lose: `writeNewFile` in `writer.ts`
+
 ## Frontmatter
 
 Code: `src/lib/markdown/frontmatter.ts`, `toItemFrontmatter` in `src/lib/vault/schema.ts`. Tests: `frontmatter.test.ts`, `reader.test.ts`.
