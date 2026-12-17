@@ -111,6 +111,6 @@ export type GitErrorCode =
   | 'NOT_IN_CONFLICT'
   | 'ADDRESS_INVALID'
   | 'REMOTE_EXISTS'
-  // The first Sync of a new vault would fail on it
+  // It holds another history, so Sync would mix the two
   | 'REMOTE_NOT_EMPTY'
   | 'GIT_FAILED'

@@ -1,6 +1,7 @@
 import React from 'react'
 import InfoRow from '@/components/settings/InfoRow'
 import AddRemoteButton from '@/components/settings/vault-settings-section/AddRemoteButton'
+import RemoteActions from '@/components/settings/vault-settings-section/RemoteActions'
 import type { VaultInfo } from '@/types/setup'
 
 type Props = {
@@ -29,7 +30,7 @@ const VaultSettingsSection = ({ info }: Props) => {
       className="flex max-w-3xl flex-col gap-6"
     >
       <div>
-        {/* Focused once a remote is added, as the button there is gone */}
+        {/* Focused once the remote is added or removed, as its button is gone */}
         <h2
           id={HEADING_ID}
           tabIndex={-1}
@@ -65,7 +66,7 @@ const VaultSettingsSection = ({ info }: Props) => {
         {git.kind === 'no-remote' && (
           <InfoRow
             label="Remote"
-            hint="Commits stay on this computer. Add an empty repository on your Git host to sync your vault."
+            hint="Commits stay on this computer. Add a repository on your Git host to sync your vault."
           >
             <AddRemoteButton afterAddId={HEADING_ID} />
           </InfoRow>
@@ -75,7 +76,14 @@ const VaultSettingsSection = ({ info }: Props) => {
             label="Remote"
             hint="Sync pushes your commits to it and pulls from it."
           >
-            <code className={CODE}>{git.address}</code>
+            <div className="flex min-w-0 flex-col gap-3 sm:items-end">
+              <code className={CODE}>{git.address}</code>
+              <RemoteActions
+                afterRemoveId={HEADING_ID}
+                behind={git.behind}
+                next={git.next}
+              />
+            </div>
           </InfoRow>
         )}
         {git.kind === 'unreadable' && (

@@ -63,6 +63,21 @@ describe('readVaultInfo', () => {
     expect((await readVaultInfo()).git).toEqual({
       kind: 'remote',
       address: 'https://***@git.example.com/vault.git',
+      behind: 0,
+      next: null,
+    })
+  })
+
+  it('names the remote that is left after this one, without its login', async () => {
+    await createVault(at('vault'))
+    const add = (name: string, address: string): void =>
+      git(at('vault'), 'remote', 'add', name, address)
+    add('backup', 'https://someone:s3cret@git.example.com/backup.git')
+    add('origin', 'https://git.example.com/vault.git')
+
+    expect((await readVaultInfo()).git).toMatchObject({
+      address: 'https://git.example.com/vault.git',
+      next: 'https://***@git.example.com/backup.git',
     })
   })
 

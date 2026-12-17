@@ -459,6 +459,44 @@ describe('sync — two remotes', () => {
   })
 })
 
+describe('sync — a remote added back by hand', () => {
+  it('pulls what another computer pushed meanwhile', async () => {
+    const { local, remote, other } = await makeWorld()
+    git(local, 'remote', 'remove', 'origin')
+    git(local, 'remote', 'add', 'origin', remote)
+    await pushFrom(other, 'notes/theirs.md', 'theirs\n', 'add theirs')
+    const service = createGitService(local)
+
+    expect(await service.sync()).toEqual({ kind: 'pulled', commits: 1 })
+    await expect(read(local, 'notes/theirs.md')).resolves.toBe('theirs\n')
+    expect((await service.status()).tracking).toBe('origin/main')
+  })
+
+  it('keeps a branch on the one it follows, also with another name', async () => {
+    const { local, other } = await makeWorld()
+    git(other, 'push', 'origin', 'main:trunk')
+    git(local, 'fetch')
+    git(local, 'branch', '--set-upstream-to=origin/trunk')
+    const service = createGitService(local)
+
+    expect(await service.sync()).toEqual({ kind: 'up-to-date' })
+    expect((await service.status()).tracking).toBe('origin/trunk')
+  })
+
+  it('does not join the history of another project', async () => {
+    const { local } = await makeWorld()
+    const foreign = path.join(await temp('foreign'), 'foreign')
+    git(path.dirname(foreign), 'init', '-b', 'main', foreign)
+    identify(foreign)
+    await commitLocally(foreign, 'code.js', 'x\n', 'code')
+    git(local, 'remote', 'remove', 'origin')
+    git(local, 'remote', 'add', 'origin', foreign)
+
+    await expect(createGitService(local).sync()).rejects.toThrow()
+    await expect(read(local, 'code.js')).rejects.toThrow('ENOENT')
+  })
+})
+
 describe('sync — conflicts (verification 5)', () => {
   it('detects a stopped rebase and reports the conflicted paths', async () => {
     const { local, other } = await makeWorld()

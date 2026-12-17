@@ -193,9 +193,35 @@ A repository can be deleted and made again at the same address, or its history r
 
 **The remote to fetch from is the one the branch follows.** `git pull` finds it by itself, `git fetch origin` doesn't. With `origin` and a second remote that `main` follows, the comparison used an old copy.
 
-- **What DevVault does:** it reads `%(upstream:remotename)`, then falls back to `origin`, then to the first remote
+- **What DevVault does:** it reads `%(upstream:remotename)`, then falls back to `origin`, then to the first remote. Settings shows and changes the same one (`remote-in-use.ts`)
 
 **Tests:** `sync.test.ts`, "sync — a remote whose history was replaced" and "sync — two remotes"
+
+## Changing a remote
+
+Measured on **2.54.0** on 2026-12-17. Code: `src/lib/git/remote.ts`. Tests: `remote.test.ts`.
+
+- **`git remote set-url` isn't enough.** It leaves a separate push address (`remote.<name>.pushurl`) alone, so pushes go on to the old repository, and it fails when the remote has several addresses. DevVault removes `pushurl` first, then replaces every `url`
+- **`git status` compares with the old repository** until the next fetch, so the sidebar would say "Synced". DevVault deletes `refs/remotes/<name>/`, then fetches. If that fetch fails, the sidebar says "Not pushed"
+- **A commit of another computer that was fetched but never pulled** is only in those refs. Change and Remove say so first
+- **Git changes and removes a remote during a paused rebase.** DevVault refuses it
+- `git remote remove` keeps commits, branches and uncommitted edits. It also removes which branch follows the remote
+
+**Is it the same vault?** `ls-remote` gives commits, but a repository that is ahead has ones we don't know. Two histories that share any commit also share a first commit, so DevVault looks for ours (`rev-list --max-parents=0`) among all of theirs. A shallow clone gives its oldest commit there, which isn't a first commit of the remote.
+
+- It fetches into an empty repository in a temp folder. In the vault, a wrong address would leave another project's files in `.git`, and `--filter` would turn the vault into a partial clone
+- The temp repository isn't bare: with `safe.bareRepository = explicit`, Git refuses to work in one
+- It sees none of the vault's own settings, nor an `includeIf "gitdir:"` for the vault's folder, such as an SSH key for one account. `ls-remote` in the vault then works and the fetch doesn't. `connection-config.ts` copies `core.sshCommand`, `core.askPass`, `core.gitProxy`, `ssh.*`, `credential.*`, `http.*` and `url.*`
+- They go into its config file, not into arguments, as other programs can see those and a header can hold a token. The user's own settings count there too, so lists are cleared first: a header sent twice can be refused
+- Don't ask it for a single commit, such as with `cat-file -e`. After a fetch with `--filter`, Git asks the server for one that is missing
+- `--filter=tree:0` asks for commits without files. A server that can't do that sends everything
+
+## Adding a remote back
+
+After `git remote remove` and `git remote add`, no branch follows the remote. `git status` then knows no upstream, and 0.1.1 counted only what we had and the remote didn't: with none, Sync said "Already up to date" while it was behind.
+
+- **What DevVault does:** after a fetch, a branch that follows nothing starts to follow the one of the same name there, if they share history. With another history nothing changes: the push fails
+- **Tests:** `sync.test.ts`, "sync — a remote added back by hand"
 
 ## Sidebar states
 
@@ -223,6 +249,7 @@ The order of the patterns matters:
 
 - **Login before network.** Over HTTPS a rejected login can print "unable to access" as well, which is also what a dead network prints. Matched the other way round, the user would check their network when the problem is their token
 - **"Could not read from remote repository" is in no pattern.** Over SSH, Git prints it for a rejected key and for a dead host
+- **A repository that is gone has two texts.** A folder "does not exist", and a host that answers 404 over HTTPS gives `repository '<address>' not found`, with the address in the middle. Found on 2026-12-17
 - **"Not a git repository" before "untracked file".** If a message holds both, the missing repository is the real problem
 
 Git can print a login from the remote's address. **2.54.0:** it now removes it from most messages, but not from all. With a token used as the username it still prints `could not read Password for 'http://<token>@host'`.

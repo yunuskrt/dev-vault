@@ -11,6 +11,10 @@ import { GitError, messageFor } from '@/lib/git/errors'
 import type { GitErrorCode } from '@/lib/git/types'
 import {
   addOrigin,
+  changeRemoteAddress,
+  removeRemoteInUse,
+} from '@/lib/git/remote'
+import {
   cloneRepository,
   commitPaths,
   currentBranch,
@@ -378,6 +382,25 @@ export const addRemote = (typed: string, address: string): Promise<void> =>
     }
 
     await addOrigin(root, toAddress(address))
+  })
+
+// Or Git would change the remote of a repository around the vault
+const assertOwnRepository = async (root: string): Promise<void> => {
+  if (!(await isRepositoryTop(root))) {
+    throw new GitError('NOT_A_REPOSITORY', messageFor('NOT_A_REPOSITORY'))
+  }
+}
+
+export const changeRemote = (root: string, address: string): Promise<void> =>
+  withFolderErrors(async () => {
+    await assertOwnRepository(root)
+    await changeRemoteAddress(root, toAddress(address))
+  })
+
+export const removeRemote = (root: string): Promise<void> =>
+  withFolderErrors(async () => {
+    await assertOwnRepository(root)
+    await removeRemoteInUse(root)
   })
 
 export const describeVault = (

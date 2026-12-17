@@ -6,13 +6,11 @@ import path from 'node:path'
 import { toAbsolutePath } from '@/lib/filesystem/paths'
 import { GitError, messageFor, toGitError } from '@/lib/git/errors'
 import { assertIndexUnlocked, enqueueGitWrite } from '@/lib/git/queue'
-import { gitFor, openGit } from '@/lib/git/simple-git-service'
-
-// Time to answer an SSH question, and for a server that is slow to start
-const CLONE_BLOCK_TIMEOUT_MS = 120_000
-
-const fail = (code: 'ADDRESS_INVALID' | 'REMOTE_EXISTS' | 'REMOTE_NOT_EMPTY') =>
-  new GitError(code, messageFor(code))
+import {
+  gitFor,
+  openGit,
+  SLOW_BLOCK_TIMEOUT_MS,
+} from '@/lib/git/simple-git-service'
 
 // Both forms can run a program: a Git option, and `ext::<command>`
 const isUnsafeAddress = (address: string): boolean =>
@@ -22,7 +20,7 @@ export const toAddress = (typed: string): string => {
   const address = typed.trim()
 
   if (!address || isUnsafeAddress(address) || /\p{Cc}/u.test(address)) {
-    throw fail('ADDRESS_INVALID')
+    throw new GitError('ADDRESS_INVALID', messageFor('ADDRESS_INVALID'))
   }
 
   // Git would look for `../vault.git` from another folder than the user
@@ -143,7 +141,7 @@ export const cloneRepository = async (
   from: string,
 ): Promise<void> => {
   try {
-    await openGit(from, CLONE_BLOCK_TIMEOUT_MS).raw([
+    await openGit(from, SLOW_BLOCK_TIMEOUT_MS).raw([
       'clone',
       // Or Git is silent in a pipe, and a big clone looks stuck
       '--progress',
@@ -154,47 +152,6 @@ export const cloneRepository = async (
       target,
     ])
     await checkOutSomeBranch(target)
-  } catch (error) {
-    throw toGitError(error)
-  }
-}
-
-// `origin`, or the only one there is; null without a remote
-export const remoteAddress = async (root: string): Promise<string | null> => {
-  try {
-    const remotes = await gitFor(root).getRemotes(true)
-    const remote =
-      remotes.find(({ name }) => name === 'origin') ?? remotes[0] ?? null
-    return remote ? remote.refs.fetch || remote.refs.push || null : null
-  } catch (error) {
-    throw toGitError(error)
-  }
-}
-
-export const addOrigin = async (
-  root: string,
-  address: string,
-): Promise<void> => {
-  const git = gitFor(root)
-
-  try {
-    const remotes = await git.getRemotes(false)
-    if (remotes.some(({ name }) => name === 'origin')) {
-      const { value } = await git.getConfig('remote.origin.url')
-      // The same command again, for example in a script
-      if (value === address) return
-      throw fail('REMOTE_EXISTS')
-    }
-
-    // Asks the server, so it also shows that the login works
-    const refs = await openGit(root, CLONE_BLOCK_TIMEOUT_MS).raw([
-      'ls-remote',
-      '--',
-      address,
-    ])
-    if (refs.trim()) throw fail('REMOTE_NOT_EMPTY')
-
-    await git.raw(['remote', 'add', '--', 'origin', address])
   } catch (error) {
     throw toGitError(error)
   }

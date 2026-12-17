@@ -128,6 +128,10 @@ describe('classifyGitError', () => {
     ],
     ["fatal: repository '/tmp/gone.git' does not exist", 'REMOTE_UNREACHABLE'],
     [
+      "fatal: repository 'https://git.example.com/gone.git/' not found",
+      'REMOTE_UNREACHABLE',
+    ],
+    [
       'Host key verification failed.\nfatal: Could not read from remote repository.',
       'AUTH_FAILED',
     ],

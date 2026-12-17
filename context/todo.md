@@ -79,7 +79,6 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| Fix | Gap | No way to change or remove a remote in the app; the README names neither that nor **Add remote** in the app |
 | 40 | Decide | Which actions AI tools get; may they delete, commit and sync |
 | 36 | Gap | Never tried by hand with a real finger, in Firefox, with Ctrl+C in a real Windows terminal, or with a Git login over SSH. Steps 3.4–3.6 and Part 4 of `context/docs/real-checks-manual-testing.md` cover touch |
 

@@ -33,7 +33,7 @@ const announce = (outcome: SyncOutcome): void => {
     case 'no-remote':
       toast.warning('No remote configured', {
         description:
-          'Add one with `git remote add origin <url>` in your vault.',
+          'Choose Add remote in the sidebar, or Add a remote in Settings.',
       })
       return
     case 'conflict':
