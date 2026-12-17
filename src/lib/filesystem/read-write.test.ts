@@ -118,6 +118,18 @@ describe('writeTextFile, when something goes wrong', () => {
     expect(await draftsIn(root)).toEqual([])
   })
 
+  it('has the new text on the disk first, as the power can go', async () => {
+    const root = await makeNote()
+    const write = vi.spyOn(fs, 'writeFile')
+
+    await writeTextFile(root, 'a.md', 'new\n')
+    expect(write).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining(path.join(root, DRAFTS_DIR)),
+      'new\n',
+      expect.objectContaining({ flush: true }),
+    )
+  })
+
   it.each(['EBUSY', 'EPERM', 'EACCES'])(
     'tries again while another program has the file open: %s',
     async (code) => {

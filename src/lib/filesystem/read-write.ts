@@ -55,21 +55,20 @@ const renameOver = async (draft: string, full: string): Promise<void> => {
 }
 
 // Old or new text, never half: context/docs/code-notes.md § Saving a file
-export const writeTextFile = async (
-  root: string,
-  relative: string,
+export const replaceFile = async (
+  full: string,
+  draft: string,
   contents: string,
 ): Promise<void> => {
-  const full = resolveInVault(root, relative)
-  const draft = resolveInVault(root, `${DRAFTS_DIR}/${randomUUID()}.tmp`)
   const mode = await writableMode(full)
   await fs.mkdir(path.dirname(full), { recursive: true })
   await fs.mkdir(path.dirname(draft), { recursive: true })
 
   try {
-    await fs.writeFile(draft, withUnixLines(contents), {
+    await fs.writeFile(draft, contents, {
       encoding: 'utf8',
       flag: 'wx',
+      // On the disk before the old text goes, or a power cut loses both
       flush: true,
     })
     if (mode !== null) await fs.chmod(draft, mode)
@@ -78,6 +77,16 @@ export const writeTextFile = async (
     await fs.rm(draft, { force: true }).catch(() => undefined)
     throw error
   }
+}
+
+export const writeTextFile = async (
+  root: string,
+  relative: string,
+  contents: string,
+): Promise<void> => {
+  const full = resolveInVault(root, relative)
+  const draft = resolveInVault(root, `${DRAFTS_DIR}/${randomUUID()}.tmp`)
+  await replaceFile(full, draft, withUnixLines(contents))
 }
 
 export const ensureDir = async (

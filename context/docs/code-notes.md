@@ -64,7 +64,7 @@ A title with no Latin letters or digits gives an empty slug. The file would be n
 
 ## Saving a file
 
-Code: `writeTextFile` in `src/lib/filesystem/read-write.ts`. Tests: `read-write.test.ts`. Measured on 2026-12-17.
+Code: `replaceFile` and `writeTextFile` in `src/lib/filesystem/read-write.ts`. Tests: `read-write.test.ts`. Measured on 2026-12-17.
 
 **A plain `writeFile` empties the file first.** While one process saved a note without a pause, 19,102 of 86,000 reads found it empty. When a save failed part-way, as on a full disk, the old text was gone and only a part of the new one was there. So DevVault writes a draft and renames it into place: the old text stays until the new one is complete and on the disk. The same test then found no empty file in 924,400 reads, at about 5 ms a save.
 
@@ -72,6 +72,7 @@ Code: `writeTextFile` in `src/lib/filesystem/read-write.ts`. Tests: `read-write.
 - **Windows can refuse the rename** while another program, such as a virus scanner, has the file open. DevVault tries 10 times in about a second, then reports the error and keeps the old text
 - **A rename would replace a read-only file too**, so DevVault asks first whether it may write there. It also keeps the file's permissions
 - **What is lost:** the file is a new one for the system, so its creation date and a Finder tag don't survive a save. DevVault uses neither
+- **`~/.devvault/settings.json` is saved the same way,** with its draft beside it: `saveVaultPath` in `settings.ts`
 - New files are written directly, as there is no old text to lose: `writeNewFile` in `writer.ts`
 
 ## Frontmatter

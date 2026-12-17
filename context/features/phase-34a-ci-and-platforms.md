@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress
+Completed
 
 ## Goals
 
@@ -73,3 +73,6 @@ Defaults stand unless changed at load:
   - Sixth CI run, Windows: the package test ran into a time limit. It most likely was the 300 seconds for `npm install`, as both failed runs ended after 322 seconds, and a good one took 320. The limit is now 600 seconds, and a timeout names its command
   - "creates a snippet with the code editor" failed once on the Mac. The long list of languages moved by the height of its scroll arrow between press and release, so the click chose nothing. Shown here by holding the scroll event back: a click fails 10 of 10 times, Enter never. A fault of the test only, which now chooses with Enter
   - Seventh CI run: Windows green, the package test included. On Ubuntu "marks an item from its card and from the drawer" read a note while DevVault was saving it, and found it empty. This was a fault of the app, older than this phase: a full disk or a crash during a save could lose a note's text. DevVault now writes a draft and renames it into place (`context/docs/code-notes.md` § Saving a file). Added to this phase with the user's yes
+  - Seventh CI run, macOS: the job never started, as GitHub had no free Mac
+  - Eighth CI run, commit `b9d6f92`: **green on all three systems**, each with 82 end-to-end tests and the package test: https://github.com/yunuskrt/dev-vault/actions/runs/50057397972
+  - After the review: `~/.devvault/settings.json` is saved with the same function, so it gets the retries on Windows too; a test checks that the draft is on the disk before it replaces the file; each push to `main` has its own group in CI, as GitHub drops a run that waits behind another
