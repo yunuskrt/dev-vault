@@ -12,10 +12,12 @@ vi.mock('next/cache', () => ({ revalidatePath }))
 const {
   addRemoteFromSetup,
   addRemoteToVault,
+  changeVaultRemote,
   checkSetupFolder,
   cloneVaultFromSetup,
   connectVaultFromSetup,
   createVaultFromSetup,
+  removeVaultRemote,
 } = await import('@/actions/setup')
 const { resetGitCaches } = await import('@/lib/git/simple-git-service')
 const { readSettings } = await import('@/lib/vault/settings')
@@ -342,6 +344,62 @@ describe('addRemoteToVault', () => {
     expect(result).toMatchObject({ success: false, code: 'ADDRESS_REFUSED' })
     expect(result.error).not.toContain('s3cret')
     expect(result.error).not.toContain('someone')
+  })
+})
+
+describe('changeVaultRemote and removeVaultRemote', () => {
+  const remoteOf = (folder: string): string =>
+    git(folder, 'remote', 'get-url', 'origin')
+
+  it('changes the remote of the open vault, then removes it', async () => {
+    await createVaultFromSetup({ folder: at('vault') })
+    git(at('vault'), 'remote', 'add', 'origin', at('gone.git'))
+    const remote = makeEmptyRemote()
+    const done = { success: true, data: null }
+    revalidatePath.mockClear()
+
+    expect(await changeVaultRemote({ address: remote })).toEqual(done)
+    expect(remoteOf(at('vault'))).toBe(remote)
+
+    expect(await removeVaultRemote()).toEqual(done)
+    expect(git(at('vault'), 'remote')).toBe('')
+    expect(revalidatePath).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['another project', () => makeRemoteVault(), /aren't from this vault/],
+    ['an unsafe address', async () => 'ext::sh -c true', /address/i],
+    ['no address at all', async () => '  ', /Name a Git address/],
+    [
+      'an address with a login',
+      async () => 'https://someone:s3cret-token@127.0.0.1:9/vault.git',
+      /^(?!.*(s3cret|someone))/,
+    ],
+  ])('refuses %s, under the address field', async (_name, make, reason) => {
+    await createVaultFromSetup({ folder: at('vault') })
+    const first = makeEmptyRemote()
+    await addRemoteToVault({ address: first })
+
+    const result = await changeVaultRemote({ address: await make() })
+
+    expect(result).toMatchObject({ success: false, code: 'ADDRESS_REFUSED' })
+    expect(result.error).toMatch(reason)
+    expect(remoteOf(at('vault'))).toBe(first)
+  })
+
+  it('never touches the repository around a vault not in Git', async () => {
+    git(base, 'init', at('project'))
+    git(at('project'), 'remote', 'add', 'origin', at('project.git'))
+    await write('project/vault/notes/hello.md', NOTE)
+    vi.stubEnv('DEVVAULT_PATH', at('project/vault'))
+
+    const results = [
+      await changeVaultRemote({ address: makeEmptyRemote() }),
+      await removeVaultRemote(),
+    ]
+
+    for (const result of results) expect(result.error).toMatch(/git init/)
+    expect(remoteOf(at('project'))).toBe(at('project.git'))
   })
 })
 

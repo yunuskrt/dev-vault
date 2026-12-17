@@ -98,7 +98,7 @@ test('says how to add a remote when it is gone', async ({
   await clickSync(page)
   await expect(page.getByText('No remote configured')).toBeVisible()
   await expect(
-    page.getByText('git remote add origin <url>', { exact: false }),
+    page.getByText('Choose Add remote in the sidebar', { exact: false }),
   ).toBeVisible()
   await expect(sidebar(page)).toContainText('Local only')
   await expect(

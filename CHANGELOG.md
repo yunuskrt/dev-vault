@@ -4,6 +4,22 @@ What changed in each version of DevVault, for the people who use it.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0, the format of the vault may still change. If it does, it is said here.
 
+## [0.2.0] - 2026-12-17
+
+### Added
+
+- **Change or remove your vault's remote in the app,** in Settings. Use it when your repository was renamed, moved or deleted. Removing it deletes nothing, on your computer or on your Git host
+- **Add a repository that already holds this vault,** in the app and with `devvault init --remote`. Before, it had to be empty, so you couldn't add your own again
+
+### Changed
+
+- **Settings shows the remote that Sync uses,** if the vault has more than one
+
+### Fixed
+
+- **Sync no longer says "Already up to date" after a remote was added with Git,** when another computer had pushed to it. It now gets those commits
+- **"Could not reach the remote" also shows when the Git host says that the repository isn't there.** With some hosts it was a general Git error
+
 ## [0.1.1] - 2026-12-17
 
 Please update from 0.1.0: its Sync could remove notes from your vault.
@@ -55,5 +71,6 @@ The first release.
 - **AI, if you want it:** with your own OpenAI key, suggest tags, summarize, explain code, improve a prompt, or ask about an item. Everything else works without a key
 - **Editor settings:** font size, tab size, line wrapping and six themes
 
+[0.2.0]: https://github.com/yunuskrt/dev-vault/releases/tag/v0.2.0
 [0.1.1]: https://github.com/yunuskrt/dev-vault/releases/tag/v0.1.1
 [0.1.0]: https://github.com/yunuskrt/dev-vault/releases/tag/v0.1.0

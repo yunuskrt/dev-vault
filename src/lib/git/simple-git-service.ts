@@ -9,6 +9,7 @@ import {
   enqueueGitWrite,
   resetGitQueue,
 } from '@/lib/git/queue'
+import { followBranch, remoteInUse } from '@/lib/git/remote-in-use'
 import { readGitOperation } from '@/lib/git/repo-state'
 import type {
   ConflictSide,
@@ -23,6 +24,9 @@ import type {
 
 // A login prompt on a remote must never hang a request forever
 const BLOCK_TIMEOUT_MS = 20_000
+
+// Time to answer an SSH question, and for a server that is slow to start
+export const SLOW_BLOCK_TIMEOUT_MS = 120_000
 
 // Why on our own process: context/docs/git-vault-notes.md § Environment
 process.env.GIT_TERMINAL_PROMPT = '0'
@@ -62,7 +66,7 @@ export const openGit = (root: string, blockTimeoutMs: number): SimpleGit =>
     timeout: { block: blockTimeoutMs },
     config: [],
     allowEnvironment: ALLOWED_ENVIRONMENT,
-    allowConfig: ['merge.autoStash'],
+    allowConfig: ['merge.autoStash', 'remote.*.url', 'remote.*.pushurl'],
   })
 
 export const gitFor = (root: string): SimpleGit => {
@@ -212,23 +216,6 @@ export const createGitService = (root: string): GitService => {
     }
   }
 
-  // The one the branch follows, which need not be `origin`
-  const remoteToSync = async (remotes: string[]): Promise<string> => {
-    const branch = (await git.raw(['symbolic-ref', '--quiet', 'HEAD'])).trim()
-    const followed = branch
-      ? await git.raw([
-          'for-each-ref',
-          '--format=%(upstream:remotename)',
-          branch,
-        ])
-      : ''
-
-    return (
-      [followed.trim(), 'origin'].find((name) => remotes.includes(name)) ??
-      remotes[0]
-    )
-  }
-
   // Git can exit 0 here: context/docs/git-vault-notes.md § Autostash
   const conflictsInWorkingTree = async (): Promise<SyncOutcome | null> => {
     const after = await readStatus()
@@ -280,13 +267,12 @@ export const createGitService = (root: string): GitService => {
         )
       }
 
-      const remotes = await listRemotes()
-      if (remotes.length === 0) return { kind: 'no-remote' }
-
-      const remote = await remoteToSync(remotes)
+      const remote = await remoteInUse(git)
+      if (!remote) return { kind: 'no-remote' }
 
       // Why prune: context/docs/git-vault-notes.md § A replaced remote
       await git.fetch(['--prune', remote])
+      await followBranch(git, remote)
 
       const status = await readStatus()
 

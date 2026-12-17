@@ -1,18 +1,48 @@
-# Current Feature
+# Current Feature: Change or Remove a Remote
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-Not Started
+In Progress
 
 ## Goals
 
 <!-- Goals & requirements -->
 
+- Settings gets **Change** and **Remove** in the Remote row, without the terminal
+- Change: asks the server first and keeps the old address if it fails; accepts an empty repository or one that shares history with this vault, refuses any other; fetch and push both go to the new one; the sidebar is right at once
+- Remove: asks first, and says that items and history stay here and the repository on the host isn't deleted; then **Local only**
+- **Add remote** and `devvault init --remote` accept the same vault too, so a removed remote can be added again
+- All act on the remote that Sync uses, and Settings shows that one
+- Refused while a rebase or merge is paused; never at the same time as a Sync or a commit
+- The "No remote configured" toast names the app, not the terminal
+- README: adding, changing and removing a remote, and what to do after a repository was deleted, renamed or moved
+- Tests on real repositories, with `npm run break` for the rules that guard data; end-to-end in `e2e/remote.spec.ts`
+- Release 0.2.0: the version, the changelog, the publish by the user, the tag and a GitHub release
+
 ## Notes
 
 <!-- Any extra notes -->
+
+- Spec: context/features/change-remote.md
+- Decided at load: only an empty repository or the same vault is accepted; released on its own as 0.2.0
+- Defaults taken at load: Change and Remove are in Settings only; the Change dialog says that the old repository isn't deleted and no longer gets changes; no CLI commands
+- Measured: `set-url` keeps the old `origin/main` until a `fetch --prune`, and keeps a separate push address; `git remote remove` keeps commits and edits but also runs during a paused rebase; fetching by address and `git merge-base` tell the same vault from another project
+- Show and log addresses only through `redactCredentials`; no Git code in the browser
+- Focus: after Change its button, after Remove the Vault heading; 29a touch sizes
+- Out of scope: several remotes, creating or deleting a repository on the host, switching vaults (phase 36)
+- Nothing is published, tagged or pushed without the user's word
+- Verification: throwaway vaults on port 3100 with `DEVVAULT_HOME` in a temp folder; 375px with touch, 1280px, light mode, keyboard, console; `npm run verify`, `npm run test:package`, green CI, then the install from npm
+- Deviations recorded during implementation:
+  - Added: Sync makes a branch follow the remote's branch of the same name if it follows none. Without it, a remote that was added back said "Already up to date" while it was behind. 0.1.1 has this bug for a remote added with Git
+  - Added: both dialogs warn when commits from the remote aren't in the vault yet, as Change and Remove drop the only copy on this computer
+  - The history check compares first commits in a throwaway repository, not `git merge-base` in the vault: a wrong address must not download another project into it
+  - `AddRemoteDialog` is now a thin part over the new `RemoteDialog`, which Change uses too
+  - The message for a repository that isn't empty now says that its commits aren't from this vault, and the one for an existing remote points to Change in Settings
+  - Added: a host that answers "not found" over HTTPS gives "Could not reach the remote". It gave a general Git error, also in Sync
+  - The code is in `src/lib/git/remote.ts` and `remote-in-use.ts`, not in `setup.ts`, to keep each file small
+  - Added after the review: the check uses the vault's own connection settings (`connection-config.ts`), and works with `safe.bareRepository` and in a shallow clone. Remove names the other remote if there is one
 
 ## History
 

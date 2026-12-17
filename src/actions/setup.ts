@@ -17,6 +17,7 @@ import {
 import { isVaultPathSetByHand, resolveVaultPath } from '@/lib/vault/config'
 import {
   addRemote,
+  changeRemote,
   checkFolder,
   cloneVault,
   connectVault,
@@ -24,6 +25,7 @@ import {
   inspectFolder,
   isAddressError,
   isFolderError,
+  removeRemote,
 } from '@/lib/vault/setup'
 import type { ActionErrorCode, ActionResult } from '@/types/actions'
 import type { FolderCheck } from '@/types/setup'
@@ -205,3 +207,23 @@ export const addRemoteToVault = async (
     },
     vaultRemoteCode,
   )
+
+export const changeVaultRemote = async (
+  input: unknown,
+): Promise<ActionResult<null>> =>
+  action(
+    'changeVaultRemote',
+    vaultRemoteSchema,
+    input,
+    async ({ address }) => {
+      await changeRemote(await resolveVaultPath(), address)
+      return null
+    },
+    vaultRemoteCode,
+  )
+
+export const removeVaultRemote = async (): Promise<ActionResult<null>> =>
+  action('removeVaultRemote', z.object({}), {}, async () => {
+    await removeRemote(await resolveVaultPath())
+    return null
+  })

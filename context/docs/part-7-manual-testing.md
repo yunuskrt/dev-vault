@@ -165,7 +165,7 @@ DEVVAULT_HOME=$HOME/ui-home devvault start --port 3100
 **5.3** Open **Settings** (bottom of the sidebar)
 
 - Vault, Folder: `~/ui-vault`, `Chosen when DevVault was set up.`
-- Remote: `Commits stay on this computer. Add an empty repository on your Git host to sync your vault.` and **Add a remote**
+- Remote: `Commits stay on this computer. Add a repository on your Git host to sync your vault.` and **Add a remote**
 - AI, OpenAI key: **Not set**, `AI isn't set up. Add OPENAI_API_KEY to ~/.devvault/.env and restart DevVault.`
 
 **5.4** Click **Add a remote**, enter `~/ui-remote.git`, click **Add the remote**

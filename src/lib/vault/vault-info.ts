@@ -2,7 +2,9 @@ import 'server-only'
 
 import { toShownPath } from '@/lib/filesystem/paths'
 import { GitError, redactCredentials } from '@/lib/git/errors'
-import { isRepositoryTop, remoteAddress } from '@/lib/git/setup'
+import { addressAfterRemoval, remoteAddress } from '@/lib/git/remote'
+import { isRepositoryTop } from '@/lib/git/setup'
+import { createGitService } from '@/lib/git/simple-git-service'
 import { isVaultPathSetByHand, resolveVaultPath } from '@/lib/vault/config'
 import { readSettings } from '@/lib/vault/settings'
 import type { VaultInfo } from '@/types/setup'
@@ -22,9 +24,16 @@ const readGit = async (root: string): Promise<VaultInfo['git']> => {
 
   try {
     const address = await remoteAddress(root)
-    return address
-      ? { kind: 'remote', address: redactCredentials(address) }
-      : { kind: 'no-remote' }
+    if (!address) return { kind: 'no-remote' }
+
+    const { behind } = await createGitService(root).status()
+    const next = await addressAfterRemoval(root)
+    return {
+      kind: 'remote',
+      address: redactCredentials(address),
+      behind,
+      next: next && redactCredentials(next),
+    }
   } catch (error) {
     if (error instanceof GitError) {
       return { kind: 'unreadable', message: error.message }

@@ -30,7 +30,7 @@ const MESSAGES: Record<GitErrorCode, string> = {
   REMOTE_UNREACHABLE:
     'Could not reach the remote. Check your connection and the remote URL. The repository may have been deleted, renamed or moved.',
   OPERATION_IN_PROGRESS:
-    'Your vault is in the middle of a rebase or merge. Finish it, or run `git rebase --abort` in your vault, before syncing again.',
+    'Your vault is in the middle of a rebase or merge. Finish it first, or run `git rebase --abort` in your vault.',
   // Normally handled by the caller before a user sees them
   UNTRACKED_PATH: 'Git is not tracking that file yet.',
   NOTHING_TO_COMMIT:
@@ -40,9 +40,9 @@ const MESSAGES: Record<GitErrorCode, string> = {
   ADDRESS_INVALID:
     "That isn't an address Git can use. Copy it from your Git host, for example `git@github.com:you/vault.git`.",
   REMOTE_EXISTS:
-    'This vault already has a remote called `origin`. Run `git remote -v` in your vault to see it.',
+    'This vault already has a remote. To use another one, choose Change in DevVault, under Settings.',
   REMOTE_NOT_EMPTY:
-    'That repository already has commits, so this vault could not be pushed to it. Clone it instead, or use an empty repository.',
+    "That repository already has commits, and they aren't from this vault. Use an empty repository, or clone that one instead.",
   GIT_FAILED:
     'Git reported an error. Run `git status` in your vault for details.',
 }
@@ -75,7 +75,7 @@ const PATTERNS: ReadonlyArray<[RegExp, GitErrorCode]> = [
     'AUTH_FAILED',
   ],
   [
-    /could not resolve host|could not resolve hostname|connection refused|network is unreachable|no route to host|failed to connect|unable to access|does not appear to be a git repository|repository not found|repository '.*' does not exist/i,
+    /could not resolve host|could not resolve hostname|connection refused|network is unreachable|no route to host|failed to connect|unable to access|does not appear to be a git repository|repository not found|repository '.*' (does not exist|not found)/i,
     'REMOTE_UNREACHABLE',
   ],
 ]

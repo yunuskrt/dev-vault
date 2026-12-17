@@ -13,7 +13,14 @@ export type VaultInfo = {
   git:
     | { kind: 'not-a-repository' }
     | { kind: 'no-remote' }
-    | { kind: 'remote'; address: string }
+    | {
+        kind: 'remote'
+        address: string
+        // Commits of another computer that aren't in the vault yet
+        behind: number
+        // The remote that Sync uses once this one is removed
+        next: string | null
+      }
     // Such as Git missing: the rest of Settings still shows
     | { kind: 'unreadable'; message: string }
 }

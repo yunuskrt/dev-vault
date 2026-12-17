@@ -48,7 +48,7 @@ devvault init ~/devvault --clone <address>    # get your vault on another comput
 ```
 
 - It never deletes or overwrites a file, and it refuses a folder that holds something else, such as a code project
-- For `--remote`, first make an **empty** repository on your Git host. Make it private if your vault is
+- For `--remote`, first make an **empty** repository on your Git host. Make it private if your vault is. A repository that already holds this vault works too
 - Run it again to change to another vault
 
 ### `devvault start`
@@ -69,6 +69,27 @@ Commits DevVault's changes, then pulls and pushes them.
 | `-m, --message <text>` | Your own commit message |
 
 In the app, **Commit** and **Sync** do the same in two steps. DevVault uses the Git login that your computer already has, such as an SSH key, and never asks for a password.
+
+## Syncing with a Git host
+
+A vault works without one. To back it up, or to use it on another computer, connect it to a repository on a Git host such as GitHub or GitLab. Git calls that repository a remote.
+
+**Add one**
+
+1. On your Git host, make an **empty** repository, with no README, license or `.gitignore`. Make it private if your vault is
+2. Copy its address, such as `git@github.com:you/devvault.git`
+3. In DevVault, choose **Add remote** at the bottom of the sidebar, or **Add a remote** in **Settings**, and paste the address
+4. Choose **Sync**
+
+On your other computer, get the vault with `devvault init ~/devvault --clone <address>`.
+
+**Change or remove it:** both are in **Settings**, next to the address. DevVault accepts an empty repository or one that already holds this vault, so it never mixes your notes with another project. Removing the remote deletes nothing: your items and their history stay on your computer, and the repository stays on your Git host.
+
+| What happened to the repository | What to do |
+| --- | --- |
+| It was renamed or moved | **Change** to its new address, then **Sync** |
+| It was deleted | Make an empty one. With the same address, only **Sync**. With another, **Change** first |
+| You don't want to sync any more | **Remove** |
 
 ## Your vault
 
@@ -156,7 +177,8 @@ The app answers only on `127.0.0.1`, so no other computer or phone can open it. 
 | `Git needs your name and email` | Run the two commands under [What you need](#what-you-need) |
 | `Port 3000 is in use` | DevVault may be running already. Or use another port: `devvault start --port 3001` |
 | `That folder holds other files` | Choose an empty folder or a new one for the vault |
-| `That repository already has commits` | `--remote` needs an empty repository. If your vault is in it, use `--clone` |
+| `That repository already has commits, and they aren't from this vault` | Use an empty repository. If another vault of yours is in it, use `devvault init --clone` |
+| `Could not reach the remote` | Check your connection. If the repository was deleted, renamed or moved, see [Syncing with a Git host](#syncing-with-a-git-host) |
 | `Could not authenticate with the remote` | Run `git ls-remote <address>` to see what Git says, and repair that login first |
 | `Sync stopped: 1 file changed on both sides` | Open DevVault and choose the version to keep for each file, then sync again |
 | `DEVVAULT_PATH is set, and it wins` | Remove it from `~/.devvault/.env` or your shell to use the saved vault |
