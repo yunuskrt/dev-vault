@@ -50,7 +50,8 @@ const environmentSeenByGit = async (
 
 const GERMAN = { LC_ALL: 'de_DE.UTF-8', LANG: 'de_DE.UTF-8' }
 
-const GERMAN_ANSWER = 'kein Git-Repository'
+// The capital letter depends on the version of Git
+const GERMAN_ANSWER = /kein Git-Repository/i
 
 const answerInGerman = (): string =>
   spawnSync('git', ['rev-parse', 'HEAD'], {
@@ -60,7 +61,7 @@ const answerInGerman = (): string =>
   }).stderr
 
 // Git's own translation, and the language itself, may not be installed
-const speaksGerman = (): boolean => answerInGerman().includes(GERMAN_ANSWER)
+const speaksGerman = (): boolean => GERMAN_ANSWER.test(answerInGerman())
 
 // CI installs German on Linux, so there a missing one must not go unseen
 const mustSpeakGerman = Boolean(process.env.CI) && process.platform === 'linux'
@@ -101,7 +102,7 @@ describe('the environment a real git fetch runs in', () => {
   it.skipIf(!speaksGerman() && !mustSpeakGerman)(
     'reads an error of Git when the user has another language',
     async () => {
-      expect(answerInGerman()).toContain(GERMAN_ANSWER)
+      expect(answerInGerman()).toMatch(GERMAN_ANSWER)
       const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-env-'))
       temporaryDirs.push(folder)
       for (const [name, value] of Object.entries(GERMAN)) {

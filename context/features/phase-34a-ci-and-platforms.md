@@ -67,3 +67,4 @@ Defaults stand unless changed at load:
   - Third CI run, Ubuntu: its Git has no German, so CI installs `language-pack-de`. The test is mandatory there, or it would have skipped without anyone noticing
   - Third CI run, macOS: "comes back when a missing vault is there again" could hang. When the page came back just after a check, the next try waited for a button that was gone. Repeated here with a shorter check; a fault of the test only
   - `npm run test:package` shows its error on the run's page too
+  - Fourth CI run: Windows and macOS green. The package test on Windows had most likely failed on a message of npm in front of its JSON, which the test no longer reads; its old error was never seen. On Ubuntu Git answered in German, but the test expected "kein" with a small letter
