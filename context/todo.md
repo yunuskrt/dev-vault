@@ -64,7 +64,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 - [x] **Phase 41 — Setup in the UI**: Create or clone a vault and add a remote without the terminal.
 - [x] **Phase 32 — CLI Start & Sync**: `devvault start` runs the app; `devvault sync` commits, pulls, pushes.
 - [x] **Phase 33 — Packaging**: App and CLI in one npm package, tested from a clean install.
-- [ ] **Phase 34 — Release**: CI, README, license and changelog, then publish to npm.
+- [x] **Phase 34 — Release**: CI, README, license and changelog, then publish to npm.
 
 ## Part 8 — After Release
 
@@ -79,16 +79,11 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 34 | Decide | ESLint 9 gets no more updates; move to 10 once the plugins in `eslint-config-next` support it |
-| 34 | Decide | npm package name (check it is free) and license |
-| 34 | Gap | Safari on the Mac, taps with a real finger and the browser's own file chooser are unchecked: steps 1.2, 2.1–2.6 and 3.4–3.6 of `context/docs/real-checks-manual-testing.md` |
-| 34 | Gap | Never opened on a real phone. Part 4 of the same guide covers Android; a real iPhone can't reach the app |
-| 34 | Gap | The end-to-end tests have only run on macOS, never on Windows or Linux |
-| 34 | Gap | `devvault init`, `start` and `sync` have only run on macOS (Ctrl+C on Windows is untested), and never with a real login to a private repository |
-| 34 | Gap | Git errors are recognized by their English text, so a Git in another language gives only the general message |
-| 34 | Gap | `npm run test:package` is in neither `verify` nor CI; run it in CI before every publish |
-| 34 | Gap | `.next/required-server-files.js` and `.json` hold the build computer's full path, user name included; `test:package` only warns |
+| Fix | Gap | Sync says "Already up to date" and pushes nothing when the remote was made again, empty, at the same address: the local `origin/main` is stale. Found on 2026-12-17 in 0.1.0, for a 0.1.1 |
+| Fix | Gap | No way to change or remove a remote in the app; the README names neither that nor **Add remote** in the app |
+| Fix | Gap | "Could not reach the remote" doesn't say that the repository may be deleted or moved |
 | 40 | Decide | Which actions AI tools get; may they delete, commit and sync |
+| 36 | Gap | Never tried by hand with a real finger, in Firefox, with Ctrl+C in a real Windows terminal, or with a Git login over SSH. Steps 3.4–3.6 and Part 4 of `context/docs/real-checks-manual-testing.md` cover touch |
 
 ## Deferred
 
