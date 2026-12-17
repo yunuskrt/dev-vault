@@ -1,43 +1,18 @@
-# Current Feature: Fix Sync Lost Notes
+# Current Feature
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-In Progress
+Not Started
 
 ## Goals
 
 <!-- Goals & requirements -->
 
-- Sync keeps every commit of this computer when the remote's history was replaced: made again with a README, or rewritten with a force push. 0.1.0 deletes notes it had pushed before, and reports success
-- A remote that lost our branch, made again empty or with the branch deleted, gets it again. 0.1.0 says "Already up to date"
-- "Could not reach the remote" also says that the repository may have been deleted, renamed or moved
-- Tests on real repositories for each case, proved with `npm run break`; pulled, pushed, diverged, conflicts and uncommitted edits stay as they are
-- Release 0.1.1: the version, a "Fixed" entry in `CHANGELOG.md` with how to get lost notes back, the publish by the user, the tag and a GitHub release
-
 ## Notes
 
 <!-- Any extra notes -->
-
-- Spec: context/fixes/sync-lost-notes.md
-- Decided at load: the Sync bugs alone, so 0.1.1 is out sooner. Changing or removing a remote is its own feature, right after
-- Defaults taken at load: a note removed by a rewritten history comes back; Sync doesn't ask before it pushes a whole vault again; the user marks 0.1.0 as deprecated on npm once 0.1.1 is out
-- Cause: `git pull --rebase` leaves out commits that were on the old `origin/main` (its fork point); `git fetch` keeps an `origin/main` that is gone on the remote
-- Measured: `rebase.forkPoint=false` doesn't help `git pull`; `git rebase --no-fork-point --autostash origin/main` kept every note
-- A rebase that stops on a conflict must still give the same paused state (`context/docs/git-vault-notes.md`)
-- Real repositories in temp folders, never a mock, never the user's vault
-- Out of scope: a warning in the sidebar before Sync; bringing lost notes back automatically
-- Nothing is published, tagged or pushed without the user's word
-- Verification: the measured cases with the fixed package; `npm run verify`, `npm run test:package`, green CI, then the install from npm
-- Deviations recorded during implementation:
-  - A branch deleted on the remote is pushed again, but Sync says "Already up to date" when another branch there has every commit: none was new to the remote
-  - For the same reason, a branch that was never pushed is now pushed even without new commits. 0.1.0 skipped it
-  - Added: Sync fetches from the remote that the branch follows, not always `origin`. `git pull` did that by itself, the new `git rebase` doesn't
-  - Added: Sync on a vault that isn't on a branch now says so. The check existed, but `simple-git` calls that state `HEAD`, so 0.1.0 said "Already up to date" or gave a general Git error
-  - Added after the review: that message says to run `git switch -c <name>`. With the old advice, `git checkout main` took a new note out of the folder
-  - Added after the review: Sync counts the commits again after the rebase, so it no longer says that it pushed commits which the remote already had
-  - Added after the review: a Sync that fails refreshes the page too, as the fetch may have changed what the sidebar should say
 
 ## History
 
@@ -131,3 +106,4 @@ In Progress
 - 34a CI and Platforms: CI on three systems, safe saves, English Git.
 - 34b Release Files: npm details, MIT, README, no build path in package.
 - 34c Publish: devvault 0.1.0 on npm, with a tag and a GitHub release.
+- Fix Sync Lost Notes: Sync keeps every note; released as 0.1.1.

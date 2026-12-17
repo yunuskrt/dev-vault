@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress
+Completed
 
 ## Goals
 
@@ -60,3 +60,8 @@ Defaults stand unless changed at load:
   - Added after the review: that message says to run `git switch -c <name>`. With the old advice, `git checkout main` took a new note out of the folder
   - Added after the review: Sync counts the commits again after the rebase, so it no longer says that it pushed commits which the remote already had
   - Added after the review: a Sync that fails refreshes the page too, as the fetch may have changed what the sidebar should say
+- Released on 2026-12-17 as 0.1.1, from `f2b28bb`:
+  - CI was green on Ubuntu, Windows and macOS for that commit
+  - Installed from npm in a temp folder: the notes stayed after the repository was made again with a README, the whole vault was pushed after it was made again empty, and the app started
+  - The tag `v0.1.1` and the GitHub release are out, and 0.1.0 is deprecated on npm
+  - Not tried: a real GitHub repository that was deleted and made again. Local bare repositories stood in for it
