@@ -4,7 +4,7 @@ What changed in each version of DevVault, for the people who use it.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0, the format of the vault may still change. If it does, it is said here.
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-17
 
 The first release.
 

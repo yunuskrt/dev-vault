@@ -166,12 +166,13 @@ Something else? [Open an issue](https://github.com/yunuskrt/dev-vault/issues). P
 
 ## Tested on
 
-Every change is tested on the Ubuntu, Windows and macOS computers of GitHub, with Node.js 22 and Chromium. The tests install the package and run its commands.
+Every change is tested on the Ubuntu, Windows and macOS computers of GitHub, with Node.js 22 and Chromium. The tests install the package and run its commands. The main steps were also tried by hand in Safari 27 on a Mac.
 
 Not tested yet:
 
 - Ctrl+C in a real Windows terminal
-- Safari and Firefox
+- Firefox
+- A real touch screen, only a simulated one
 
 ## More
 
