@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkFileList, findLeaks, splitSecrets } from '@scripts/package-checks'
+import {
+  buildPaths,
+  checkFileList,
+  findLeaks,
+  splitSecrets,
+  withoutBuildPath,
+} from '@scripts/package-checks'
 
 const NEEDED = ['bin/devvault.js', 'dist/cli.js', '.next/BUILD_ID']
 
@@ -50,6 +56,38 @@ describe('splitSecrets', () => {
       search: [],
       skipped: [],
     })
+  })
+})
+
+describe('the path of the build', () => {
+  const WINDOWS = 'C:\\Users\\ada\\dev-vault'
+
+  it('is taken out of a manifest, on every system', () => {
+    for (const root of ['/Users/ada/dev-vault', WINDOWS]) {
+      const manifest = { appDir: root, turbopack: { root }, distDir: '.next' }
+
+      const text = withoutBuildPath(JSON.stringify(manifest, null, 2), root)
+
+      expect(JSON.parse(text)).toEqual({
+        appDir: '.',
+        turbopack: { root: '.' },
+        distDir: '.next',
+      })
+    }
+  })
+
+  it.each([
+    ['as it is', WINDOWS],
+    ['in JSON', JSON.stringify({ root: WINDOWS })],
+    ['with forward slashes', 'file:///C:/Users/ada/dev-vault/a.js'],
+  ])('is found %s', (_how, text) => {
+    const files = [{ name: 'a.js', bytes: Buffer.from(text) }]
+
+    expect(findLeaks(files, buildPaths([WINDOWS]))).toEqual(['a.js'])
+  })
+
+  it('leaves out a short home folder, which would match anywhere', () => {
+    expect(buildPaths(['/root', '/home/ada'])).toEqual(['/home/ada'])
   })
 })
 

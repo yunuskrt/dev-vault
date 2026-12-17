@@ -44,7 +44,7 @@ export const resolveEnvVaultPath = async (): Promise<string> => {
   if (!raw) {
     throw new VaultError(
       'VAULT_PATH_UNSET',
-      `${ENV_VAR} is not set. Set it in the terminal to the full path of the vault to seed — see the README.`,
+      `${ENV_VAR} is not set. Set it in the terminal to the full path of the vault to seed — see CONTRIBUTING.md.`,
     )
   }
 

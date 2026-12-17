@@ -1,153 +1,180 @@
 # DevVault
 
-A Git-native developer knowledge hub for snippets, prompts, notes, commands,
-links, files and images. The vault is a directory of Markdown files in a Git
-repository you own — there is no database.
+One searchable place for your snippets, prompts, notes, commands, links, files and images. They are Markdown files in a Git repository that you own, so your knowledge is portable, has a history, and syncs between your computers.
 
-## Getting started
+DevVault runs on your own computer. There is no account, no hosted service and no database.
 
-### 1. Set up a vault
+![The DevVault dashboard, with collections and pinned items](https://raw.githubusercontent.com/yunuskrt/dev-vault/main/.github/assets/dashboard.png)
 
-Your vault is a *separate* Git repository, not part of the app's source tree.
-One command sets it up on each computer:
+## What you need
 
-```bash
-npm run devvault -- init
-```
+- [Node.js](https://nodejs.org) 22.12 or newer
+- [Git](https://git-scm.com/downloads), with your name and email set:
 
-`npm run devvault -- <command>` runs a command from this source folder. Where
-DevVault is installed with npm, the same command is `devvault <command>`.
+  ```bash
+  git config --global user.name "Your Name"
+  git config --global user.email "you@example.com"
+  ```
 
-It asks whether to create a new vault, use a folder on this computer, or clone
-the vault from a Git address. With arguments it asks nothing:
+## Install
 
 ```bash
-npm run devvault -- init ~/devvault                      # create, or connect
-npm run devvault -- init ~/devvault --remote <address>   # and sync with it
-npm run devvault -- init ~/devvault --clone <address>    # from another computer
+npm install -g devvault
 ```
 
-- It needs Git, with your name and email set.
-- `--remote` takes an **empty** repository, which you make on your Git host
-  first. Then click **Sync** in DevVault to push the vault.
-- It never deletes or overwrites a file, and it refuses a folder that holds
-  something else, such as a code project.
-- The path is saved in `~/.devvault/settings.json` on this computer. Run the
-  command again to change to another vault.
-
-**`DEVVAULT_PATH`** wins over the saved path. You only need it to use another
-vault for a while, or for the sample vault below. Set it in your shell, in
-`~/.devvault/.env` (next to `settings.json`), or, in this source folder, in
-`.env.local` in the project root (it is gitignored). The shell wins over
-`.env.local`, and `.env.local` wins over `~/.devvault/.env`:
+Then set up a vault and start the app:
 
 ```bash
-DEVVAULT_PATH=~/devvault
+devvault init
+devvault start
 ```
 
-A leading `~/` is expanded. Any other value must be an absolute path, and the
-directory must exist. Without either path, DevVault shows a setup screen rather
-than guessing.
+`devvault start` opens DevVault in your browser, at `http://127.0.0.1:3000`. You can also skip `devvault init`: without a vault, the app asks for one.
 
-### 2. Sample items (optional)
+To remove DevVault, run `npm uninstall -g devvault`. Your vault stays where it is.
 
-A new vault is empty. To try DevVault with sample items, seed a vault of its
-own:
+## Commands
+
+`devvault <command> --help` shows the options of each command.
+
+### `devvault init`
+
+Sets up a vault on this computer. It asks whether to create a new one, use a folder that you have, or clone it from a Git address. With a folder, it asks nothing:
 
 ```bash
-mkdir -p ~/devvault-sample
-DEVVAULT_PATH=~/devvault-sample npm run seed              # refuses if it has content
-DEVVAULT_PATH=~/devvault-sample npm run seed -- --force   # overwrites it
+devvault init ~/devvault                      # create a vault, or use the one there
+devvault init ~/devvault --remote <address>   # and sync it with an empty repository
+devvault init ~/devvault --clone <address>    # get your vault on another computer
 ```
 
-This writes 12 items across `snippets/`, `prompts/`, `notes/`, `commands/`,
-`links/`, `files/` and `images/`, plus 6 files under `collections/`, as real
-Markdown with YAML frontmatter. It creates no Git repository and makes no
-commits. Start DevVault with the same `DEVVAULT_PATH` to open it.
+- It never deletes or overwrites a file, and it refuses a folder that holds something else, such as a code project
+- For `--remote`, first make an **empty** repository on your Git host. Make it private if your vault is
+- Run it again to change to another vault
 
-### 3. Run it
+### `devvault start`
 
-```bash
-npm run dev     # http://localhost:3000
-npm run build
-npm run start
-npm run devvault -- start   # the built app, opened in your browser
-npm run devvault -- sync    # commit, pull and push, as Sync in the app does
-npm test        # vitest
-npm run lint    # eslint
-npm run format  # prettier
-npm run check   # typecheck, lint, format check, tests and build
-npm run verify  # check, then the end-to-end tests below
-```
+Runs the app until you press Ctrl+C.
 
-The end-to-end tests use the built app in a real browser. Each test gets a
-vault of its own in the temp folder, so yours is never touched:
+| Option | What it does |
+| --- | --- |
+| `-p, --port <port>` | Runs on another port. The usual one is 3000 |
+| `--no-open` | Doesn't open a browser |
 
-```bash
-npx playwright install chromium   # once
-npm run test:e2e                  # builds the app, then runs the tests
-npm run test:e2e:slow             # the AI timeout, which takes two minutes
-npx playwright show-report        # after a failure
-```
+### `devvault sync`
 
-### 4. AI (optional)
+Commits DevVault's changes, then pulls and pushes them.
 
-AI features use OpenAI's `gpt-6-luna` with your own key. Everything else works
-without one. Add the key to `~/.devvault/.env`, or, in this source folder, to
-`.env.local`:
+| Option | What it does |
+| --- | --- |
+| `-m, --message <text>` | Your own commit message |
 
-```bash
-OPENAI_API_KEY=sk-...
-```
+In the app, **Commit** and **Sync** do the same in two steps. DevVault uses the Git login that your computer already has, such as an SSH key, and never asks for a password.
 
-- Restart DevVault after changing it.
-- A key set in your terminal (for example in your shell profile) wins over
-  both files, and `.env.local` wins over `~/.devvault/.env`. A new key in a
-  file changes nothing while an old one is still set before it.
-- DevVault never writes the key and never stores it in your vault.
-- An item's text is sent to OpenAI only when you click an AI button, with
-  `store: false`: it isn't kept in your account's logs, but OpenAI may hold it
-  for up to 30 days to check for abuse.
+## Your vault
 
-**Settings → AI** shows whether a key is set, and **Test connection** sends one
-tiny request to check it.
-
-DevVault needs Node.js 22.12 or newer, as its command-line library does.
-
-## Vault layout
+A vault is a normal Git repository. You can read it on your Git host, edit it with any editor, and keep it without DevVault:
 
 ```text
 ~/devvault/
-├── .devvault/config.json    # committed: schemaVersion, name, settings
-├── collections/             # one file per collection
+├── .devvault/config.json
+├── .gitignore
+├── collections/             one file for each collection
 ├── snippets/  prompts/  notes/  commands/  links/
-├── files/                   # asset + <filename>.md sidecar
-├── images/                  # asset + <filename>.md sidecar
-└── .gitignore
+├── files/                   each file, and <filename>.md about it
+└── images/                  each image, and <filename>.md about it
 ```
 
-Every text item is Markdown with frontmatter — metadata in the block, content in
-the body, so a snippet reads as a code block when viewed on GitHub:
+Each item is a Markdown file. What DevVault knows about it is at the top, and the content is below:
 
 ```markdown
 ---
-id: use-debounce-hook
-title: useDebounce hook
-type: snippet
-collections: [react-patterns]
-tags: [react, hooks, typescript]
-language: typescript
+id: list-open-ports
+title: List open ports
+type: command
+collections: [devops-commands]
+tags: [network, macos]
+language: bash
 favorite: true
-createdAt: 2026-05-14T09:20:00Z
-updatedAt: 2026-08-01T16:05:00Z
+createdAt: 2026-08-01T12:00:00Z
+updatedAt: 2026-08-01T12:00:00Z
 ---
 
-export function useDebounce<T>(value: T, delay = 300): T { … }
+lsof -iTCP -sTCP:LISTEN -n -P
 ```
 
-Nesting inside a type directory (`snippets/react/…`) is yours to organise as you
-like — a folder is *not* a collection. Collections are the many-to-many
-mechanism, stored as `collections:` on the item itself so that membership
-travels inside the item's own file.
+- **Collections** are in the item itself, under `collections`, so an item can be in several. Each one has a file in `collections/`
+- **Folders** inside a type folder, such as `snippets/react/`, are yours to use as you like. They are not collections
+- **Keys that you add by hand** stay when DevVault saves the item
+- **A vault is not encrypted.** Don't keep passwords or tokens in it
 
-Design notes: [`context/docs/git-vault-architecture.md`](context/docs/git-vault-architecture.md).
+## Settings
+
+| Where | What it holds |
+| --- | --- |
+| `~/.devvault/settings.json` | The path of your vault. `devvault init` and the app write it |
+| `~/.devvault/.env` | Optional, and yours to write: `OPENAI_API_KEY` and `DEVVAULT_PATH` |
+| `.devvault/config.json` in the vault | Set `"autoCommit": true` there to commit by itself, 5 seconds after your last change. It is off at first, and never pushes |
+
+`DEVVAULT_PATH` opens another vault than the saved one. It is a full path, or one that starts with `~/`:
+
+```bash
+DEVVAULT_PATH=~/work-vault
+```
+
+When a value is set in more than one place, this is the order:
+
+1. Your terminal, for example in your shell profile
+2. `~/.devvault/.env`
+3. `~/.devvault/settings.json`, for the vault only
+
+Restart DevVault after a change in `.env`. The look of the code editor is under **Settings** in the app.
+
+## AI
+
+AI is optional and needs your own [OpenAI key](https://platform.openai.com/api-keys), which OpenAI bills you for. Put it in `~/.devvault/.env` and restart DevVault:
+
+```bash
+OPENAI_API_KEY=your-key
+```
+
+It can suggest tags, summarize an item, explain code, improve a prompt and answer a question about an item. Nothing is saved until you accept it.
+
+- **When something is sent:** only when you click an AI button, and then only that item. **Suggest tags** also sends the names of up to 200 tags of your vault, so it can use them again. **Test connection** in Settings sends one tiny request without any item
+- **What OpenAI keeps:** requests are sent with `store: false`, so they aren't kept in your account's logs. OpenAI may hold them for up to 30 days to check for abuse
+- **Your key:** DevVault never writes it, never shows it, and never puts it in your vault
+
+## Only on your computer
+
+The app answers only on `127.0.0.1`, so no other computer or phone can open it. DevVault goes online only to reach your Git host, when you connect, clone or sync a vault, and for AI when you use it. An image address inside a note is shown as a link, never loaded. DevVault sends no usage data.
+
+## When something goes wrong
+
+| Message | What to do |
+| --- | --- |
+| `DevVault needs Node.js 22.12 or newer` | Install a newer Node.js, then run the command again |
+| `Git is not installed` | Install Git. On a Mac, run `xcode-select --install` |
+| `Git needs your name and email` | Run the two commands under [What you need](#what-you-need) |
+| `Port 3000 is in use` | DevVault may be running already. Or use another port: `devvault start --port 3001` |
+| `That folder holds other files` | Choose an empty folder or a new one for the vault |
+| `That repository already has commits` | `--remote` needs an empty repository. If your vault is in it, use `--clone` |
+| `Could not authenticate with the remote` | Run `git ls-remote <address>` to see what Git says, and repair that login first |
+| `Sync stopped: 1 file changed on both sides` | Open DevVault and choose the version to keep for each file, then sync again |
+| `DEVVAULT_PATH is set, and it wins` | Remove it from `~/.devvault/.env` or your shell to use the saved vault |
+| `AI isn't set up` | Add your key, as under [AI](#ai), and restart DevVault |
+
+Something else? [Open an issue](https://github.com/yunuskrt/dev-vault/issues). Please leave out keys, and addresses that hold a password.
+
+## Tested on
+
+Every change is tested on the Ubuntu, Windows and macOS computers of GitHub, with Node.js 22 and Chromium. The tests install the package and run its commands.
+
+Not tested yet:
+
+- Ctrl+C in a real Windows terminal
+- Safari and Firefox
+
+## More
+
+- [What changed in each version](https://github.com/yunuskrt/dev-vault/blob/main/CHANGELOG.md)
+- [Work on DevVault itself](https://github.com/yunuskrt/dev-vault/blob/main/CONTRIBUTING.md)
+- [MIT license](https://github.com/yunuskrt/dev-vault/blob/main/LICENSE)

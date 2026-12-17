@@ -1,7 +1,26 @@
 {
-  "name": "dev-vault",
+  "name": "devvault",
   "version": "0.1.0",
-  "private": true,
+  "description": "Your developer knowledge in a Git repository of your own: snippets, prompts, notes, commands, links, files and images.",
+  "keywords": [
+    "snippets",
+    "prompts",
+    "notes",
+    "knowledge-base",
+    "markdown",
+    "git",
+    "local-first",
+    "developer-tools",
+    "cli"
+  ],
+  "homepage": "https://github.com/yunuskrt/dev-vault#readme",
+  "bugs": "https://github.com/yunuskrt/dev-vault/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yunuskrt/dev-vault.git"
+  },
+  "license": "MIT",
+  "author": "Yunus Kerestecioglu",
   "bin": {
     "devvault": "bin/devvault.js"
   },

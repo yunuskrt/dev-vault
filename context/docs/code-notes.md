@@ -201,6 +201,16 @@ Read in the source of `cmdk` 1.1.1 on 2026-12-15.
 
 **ESLint 10 works, although three plugins don't say so.** `eslint-plugin-react`, `-import` and `-jsx-a11y`, which `eslint-config-next` 16.5.1 brings, name ESLint 9 as their newest, so `npm install` warns and `npm ls eslint` calls it invalid. Checked on 2026-12-17 with 10.17.0: the same rules are active as with 9.39.5, and a file with 16 planted mistakes got the same 16 reports. ESLint 10 needs Node 22.13, one more than DevVault itself. Only developers need it.
 
+## The package
+
+Code: `scripts/build-package.ts`, `scripts/package-checks.ts`. Tests: `package-checks.test.ts`, `npm run test:package`. Read in the source of Next.js 16.5.1 on 2026-12-17.
+
+**The build writes its own folder into two files,** `.next/required-server-files.js` and `.json`, as `appDir`, `repoRoot`, `outputFileTracingRoot` and `turbopack.root`. That path holds the user name of whoever built the package. No other packed file has it.
+
+**Nothing needs it to run.** `next start` loads the config again from `next.config.ts` in the folder it is started in (`server/next.js`). From the JSON file it reads only `isExperimentalCompile`, `trustHostHeader`, and the config as a fallback when there is no server around the route. The `.js` file is for the edge runtime, which DevVault doesn't use.
+
+**So the build replaces it with `.`,** the folder the app is started in. `npm run test:package` fails when a packed file holds the project's path or the home folder, also with the doubled backslashes of JSON on Windows. Look at both again after an upgrade of Next.js.
+
 ## Ctrl+C on Windows
 
 Code: `src/cli/stop-app.ts`. Tests: `stop-app.test.ts`. Read in Node's documentation on 2026-12-17, not tried on Windows.

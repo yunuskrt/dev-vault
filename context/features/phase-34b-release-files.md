@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -46,9 +46,10 @@ Defaults stand unless changed at load:
 
 ## Notes
 
+- Taken at load: both defaults, as neither was changed
 - Depends on: 34a, so the README's "Tested on" is true
 - Decisions taken at `/todo spec`: name `devvault`, MIT, published by hand from this Mac
-- npm listed `devvault` as unpublished on 2026-08-18, so the name is likely free again. npm confirms only at the first publish. If it refuses, the fallback is `@yunuskrt/devvault`, asked about then
+- npm listed `devvault` as unpublished on 2026-08-18, so the name is likely free again. npm confirms only at the first publish. If it refuses, the fallback is `@yunuskrt/devvault`, asked about then. Looked at again on 2026-12-17: still unpublished. Version `1.0.0` was used once, and npm never lets a version be used twice, so `1.0.0` may have to be skipped later
 - Constraints:
   - Every command in the README is run once, as written, against a throwaway vault with `DEVVAULT_HOME` in a temp folder and `DEVVAULT_PATH=`
   - The README never shows a real key, path or email
@@ -56,3 +57,14 @@ Defaults stand unless changed at load:
   - `npm run verify` and `npm run test:package` pass; `test:package` fails on a planted path (proved with `npm run break`)
   - `npm publish --dry-run`, never a real publish
   - The README read as Markdown on GitHub after the push, by the user
+- **Deviations recorded during implementation:**
+  - The build path is replaced with `.`. Nothing in `next start` needs it: the reason is in `context/docs/code-notes.md` § The package
+  - A home folder shorter than 8 characters, such as `/root`, is not searched for, as it would match other people's code
+  - The search also finds the path with doubled backslashes and with `/`, as a Windows build writes it
+  - The changelog says `Unreleased` instead of a date. 34c sets the date on the day of the publish
+  - The README's links and its screenshot (`.github/assets/dashboard.png`) are full GitHub addresses, so they work on npm too. The screenshot shows only once it is on `main`
+  - `CONTRIBUTING.md` asks for Node 22.13, as ESLint 10 needs it; DevVault itself stays at 22.12
+  - The README lists Safari and Firefox as not tested. 34c checks Safari and corrects the list
+  - The seed script's message names `CONTRIBUTING.md`, and Part 7's guide has the new package name
+  - The README's commands were run from the packed file, as `npm install -g devvault` works only after the publish. 34c installs from npm
+  - Added after the review: the README names `autoCommit`, and the `cleanup` skill looks for variables in `CONTRIBUTING.md` too

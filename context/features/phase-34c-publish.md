@@ -17,8 +17,9 @@ The checks never done on real devices are done, then `devvault` 0.1.0 is on npm 
   1. `main` is clean and CI is green on all three systems
   2. `npm run verify` and `npm run test:package` pass on this Mac
   3. `npm publish --dry-run` looks right
-  4. The user runs `npm login` and `npm publish` themselves (their account and its two-factor code)
-  5. Tag `v0.1.0` and push the tag; a GitHub release with the changelog entry
+  4. The date of `0.1.0` in `CHANGELOG.md`, and "Not tested yet" in the README, are right
+  5. The user runs `npm login` and `npm publish` themselves (their account and its two-factor code)
+  6. Tag `v0.1.0` and push the tag; a GitHub release with the changelog entry
 - **From the registry:** `npm install -g devvault` into a temp prefix, then `devvault --version`, `init`, `start --no-open` and `sync` against a throwaway vault and a local bare remote, as Part 7's guide does with the tarball
 
 ## Open Questions

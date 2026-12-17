@@ -13,7 +13,7 @@ Review the codebase for cleanup tasks:
 5. Stale TODO comments
 6. Orphaned or unused files
 7. Context files that no longer match the project: `context/README.md`, `project-overview.md`, the known gaps in `todo.md`, and spec Status lines
-8. Environment variables read in code but missing from `README.md`. Compare names only; never print a value
+8. Environment variables read in code but missing from both `README.md` (for users) and `CONTRIBUTING.md` (for developers). Compare names only; never print a value
 9. `@ts-ignore` and `@ts-expect-error` comments that may be stale
 
 **Mode: $ARGUMENTS**

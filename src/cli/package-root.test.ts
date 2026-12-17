@@ -22,7 +22,7 @@ beforeEach(async () => {
   base = await fs.realpath(
     await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-root-')),
   )
-  await makePackage(at('app'), 'dev-vault')
+  await makePackage(at('app'), 'devvault')
 })
 
 afterEach(async () => {
@@ -33,7 +33,7 @@ describe('findPackageRoot', () => {
   it('finds it from src/cli in a checkout', async () => {
     await fs.mkdir(at('app', 'src', 'cli'), { recursive: true })
 
-    expect(await findPackageRoot(at('app', 'src', 'cli'), 'dev-vault')).toBe(
+    expect(await findPackageRoot(at('app', 'src', 'cli'), 'devvault')).toBe(
       at('app'),
     )
   })
@@ -41,17 +41,13 @@ describe('findPackageRoot', () => {
   it('finds it from dist in an installed copy', async () => {
     await fs.mkdir(at('app', 'dist'), { recursive: true })
 
-    expect(await findPackageRoot(at('app', 'dist'), 'dev-vault')).toBe(
-      at('app'),
-    )
+    expect(await findPackageRoot(at('app', 'dist'), 'devvault')).toBe(at('app'))
   })
 
   it('passes over a package.json with another name', async () => {
     await makePackage(at('app', 'dist'), 'something-else')
 
-    expect(await findPackageRoot(at('app', 'dist'), 'dev-vault')).toBe(
-      at('app'),
-    )
+    expect(await findPackageRoot(at('app', 'dist'), 'devvault')).toBe(at('app'))
   })
 
   it('fails when no folder above has it', async () => {
