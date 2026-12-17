@@ -107,8 +107,8 @@ test('starts the app with devvault start, and Ctrl+C stops it', async ({
   let printed = ''
   cli.stdout.on('data', (chunk: Buffer) => (printed += chunk.toString()))
   cli.stderr.on('data', (chunk: Buffer) => (printed += chunk.toString()))
-  const exited = new Promise<number | null>((resolve) =>
-    cli.once('exit', (code) => resolve(code)),
+  const exited = new Promise<number | string | null>((resolve) =>
+    cli.once('exit', (code, signal) => resolve(code ?? signal)),
   )
 
   try {
@@ -129,13 +129,14 @@ test('starts the app with devvault start, and Ctrl+C stops it', async ({
     if (CAN_SEND_CTRL_C) {
       // It reaches the whole group: npm passes it on a second time
       sendCtrlC(pid)
-      expect(await exited).toBe(0)
+      // Linux: the shell of npm dies of it, and npm then ends the same way
+      expect([0, 'SIGINT']).toContain(await exited)
       expect(printed).toContain('DevVault stopped.')
       expect(printed).not.toContain('✗')
       expect(await isFree(port)).toBe(true)
     }
   } finally {
-    if (cli.exitCode === null) killTree(pid)
+    if (cli.exitCode === null && cli.signalCode === null) killTree(pid)
     await exited
   }
 })

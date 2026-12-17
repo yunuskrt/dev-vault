@@ -60,6 +60,9 @@ const speaksGerman = (): boolean => {
   return stderr.includes('kein Git-Repository')
 }
 
+// CI installs German on Linux, so there a missing one must not go unseen
+const mustSpeakGerman = Boolean(process.env.CI) && process.platform === 'linux'
+
 afterEach(async () => {
   vi.unstubAllEnvs()
   resetGitCaches()
@@ -93,9 +96,10 @@ describe('the environment a real git fetch runs in', () => {
     })
   })
 
-  it.skipIf(!speaksGerman())(
+  it.skipIf(!speaksGerman() && !mustSpeakGerman)(
     'reads an error of Git when the user has another language',
     async () => {
+      expect(speaksGerman()).toBe(true)
       const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'devvault-env-'))
       temporaryDirs.push(folder)
       for (const [name, value] of Object.entries(GERMAN)) {
