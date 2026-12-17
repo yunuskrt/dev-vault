@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from 'node:child_process'
 import net from 'node:net'
+import os from 'node:os'
 import path from 'node:path'
 
 import {
@@ -114,7 +115,9 @@ test('starts the app with devvault start, and Ctrl+C stops it', async ({
     await expect
       .poll(() => printed, { timeout: START_LIMIT_MS })
       .toContain(`DevVault is running at http://127.0.0.1:${port}`)
-    expect(printed).toContain(`Vault: ${vault.root}, from DEVVAULT_PATH`)
+    // Without the start: a folder in the home folder is shown with `~`
+    const shown = path.relative(os.tmpdir(), vault.root)
+    expect(printed).toContain(`${shown}, from DEVVAULT_PATH`)
 
     const ping = await fetch(`http://127.0.0.1:${port}/api/ping`)
     expect(ping.status).toBe(204)

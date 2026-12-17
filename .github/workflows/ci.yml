@@ -65,5 +65,7 @@ jobs:
           path: playwright-report/
           if-no-files-found: ignore
 
+      # Also after a failed test, so that one run shows every problem
       - name: Pack, install and run the package
+        if: ${{ !cancelled() }}
         run: npm run test:package

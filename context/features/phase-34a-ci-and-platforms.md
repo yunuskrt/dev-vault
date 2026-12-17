@@ -58,3 +58,6 @@ Defaults stand unless changed at load:
   - `npm run test:package` and the end-to-end test of `devvault start` end the app on Windows with `taskkill`, as a script can't send a Ctrl+C there (`scripts/process-tree.ts`)
   - The CI job on Linux adds the German language, or the test with a German Git would skip everywhere
   - By hand, Git's language was measured with GNU gettext, the library Git uses, as Apple's Git has no translations. A real German Git is checked only by the CI run on Linux
+  - First CI run, Windows: 10 unit tests failed. Eight compared line ends, and Git for Windows checks files out with CRLF, so the unit tests now have Git settings of their own (`vitest.gitconfig`). The app was right: a new test shows that a vault with CRLF files reads and syncs. Two expected a full path, but the temp folder is inside the home folder there, which DevVault shows as `~`
+  - Failed end-to-end tests are named on the run's page (Playwright's `github` reporter), as the logs need a GitHub login
+  - The package test runs even after a failed test, so one run shows every problem

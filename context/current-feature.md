@@ -35,6 +35,7 @@ In Progress
   - ESLint 10.17.0, although three plugins don't name it as supported
   - On Windows the package test and the `devvault start` test end the app with `taskkill`
   - CI adds German on Linux; here Git's language was only measured with GNU gettext
+  - The unit tests have their own Git settings, as Git for Windows uses CRLF
 
 ## History
 
