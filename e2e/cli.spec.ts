@@ -11,6 +11,7 @@ import {
 } from '@scripts/process-tree'
 
 import { expect, test } from './fixtures'
+import { runDevvault } from './support/cli'
 import { PROJECT_ROOT } from './support/environment'
 import { cardLink, openNewItem, sidebar, visit } from './support/pages'
 
@@ -35,16 +36,7 @@ test('sets up a vault, which the app then opens', async ({
   ).toBeVisible()
   await expect(page.getByText('devvault init', { exact: true })).toBeVisible()
 
-  const printed = run(
-    PROJECT_ROOT,
-    process.execPath,
-    '--import',
-    'tsx',
-    '--conditions=react-server',
-    'src/cli/index.ts',
-    'init',
-    folder,
-  )
+  const printed = runDevvault(appEnv, 'init', folder)
   expect(printed).toContain(`✓ Created a vault in ${folder}`)
 
   await page.getByRole('button', { name: 'Try again' }).click()
@@ -69,18 +61,7 @@ test('devvault use opens another vault, which a running app shows', async ({
   vault,
   appEnv,
 }) => {
-  const devvault = (...args: string[]): string =>
-    execFileSync(
-      process.execPath,
-      [
-        '--import',
-        'tsx',
-        '--conditions=react-server',
-        'src/cli/index.ts',
-        ...args,
-      ],
-      { cwd: PROJECT_ROOT, env: appEnv, encoding: 'utf8' },
-    )
+  const devvault = (...args: string[]): string => runDevvault(appEnv, ...args)
   const second = path.join(path.dirname(vault.root), 'second')
 
   devvault('init', vault.root)
@@ -199,19 +180,7 @@ test.describe('with the vault open in the app', () => {
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(cardLink(page, 'Written in the app')).toBeVisible()
 
-    const printed = execFileSync(
-      process.execPath,
-      [
-        '--import',
-        'tsx',
-        '--conditions=react-server',
-        'src/cli/index.ts',
-        'sync',
-        '-m',
-        'From the terminal',
-      ],
-      { cwd: PROJECT_ROOT, env: vault.env, encoding: 'utf8', timeout: 30_000 },
-    )
+    const printed = runDevvault(vault.env, 'sync', '-m', 'From the terminal')
     expect(printed).toContain('✓ Committed 1 file.')
     expect(printed).toContain('✓ Pushed 1 commit.')
 

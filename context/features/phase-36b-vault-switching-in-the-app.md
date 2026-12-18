@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -42,9 +42,20 @@ Defaults stand unless changed at load:
 
 ## Notes
 
+- Defaults taken at load on 2026-12-19: the three Open Questions stand as written
 - Depends on: 36a
 - Constraints:
   - No vault, filesystem or Git code in the browser: the list comes from the server with paths already shown with `~`, as `toShownPath` does
   - Component template, one component per file, parts in `vault-settings-section/`
   - Tests set `DEVVAULT_HOME` to a temp folder and `DEVVAULT_PATH` to empty
 - Verification: `npm run verify`; in the browser on throwaway vaults with a temp `DEVVAULT_HOME`, a build on port 3100: open, add, forget, the missing vault, the palette, the sidebar name; at 375px with touch, at 1280px, in light mode, with the keyboard only, and with the console free of errors
+- Deviations recorded during implementation:
+  - No `listVaultsForSettings` action: the layout and the Settings page read the list on the server, which keeps it current after every switch
+  - The stale-page guard compares a short hash of the open vault's folder: `callAction` asks before every action, and an upload sends it as `vaultKey`, refused with 409
+  - A stale page loads the dashboard in full; with text in a form the browser asks first, so the message says "Reload the page to see it" rather than that it shows the vault
+  - Saving a new item and importing called their actions directly; both now go through `callAction`, or the guard missed them (found by the e2e test)
+  - The sidebar shows the vault's name as its own link under the header; the "knowledge, versioned" line stays
+  - `SetupChoices` takes a `heading` in place of `isAnother`, as the dialog needs its own
+  - A vault with `.devvault/config.json` counts as ready without a full check, as the layout lists the vaults on every page
+  - Shared `e2e/support/cli.ts` runs the CLI from source for the new tests
+  - With `DEVVAULT_PATH` set, the app's list marks the vault it names as open; `devvault vaults` still marks the saved one, with its warning

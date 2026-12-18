@@ -17,10 +17,14 @@ const {
   cloneVaultFromSetup,
   connectVaultFromSetup,
   createVaultFromSetup,
+  forgetVaultFromList,
+  readOpenVaultKey,
   removeVaultRemote,
+  switchToVault,
 } = await import('@/actions/setup')
+const { toShownPath } = await import('@/lib/filesystem/paths')
 const { resetGitCaches } = await import('@/lib/git/simple-git-service')
-const { readSettings } = await import('@/lib/vault/settings')
+const { listedPaths, readSettings } = await import('@/lib/vault/settings')
 const { createVault } = await import('@/lib/vault/setup')
 
 const NOTE = `---
@@ -403,6 +407,84 @@ describe('changeVaultRemote and removeVaultRemote', () => {
   })
 })
 
+describe('switchToVault and forgetVaultFromList', () => {
+  it('opens another listed vault, given as Settings shows it', async () => {
+    await createVault(at('work'))
+    await createVault(at('notes'))
+    const before = await readOpenVaultKey()
+    revalidatePath.mockClear()
+
+    const result = await switchToVault({ path: toShownPath(at('work')) })
+
+    expect(result).toEqual({ success: true, data: { name: 'work' } })
+    expect(await saved()).toBe(at('work'))
+    expect(await readOpenVaultKey()).not.toBe(before)
+    // Every page shows the vault, so every page is drawn again
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
+  })
+
+  it('takes a folder in the home folder, as the list shows it with ~', async () => {
+    vi.stubEnv('HOME', base)
+    vi.stubEnv('USERPROFILE', base)
+    await createVault(at('work'))
+    await createVault(at('notes'))
+    const shown = toShownPath(at('work'))
+    expect(shown).toBe(path.join('~', 'work'))
+
+    expect(await switchToVault({ path: shown })).toEqual({
+      success: true,
+      data: { name: 'work' },
+    })
+    expect(await saved()).toBe(at('work'))
+
+    const forgotten = await forgetVaultFromList({
+      path: toShownPath(at('notes')),
+    })
+    expect(forgotten.success).toBe(true)
+    expect(listedPaths(await readSettings())).toEqual([at('work')])
+  })
+
+  it('refuses a name, or a folder that is not in the list', async () => {
+    await createVault(at('work'))
+    await createVault(at('notes'))
+    await write('stray/.devvault/config.json', '{"version":1}')
+
+    const byName = await switchToVault({ path: 'work' })
+    const stray = await switchToVault({ path: at('stray') })
+
+    expect(byName).toMatchObject({
+      success: false,
+      error: 'Choose a vault from the list.',
+    })
+    expect(stray.success).toBe(false)
+    expect(await saved()).toBe(at('notes'))
+  })
+
+  it('forgets a vault but keeps its folder', async () => {
+    await createVault(at('work'))
+    await createVault(at('notes'))
+
+    const result = await forgetVaultFromList({ path: at('work') })
+
+    expect(result).toEqual({ success: true, data: null })
+    expect(listedPaths(await readSettings())).toEqual([at('notes')])
+    expect(await exists(at('work/.devvault/config.json'))).toBe(true)
+  })
+
+  it('refuses to forget the open vault', async () => {
+    await createVault(at('notes'))
+
+    const result = await forgetVaultFromList({ path: at('notes') })
+
+    expect(result.success).toBe(false)
+    expect(listedPaths(await readSettings())).toEqual([at('notes')])
+  })
+
+  it('gives no key, and no error, when no vault opens', async () => {
+    expect(await readOpenVaultKey()).toBeNull()
+  })
+})
+
 describe('with DEVVAULT_PATH set by hand', () => {
   it('sets up nothing, as the saved vault would be ignored', async () => {
     vi.stubEnv('DEVVAULT_PATH', at('elsewhere'))
@@ -415,6 +497,8 @@ describe('with DEVVAULT_PATH set by hand', () => {
       await connectVaultFromSetup({ folder: at('vault'), startGit: true }),
       await cloneVaultFromSetup({ address: remote, folder: at('clone') }),
       await addRemoteFromSetup({ folder: at('vault'), address: remote }),
+      await switchToVault({ path: at('vault') }),
+      await forgetVaultFromList({ path: at('vault') }),
     ]
 
     for (const result of results) {

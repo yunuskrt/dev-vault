@@ -112,3 +112,4 @@ Not Started
 - 40a MCP Tools: nine tools to search, read and change items, by revision.
 - 40b devvault mcp: AI tools use the vault; released as 0.3.0.
 - 36a Vault List and CLI: a list of vaults; vaults, use, forget commands.
+- 36b Vault Switching in the App: open, add, forget vaults in Settings.

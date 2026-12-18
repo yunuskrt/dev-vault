@@ -8,8 +8,10 @@ import CreateVaultForm from '@/components/vault/vault-setup/CreateVaultForm'
 import type { FolderUse } from '@/types/setup'
 
 type Props = {
-  // The saved vault can't be opened, so this sets up another one
-  isAnother: boolean
+  heading: string
+  // In Settings: the vault is set up and open. The setup screen needs none
+  onSetUp?: () => void
+  onWorkingChange?: (isWorking: boolean) => void
 }
 
 const CHOICES: { use: FolderUse; label: string; description: string }[] = [
@@ -33,16 +35,20 @@ const CHOICES: { use: FolderUse; label: string; description: string }[] = [
 const isUse = (value: string): value is FolderUse =>
   CHOICES.some(({ use }) => use === value)
 
-const SetupChoices = ({ isAnother }: Props) => {
+const SetupChoices = ({ heading, onSetUp, onWorkingChange }: Props) => {
   const idPrefix = useId()
   const [use, setUse] = useState<FolderUse>('create')
   // A choice can't change while one is being set up
-  const [isWorking, setIsWorking] = useState(false)
+  const [isWorking, setIsWorkingState] = useState(false)
+  const setIsWorking = (next: boolean) => {
+    setIsWorkingState(next)
+    onWorkingChange?.(next)
+  }
 
   return (
     <section aria-labelledby={`${idPrefix}-heading`} className="space-y-3">
       <h2 id={`${idPrefix}-heading`} className="text-sm font-medium">
-        {isAnother ? 'Or set up another vault' : 'Set up your vault'}
+        {heading}
       </h2>
       <Tabs
         value={use}
@@ -78,18 +84,21 @@ const SetupChoices = ({ isAnother }: Props) => {
               <CreateVaultForm
                 idPrefix={`${idPrefix}-create`}
                 onWorkingChange={setIsWorking}
+                onSetUp={onSetUp}
               />
             )}
             {choice.use === 'connect' && (
               <ConnectVaultForm
                 idPrefix={`${idPrefix}-connect`}
                 onWorkingChange={setIsWorking}
+                onSetUp={onSetUp}
               />
             )}
             {choice.use === 'clone' && (
               <CloneVaultForm
                 idPrefix={`${idPrefix}-clone`}
                 onWorkingChange={setIsWorking}
+                onSetUp={onSetUp}
               />
             )}
           </TabsContent>

@@ -2,11 +2,15 @@ import React from 'react'
 import InfoRow from '@/components/settings/InfoRow'
 import AddRemoteButton from '@/components/settings/vault-settings-section/AddRemoteButton'
 import RemoteActions from '@/components/settings/vault-settings-section/RemoteActions'
-import type { VaultInfo } from '@/types/setup'
+import VaultList from '@/components/settings/vault-settings-section/VaultList'
+import type { ShownVault, VaultInfo } from '@/types/setup'
 
 type Props = {
   // Read on the server; the address has any login removed
   info: VaultInfo
+  vaults: ShownVault[]
+  // The palette's Add a vault opens Settings with its dialog
+  isAddingAtStart: boolean
 }
 
 const CODE = 'font-mono text-sm wrap-anywhere'
@@ -21,7 +25,7 @@ const folderHint = ({ source, savedFolder }: VaultInfo): string => {
   return `From DEVVAULT_PATH, which wins over the vault set up here. ${saved}`
 }
 
-const VaultSettingsSection = ({ info }: Props) => {
+const VaultSettingsSection = ({ info, vaults, isAddingAtStart }: Props) => {
   const { git } = info
 
   return (
@@ -92,6 +96,12 @@ const VaultSettingsSection = ({ info }: Props) => {
           </InfoRow>
         )}
       </div>
+
+      <VaultList
+        vaults={vaults}
+        canChange={info.source === 'setup'}
+        isAddingAtStart={isAddingAtStart}
+      />
     </section>
   )
 }

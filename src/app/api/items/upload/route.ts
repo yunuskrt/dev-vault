@@ -4,8 +4,10 @@ import { FILE_TOO_LARGE_MESSAGE, MAX_UPLOAD_BYTES } from '@/lib/file-types'
 import { parseTags, titleFromFileName } from '@/lib/item-form'
 import { firstIssue, uploadSchema } from '@/lib/item-input'
 import { isLocalRequest } from '@/lib/local-host'
+import { VAULT_SWITCHED_MESSAGE } from '@/lib/messages'
 import { isSameOrigin } from '@/lib/same-origin'
 import { createAssetItem } from '@/lib/vault/mutations'
+import { readOpenVault } from '@/lib/vault/vault-list'
 
 const jsonError = (message: string, status: number): Response =>
   Response.json({ success: false, error: message }, { status })
@@ -22,6 +24,14 @@ const ids = (form: FormData, name: string): string[] =>
     .flatMap((entry) => (typeof entry === 'string' ? [entry.trim()] : []))
     .filter(Boolean)
 
+const openVaultKey = async (): Promise<string | null> => {
+  try {
+    return (await readOpenVault()).key
+  } catch {
+    return null
+  }
+}
+
 export const POST = async (request: Request): Promise<Response> => {
   // The proxy skips uploads, so the host is checked here
   if (!isLocalRequest(request.headers) || !isSameOrigin(request)) {
@@ -33,6 +43,12 @@ export const POST = async (request: Request): Promise<Response> => {
     form = await request.formData()
   } catch {
     return jsonError('Expected a multipart form upload.', 400)
+  }
+
+  // Sent by the page, which may show a vault opened from the terminal since
+  const shownVault = field(form, 'vaultKey')
+  if (shownVault && shownVault !== (await openVaultKey())) {
+    return jsonError(VAULT_SWITCHED_MESSAGE, 409)
   }
 
   const upload = form.get('file')

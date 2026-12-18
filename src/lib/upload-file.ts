@@ -1,4 +1,5 @@
 import { UNREACHABLE_MESSAGE } from '@/lib/messages'
+import { reloadAtDashboard, shownVaultKey } from '@/lib/shown-vault'
 import type { ItemFormInput, UploadItemType } from '@/types/item-form'
 import type { Item } from '@/types/vault'
 
@@ -35,6 +36,9 @@ const uploadForm = (input: UploadInput): FormData => {
   // One entry each, as an id written by hand may hold a comma
   for (const id of input.collectionIds ?? []) form.append('collectionIds', id)
   form.set('file', input.file)
+  // The route refuses it when another vault was opened meanwhile
+  const vaultKey = shownVaultKey()
+  if (vaultKey) form.set('vaultKey', vaultKey)
 
   return form
 }
@@ -81,9 +85,11 @@ export const uploadFile = (
   })
 
   const result = new Promise<UploadResult | null>((resolve) => {
-    request.addEventListener('load', () =>
-      resolve(readAnswer(request.responseText)),
-    )
+    request.addEventListener('load', () => {
+      // Another vault is open: the page shows it, as an action's would
+      if (request.status === 409) reloadAtDashboard()
+      resolve(readAnswer(request.responseText))
+    })
     request.addEventListener('error', () => resolve(explainFailure(input.file)))
     request.addEventListener('abort', () => resolve(null))
   })

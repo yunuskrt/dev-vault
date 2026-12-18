@@ -16,12 +16,14 @@ import { loadGitStatus } from '@/lib/git'
 import { toGitPanelState } from '@/lib/git-panel'
 import { loadVaultAlerts } from '@/lib/vault-alerts'
 import { isVaultPathSetByHand } from '@/lib/vault/config'
+import { listShownVaults, readOpenVault } from '@/lib/vault/vault-list'
 import type {
   CollectionOption,
   GitPanelState,
   SidebarNav,
   VaultAlerts,
 } from '@/types/dashboard'
+import type { OpenVaultInfo, ShownVault } from '@/types/setup'
 
 export const metadata: Metadata = {
   title: 'DevVault',
@@ -41,6 +43,9 @@ export default async function RootLayout({
   let git: GitPanelState
   let alerts: VaultAlerts
   let collections: CollectionOption[]
+  let openVault: OpenVaultInfo
+  // A broken list hides only itself, as `DEVVAULT_PATH` opens a vault still
+  const vaults: ShownVault[] = await listShownVaults().catch(() => [])
 
   try {
     nav = {
@@ -52,6 +57,7 @@ export default async function RootLayout({
     // Never throws for a Git error, so the items show without Git too
     git = toGitPanelState(await loadGitStatus())
     alerts = await loadVaultAlerts()
+    openVault = await readOpenVault()
   } catch (error) {
     // Returned here, so no page below tries to read the missing vault
     if (error instanceof VaultError) {
@@ -62,6 +68,9 @@ export default async function RootLayout({
               message={error.message}
               isPathSet={error.code !== 'VAULT_PATH_UNSET'}
               isPathSetByHand={isVaultPathSetByHand()}
+              vaults={vaults.filter(
+                ({ isOpen, state }) => !isOpen && state === 'ready',
+              )}
             />
           </body>
         </html>
@@ -80,6 +89,9 @@ export default async function RootLayout({
           git={git}
           alerts={alerts}
           hasAiKey={readApiKey() !== null}
+          openVault={openVault}
+          vaults={vaults}
+          canSwitchVaults={!isVaultPathSetByHand()}
         >
           {children}
         </DashboardShell>

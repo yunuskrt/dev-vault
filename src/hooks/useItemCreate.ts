@@ -16,6 +16,7 @@ import {
   openItem,
   pushItem,
 } from '@/hooks/useItemParam'
+import { callAction } from '@/lib/call-action'
 import { focusedElement, focusFormField } from '@/lib/focus'
 import {
   checkFile,
@@ -170,7 +171,9 @@ export const useItemCreate = ({
 
   // Null when the upload was cancelled
   const send = (input: ItemFormInput) => {
-    if (!file || !isUploadType(input.type)) return createItem(input)
+    if (!file || !isUploadType(input.type)) {
+      return callAction(() => createItem(input))
+    }
 
     const upload = uploadFile({ ...input, type: input.type, file }, setPercent)
     cancel.current = upload.cancel

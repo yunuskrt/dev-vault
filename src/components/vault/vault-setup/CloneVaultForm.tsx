@@ -11,9 +11,10 @@ import SetupStatus from '@/components/vault/vault-setup/SetupStatus'
 type Props = {
   idPrefix: string
   onWorkingChange: (isWorking: boolean) => void
+  onSetUp?: () => void
 }
 
-const CloneVaultForm = ({ idPrefix, onWorkingChange }: Props) => {
+const CloneVaultForm = ({ idPrefix, onWorkingChange, onSetUp }: Props) => {
   const form = useSetupForm('clone', idPrefix, onWorkingChange)
   const [address, setAddress] = useState('')
 
@@ -25,8 +26,10 @@ const CloneVaultForm = ({ idPrefix, onWorkingChange }: Props) => {
     const check = form.check ?? (await form.checkFolder())
     if (!check) return
 
-    await form.run('Cloning…', () =>
-      cloneVaultFromSetup({ address, folder: form.folder }),
+    await form.run(
+      'Cloning…',
+      () => cloneVaultFromSetup({ address, folder: form.folder }),
+      onSetUp,
     )
   }
 

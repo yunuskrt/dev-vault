@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import {
   Boxes,
   ChevronRight,
+  FolderGit2,
   FolderPlus,
   PanelLeft,
   Plus,
@@ -14,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useCollectionDialogs } from '@/hooks/useCollectionDialogs'
 import { useNewItem } from '@/hooks/useNewItem'
+import { useVaults } from '@/hooks/useVaults'
 import { cn } from '@/lib/utils'
 import { ITEM_TYPE_META } from '@/lib/item-types'
 import { PRIMARY_NAV_ICONS } from '@/lib/nav-icons'
@@ -50,6 +52,7 @@ const SidebarContent = ({
   const pathname = usePathname()
   const { openNewItem } = useNewItem()
   const { openNewCollection } = useCollectionDialogs()
+  const { openName } = useVaults()
   const [typesOpen, setTypesOpen] = useState(true)
   const [collectionsOpen, setCollectionsOpen] = useState(true)
 
@@ -95,6 +98,18 @@ const SidebarContent = ({
           </Button>
         )}
       </div>
+
+      {!collapsed && openName && (
+        <AppLink
+          href="/settings#vaults"
+          onClick={onNavigate}
+          aria-label={`Vault: ${openName}. Your vaults, in Settings`}
+          className="mx-3 mb-3 flex min-w-0 items-center gap-2 rounded-md border border-border px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11"
+        >
+          <FolderGit2 aria-hidden="true" className="size-3.5 shrink-0" />
+          <span className="truncate">{openName}</span>
+        </AppLink>
+      )}
 
       <div className={cn('shrink-0 space-y-2 px-3 pb-3', collapsed && 'px-2')}>
         <Button

@@ -340,6 +340,30 @@ describe('POST /api/items/upload', () => {
     expect(payload.error).not.toMatch(/\n\s*at /)
   })
 
+  it('refuses a page drawn for another vault, and writes nothing', async () => {
+    // A vault opened from the terminal since the page was drawn
+    const root = await makeVault()
+    const { readOpenVault } = await import('@/lib/vault/vault-list')
+    const { key } = await readOpenVault()
+
+    const stale = await upload(
+      { name: 'diagram.png', body: 'PNG' },
+      { vaultKey: 'a'.repeat(16) },
+    )
+    const current = await upload(
+      { name: 'other.png', body: 'PNG' },
+      { vaultKey: key },
+    )
+
+    expect(stale.status).toBe(409)
+    expect((await stale.json()).error).toMatch(/Another vault was opened/)
+    expect(current.status).toBe(200)
+    expect(await fs.readdir(path.join(root, 'images'))).toEqual([
+      'other.png',
+      'other.png.md',
+    ])
+  })
+
   it('refuses a request from another website and writes nothing', async () => {
     const root = await makeVault()
 

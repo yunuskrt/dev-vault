@@ -17,9 +17,10 @@ import StartGitSwitch from '@/components/vault/vault-setup/StartGitSwitch'
 type Props = {
   idPrefix: string
   onWorkingChange: (isWorking: boolean) => void
+  onSetUp?: () => void
 }
 
-const CreateVaultForm = ({ idPrefix, onWorkingChange }: Props) => {
+const CreateVaultForm = ({ idPrefix, onWorkingChange, onSetUp }: Props) => {
   const router = useRouter()
   const form = useSetupForm('create', idPrefix, onWorkingChange)
   const [remote, setRemote] = useState('')
@@ -34,11 +35,16 @@ const CreateVaultForm = ({ idPrefix, onWorkingChange }: Props) => {
     const check = form.check ?? (await form.checkFolder())
     if (!check || check.isVault) return
 
-    const data = await form.run('Creating the vault…', () =>
-      createVaultFromSetup({
-        folder: form.folder,
-        remote: remote.trim() || undefined,
-      }),
+    const data = await form.run(
+      'Creating the vault…',
+      () =>
+        createVaultFromSetup({
+          folder: form.folder,
+          remote: remote.trim() || undefined,
+        }),
+      ({ remoteError }) => {
+        if (remoteError === null) onSetUp?.()
+      },
     )
     if (data?.remoteError) {
       setIsMade(true)
@@ -48,16 +54,21 @@ const CreateVaultForm = ({ idPrefix, onWorkingChange }: Props) => {
 
   const submit = () => {
     if (isMade) {
-      return form.run('Checking the address…', () =>
-        addRemoteFromSetup({ folder: form.folder, address: remote }),
+      return form.run(
+        'Checking the address…',
+        () => addRemoteFromSetup({ folder: form.folder, address: remote }),
+        onSetUp,
       )
     }
     if (isOffer) {
-      return form.run('Opening the vault…', () =>
-        connectVaultFromSetup({
-          folder: form.folder,
-          startGit: needsGit && startGit,
-        }),
+      return form.run(
+        'Opening the vault…',
+        () =>
+          connectVaultFromSetup({
+            folder: form.folder,
+            startGit: needsGit && startGit,
+          }),
+        onSetUp,
       )
     }
     return create()
@@ -123,7 +134,7 @@ const CreateVaultForm = ({ idPrefix, onWorkingChange }: Props) => {
             form={form}
             variant="outline"
             label="Open the vault without it"
-            onClick={() => router.refresh()}
+            onClick={onSetUp ?? (() => router.refresh())}
           />
         )}
       </div>

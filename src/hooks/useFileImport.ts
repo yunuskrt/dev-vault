@@ -4,6 +4,7 @@ import { startTransition, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { createItems } from '@/actions/vault'
+import { callAction } from '@/lib/call-action'
 import type { DroppedEntry } from '@/lib/dropped-file'
 import { pluralize } from '@/lib/format'
 import {
@@ -179,7 +180,8 @@ export const useFileImport = ({ onDone }: Options): FileImport => {
     const inputs = checks.flatMap((check) =>
       check.success ? [check.data] : [],
     )
-    const result = inputs.length > 0 ? await createItems(inputs) : null
+    const result =
+      inputs.length > 0 ? await callAction(() => createItems(inputs)) : null
     if (result && !result.success) {
       return rows.map(() => ({ success: false, error: result.error }))
     }
