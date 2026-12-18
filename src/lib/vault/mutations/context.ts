@@ -25,11 +25,13 @@ export type MutationResult<T> = {
 export const nowIso = (): string => new Date().toISOString()
 
 // `git` is null without a repository. Saving works there too
-export const openVault = async (): Promise<{
+export const openVault = async (
+  given?: string,
+): Promise<{
   root: string
   git: GitService | null
 }> => {
-  const root = await resolveVaultPath()
+  const root = given ?? (await resolveVaultPath())
   const { isRepo } = await checkRepository(root)
 
   return { root, git: isRepo ? createGitService(root) : null }

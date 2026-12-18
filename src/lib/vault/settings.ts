@@ -8,21 +8,22 @@ import path from 'node:path'
 import { z } from 'zod'
 
 import { VaultError } from '@/lib/errors'
-import { toAbsolutePath } from '@/lib/filesystem/paths'
+import { isSamePath, toAbsolutePath, uniquePaths } from '@/lib/filesystem/paths'
 import { replaceFile } from '@/lib/filesystem/read-write'
 
 // What belongs to this computer, so never in the vault
 
+// `~` is what people type, and our messages ask the user to correct it
+const fullPathSchema = z
+  .string()
+  .transform((typed) => (typed.startsWith('~') ? toAbsolutePath(typed) : typed))
+  .refine(path.isAbsolute)
+
 // Loose: a newer DevVault may have written keys that this one doesn't know
 const settingsSchema = z.looseObject({
-  vaultPath: z
-    .string()
-    // Our messages ask the user to correct it, and `~` is what people type
-    .transform((typed) =>
-      typed.startsWith('~') ? toAbsolutePath(typed) : typed,
-    )
-    .refine(path.isAbsolute)
-    .optional(),
+  // The open vault, which 0.3.0 and older read on their own
+  vaultPath: fullPathSchema.optional(),
+  vaults: z.array(z.looseObject({ path: fullPathSchema })).optional(),
 })
 
 export type Settings = z.infer<typeof settingsSchema>
@@ -59,13 +60,20 @@ export const readSettings = async (): Promise<Settings> => {
   }
 
   const result = settingsSchema.safeParse(parsed)
-  if (!result.success) throw invalid('must hold `vaultPath` as a full path')
+  if (!result.success)
+    throw invalid('must hold full paths in `vaultPath` and `vaults`')
 
   return result.data
 }
 
-export const saveVaultPath = async (vaultPath: string): Promise<void> => {
-  const settings = { ...(await readSettings()), vaultPath }
+// The open vault is listed too, also in a file of 0.3.0 or older
+export const listedPaths = ({ vaultPath, vaults = [] }: Settings): string[] =>
+  uniquePaths([
+    ...vaults.map((vault) => vault.path),
+    ...(vaultPath ? [vaultPath] : []),
+  ])
+
+const writeSettings = async (settings: Settings): Promise<void> => {
   const file = settingsFile()
   const draft = `${file}.${randomUUID()}.tmp`
 
@@ -77,4 +85,38 @@ export const saveVaultPath = async (vaultPath: string): Promise<void> => {
       "`~/.devvault/settings.json` can't be written, so DevVault can't remember your vault. Check that you may write there.",
     )
   }
+}
+
+// Each vault once, keeping the keys a newer DevVault gave its entry
+const toEntries = (
+  settings: Settings,
+  paths: readonly string[],
+): NonNullable<Settings['vaults']> =>
+  paths.map(
+    (listed) =>
+      settings.vaults?.find((vault) => isSamePath(vault.path, listed)) ?? {
+        path: listed,
+      },
+  )
+
+// Opens the vault and adds it to the list, where the one before stays
+export const saveVaultPath = async (vaultPath: string): Promise<void> => {
+  const settings = await readSettings()
+  const paths = uniquePaths([...listedPaths(settings), vaultPath])
+
+  await writeSettings({
+    ...settings,
+    vaultPath,
+    vaults: toEntries(settings, paths),
+  })
+}
+
+// Only off the list: the folder and its files stay
+export const forgetVaultPath = async (forgotten: string): Promise<void> => {
+  const settings = await readSettings()
+  const paths = listedPaths(settings).filter(
+    (listed) => !isSamePath(listed, forgotten),
+  )
+
+  await writeSettings({ ...settings, vaults: toEntries(settings, paths) })
 }

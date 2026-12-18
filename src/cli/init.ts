@@ -95,7 +95,7 @@ const reportSaved = (
   output.success(`${what} ${root}`)
   output.success(
     previous && previous !== root
-      ? `DevVault will use it from now on, instead of ${previous}. Nothing in that one was changed`
+      ? `DevVault will use it from now on, instead of ${previous}. That one stays in your list, unchanged: \`devvault use\` opens it again`
       : 'DevVault will use it from now on',
   )
 
@@ -268,7 +268,7 @@ const initWithQuestions = async (tools: QuestionTools): Promise<void> => {
   )
 
   if (previous && previous !== root) {
-    const question = `DevVault uses the vault in ${previous} now. Change to this one?`
+    const question = `DevVault has the vault in ${previous} open. Open this one instead? ${previous} stays in your list.`
     if (!(await confirm(ask, output, question, false))) {
       output.info('Nothing was changed.')
       return

@@ -19,10 +19,14 @@ type PendingAutoCommit = {
 const pending = new Map<string, PendingAutoCommit>()
 
 // Logs a failure: the change stays on disk, for the next commit
-const commitBatch = (messages: readonly string[]): Promise<void> =>
+const commitBatch = (
+  root: string,
+  messages: readonly string[],
+): Promise<void> =>
   commitAll(
     // A burst has no single subject, so it gets the general message
     messages.length === 1 ? messages[0] : undefined,
+    root,
   ).then(
     () => undefined,
     (error: unknown) => {
@@ -41,7 +45,7 @@ const scheduleAutoCommit = (root: string, message: string): void => {
 
   const timer = setTimeout(() => {
     pending.delete(root)
-    void commitBatch(messages)
+    void commitBatch(root, messages)
   }, AUTO_COMMIT_DEBOUNCE_MS)
 
   // Or the timer keeps the process alive and `next build` hangs
@@ -70,7 +74,7 @@ export const cancelPendingAutoCommits = (): void => {
 
 // For a process about to end, which would drop the timers
 export const flushPendingAutoCommits = async (): Promise<void> => {
-  const batches = [...pending.values()]
+  const batches = [...pending]
   cancelPendingAutoCommits()
-  for (const { messages } of batches) await commitBatch(messages)
+  for (const [root, { messages }] of batches) await commitBatch(root, messages)
 }

@@ -6,6 +6,7 @@ import { InMemoryTransport, type McpServer } from '@modelcontextprotocol/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { mcp, TERMINAL_NOTE, type McpTools } from '@/cli/mcp'
+import { releaseKeptVault } from '@/lib/vault/config'
 import {
   commitEverything,
   makeVault,
@@ -17,6 +18,7 @@ setUpVaults()
 
 afterEach(() => {
   vi.restoreAllMocks()
+  releaseKeptVault()
 })
 
 type Session = (client: Client) => Promise<void>
@@ -125,6 +127,26 @@ describe('devvault mcp', () => {
 
     expect(stdout).not.toHaveBeenCalled()
     expect(log).not.toHaveBeenCalled()
+  })
+
+  it('keeps the vault it started with when another one is opened', async () => {
+    const first = await makeVault()
+    let second = ''
+
+    await runMcp({
+      session: async (client) => {
+        second = await makeVault()
+        await client.callTool({
+          name: 'create_item',
+          arguments: { type: 'note', title: 'Kept here', content: 'x' },
+        })
+      },
+    })
+
+    expect(await fs.readdir(path.join(first, 'notes'))).toEqual([
+      'kept-here.md',
+    ])
+    await expect(fs.readdir(path.join(second, 'notes'))).rejects.toThrow()
   })
 
   it('commits a waiting auto-commit before it ends', async () => {

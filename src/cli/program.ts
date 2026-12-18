@@ -7,6 +7,7 @@ import type { Output } from '@/cli/output'
 import { CancelledError, type Ask } from '@/cli/questions'
 import { start, type StartOptions, type StartSystem } from '@/cli/start'
 import { sync, type SyncOptions } from '@/cli/sync'
+import { forget, use, vaults } from '@/cli/vaults'
 import { VaultError } from '@/lib/errors'
 import { describeForLog, GitError, redactCredentials } from '@/lib/git/errors'
 
@@ -94,6 +95,33 @@ const createProgram = (tools: Tools, exitCode: ExitCode): Command => {
     .option('-m, --message <text>', 'the commit message')
     .action(async (options: SyncOptions) => {
       exitCode.value = await sync(options, { output })
+    })
+
+  program
+    .command('vaults')
+    .description('List the vaults on this computer; * marks the open one.')
+    .action(async () => {
+      exitCode.value = await vaults({ output })
+    })
+
+  program
+    .command('use')
+    .description(
+      'Open another vault from the list. A running DevVault follows on its next page.',
+    )
+    .argument('<vault>', 'its name, or its folder')
+    .action(async (target: string) => {
+      exitCode.value = await use(target, { output })
+    })
+
+  program
+    .command('forget')
+    .description(
+      'Take a vault off the list. Its folder and files stay where they are.',
+    )
+    .argument('<vault>', 'its name, or its folder')
+    .action(async (target: string) => {
+      exitCode.value = await forget(target, { output })
     })
 
   program

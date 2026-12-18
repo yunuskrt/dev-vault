@@ -111,3 +111,4 @@ Not Started
 - Fix Edge Build Warning: Node-only start-up code in its own file.
 - 40a MCP Tools: nine tools to search, read and change items, by revision.
 - 40b devvault mcp: AI tools use the vault; released as 0.3.0.
+- 36a Vault List and CLI: a list of vaults; vaults, use, forget commands.
