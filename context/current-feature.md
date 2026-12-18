@@ -108,3 +108,4 @@ Not Started
 - 34c Publish: devvault 0.1.0 on npm, with a tag and a GitHub release.
 - Fix Sync Lost Notes: Sync keeps every note; released as 0.1.1.
 - Change Remote: change or remove a remote in Settings; released as 0.2.0.
+- Fix Edge Build Warning: Node-only start-up code in its own file.
