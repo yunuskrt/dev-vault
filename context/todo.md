@@ -68,7 +68,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 ## Part 8 — After Release
 
-- [ ] **Phase 40 — MCP Server**: AI tools on the same computer search, read and save vault items.
+- [ ] 🟡 **Phase 40 — MCP Server**: AI tools on the same computer search, read and save vault items. — partially done: 40b, the `devvault mcp` command, README and release 0.3.0
 - [ ] **Phase 36 — Multiple Vaults**: Add, switch and manage vault repositories.
 
 ---

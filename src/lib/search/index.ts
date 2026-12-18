@@ -16,7 +16,7 @@ import {
 import { loadVault } from '@/lib/vault'
 import { revisionOf } from '@/lib/vault/revision'
 import type { SearchResult } from '@/types/search'
-import type { Item } from '@/types/vault'
+import type { Item, ItemTypeId } from '@/types/vault'
 
 const FIELDS = [
   'title',
@@ -115,17 +115,29 @@ const toResult = (item: Item, match: Match): SearchResult => {
   }
 }
 
-export const searchItems = async (query: string): Promise<SearchResult[]> => {
+export type ItemMatch = { item: Item; result: SearchResult }
+
+// Filtered before the cut, so a type still gets its full 20
+export const matchItems = async (
+  query: string,
+  type?: ItemTypeId,
+): Promise<ItemMatch[]> => {
   const text = query.slice(0, MAX_QUERY_LENGTH).trim()
   if (text.length < MIN_QUERY_LENGTH) return []
 
   const { search, items } = await loadIndex()
+  const filter = type
+    ? (match: Match) => items.get(match.id)?.type === type
+    : undefined
 
   return search
-    .search(text)
+    .search(text, { filter })
     .slice(0, MAX_RESULTS)
     .flatMap((match) => {
       const item = items.get(match.id)
-      return item ? [toResult(item, match)] : []
+      return item ? [{ item, result: toResult(item, match) }] : []
     })
 }
+
+export const searchItems = async (query: string): Promise<SearchResult[]> =>
+  (await matchItems(query)).map(({ result }) => result)

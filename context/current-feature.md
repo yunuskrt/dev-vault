@@ -109,3 +109,4 @@ Not Started
 - Fix Sync Lost Notes: Sync keeps every note; released as 0.1.1.
 - Change Remote: change or remove a remote in Settings; released as 0.2.0.
 - Fix Edge Build Warning: Node-only start-up code in its own file.
+- 40a MCP Tools: nine tools to search, read and change items, by revision.

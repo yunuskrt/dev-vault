@@ -258,6 +258,7 @@ export const updateItem = async (
 const removeItem = async (
   { root, git, autoCommit }: OpenVault,
   id: string,
+  revision?: string,
 ): Promise<MutationResult<{ id: string }>> => {
   const vault = await readVault(root)
 
@@ -266,6 +267,10 @@ const removeItem = async (
 
   if (!item || !path) {
     throw await describeMissing(git, id, 'item')
+  }
+
+  if (revision !== undefined && vault.itemRevisions.get(id) !== revision) {
+    throw new VaultError('ITEM_CHANGED', ITEM_CHANGED_MESSAGE)
   }
 
   const assetPath = assetPathFor(item.type, path)
@@ -284,8 +289,10 @@ const removeItem = async (
 // Queued, or a save that has read the item already would write it back
 export const deleteItem = async (
   id: string,
+  // As for `updateItem`: left out, the delete goes through
+  revision?: string,
 ): Promise<MutationResult<{ id: string }>> =>
-  queued((vault) => removeItem(vault, id))
+  queued((vault) => removeItem(vault, id, revision))
 
 // Takes the value, so two quick clicks end on the last one
 export const setItemFlag = async (
