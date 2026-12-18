@@ -1,45 +1,18 @@
-# Current Feature: 40b devvault mcp and Release 0.3.0
+# Current Feature
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-In Progress
+Not Started
 
 ## Goals
 
 <!-- Goals & requirements -->
 
-- `devvault mcp` in `src/cli/mcp.ts`, registered in `src/cli/program.ts`: serves `createMcpServer()` over stdio with `serveStdio`
-- It uses the vault of `devvault start`: `DEVVAULT_PATH`, then the one saved by `devvault init`; without one, every tool says to run `devvault init`
-- stdout carries only the protocol; the vault line, warnings and errors go to stderr
-- Ends when the AI tool closes it, and on Ctrl+C; a waiting auto-commit is committed, or left uncommitted and safe as the app does
-- Run in a terminal, it prints to stderr what it is for and how to stop it, then waits
-- `scripts/build-cli.ts` keeps `@modelcontextprotocol/*` external; `npm run test:package` starts it from the installed package, then searches, saves and reads back over stdio
-- `e2e/mcp.spec.ts`: an item saved through `devvault mcp` shows in the app; one deleted there is gone
-- README "Use with AI tools": what it may do, no commit or sync, check before a delete, Claude Code, Claude Desktop and Cursor setup, a global install
-- Release 0.3.0 per `context/docs/release-manual-testing.md` Parts 4–7: version, changelog, the user's publish, install from npm, tag, GitHub release
-
 ## Notes
 
 <!-- Any extra notes -->
-
-- Spec: context/features/phase-40b-mcp-command-and-release.md
-- Decided at /todo spec: the phase ends with release 0.3.0
-- Defaults taken at load: the command is `devvault mcp`; the README shows Claude Code, Claude Desktop and Cursor; the user tries it with Claude Code on a throwaway vault
-- Depends on: 40a (`src/mcp/`, merged as 95cf5ab)
-- Constraints: tests set `DEVVAULT_HOME` to a temp folder and `DEVVAULT_PATH` to a throwaway vault; every script that starts `devvault mcp` has a time limit and failing waits
-- Nothing is published, tagged or pushed without the user's word; `npm publish` and the GitHub release are the user's steps
-- Out of scope: the tools (40a); HTTP, tokens, another computer; several vaults (36)
-- Verification: `npm run verify`, `npm run test:package`, green CI on three systems, the install from npm, Claude Code on a throwaway vault. Never `~/devvault`
-- Deviations recorded during implementation:
-  - On its end, `devvault mcp` commits a waiting auto-commit (`flushPendingAutoCommits`)
-  - It waits for stdin's end itself; Ctrl+C ends it with code 0
-  - Without a vault, tools ask the AI tool to have the user run `devvault init`
-  - `build-cli.ts` unchanged: every package was already external
-  - README: `claude mcp add --scope user`; full path and Windows forms; not-tested list
-  - 0.3.0 and its changelog entry are in; the date goes in on publish day
-  - Review: SIGTERM ends it like stdin's end; a save running at hang-up loses its auto-commit
 
 ## History
 
@@ -137,3 +110,4 @@ In Progress
 - Change Remote: change or remove a remote in Settings; released as 0.2.0.
 - Fix Edge Build Warning: Node-only start-up code in its own file.
 - 40a MCP Tools: nine tools to search, read and change items, by revision.
+- 40b devvault mcp: AI tools use the vault; released as 0.3.0.
