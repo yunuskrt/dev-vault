@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress
+Completed
 
 ## Goals
 
@@ -66,3 +66,8 @@ Defaults stand unless changed at load:
   - Added: a host that answers "not found" over HTTPS gives "Could not reach the remote". It gave a general Git error, also in Sync
   - The code is in `src/lib/git/remote.ts` and `remote-in-use.ts`, not in `setup.ts`, to keep each file small
   - Added after the review: the check uses the vault's own connection settings (`connection-config.ts`), and works with `safe.bareRepository` and in a shallow clone. Remove names the other remote if there is one
+- Released on 2026-12-17 as 0.2.0, from `14e34b8`:
+  - CI was green on Ubuntu, Windows and macOS for that commit
+  - Installed from npm in a temp folder: `init --remote` and `sync` worked, the same vault was accepted again after its remote was removed, and another project was refused. In the app, Change, Remove and Add remote worked, with no console errors
+  - The tag `v0.2.0` and the GitHub release are out
+  - Not tried: a real GitHub repository, SSH to a real server, and the npm package on Windows or Linux. Local bare repositories and a stand-in SSH command were used instead
