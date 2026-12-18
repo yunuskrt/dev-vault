@@ -25,6 +25,17 @@ describe('failureResult', () => {
     ])
   })
 
+  it('tells the AI tool which command sets up a vault', () => {
+    const unset = new VaultError(
+      'VAULT_PATH_UNSET',
+      "DevVault doesn't know where your vault is yet.",
+    )
+
+    expect(failureResult(unset, 'search_items').content).toEqual([
+      { type: 'text', text: expect.stringContaining('`devvault init`') },
+    ])
+  })
+
   it('hides any other error, and logs it to stderr only', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     const printed = vi.spyOn(console, 'log')

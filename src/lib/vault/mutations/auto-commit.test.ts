@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { createItem } from '@/lib/vault/mutations'
+import { createItem, flushPendingAutoCommits } from '@/lib/vault/mutations'
 import {
   commitEverything,
   git,
@@ -76,4 +76,20 @@ describe('autoCommit', () => {
       'Enable autoCommit',
     ])
   }, 20_000)
+
+  it('commits what waits at once when flushed, and only once', async () => {
+    const root = await makeVault()
+    await flushPendingAutoCommits()
+    expect(subjects(root)).toEqual([])
+
+    await enableAutoCommit(root)
+    await createItem(note('Flushed note'))
+    await flushPendingAutoCommits()
+    await flushPendingAutoCommits()
+
+    expect(subjects(root)).toEqual([
+      'Add note: Flushed note',
+      'Enable autoCommit',
+    ])
+  })
 })

@@ -7,6 +7,9 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 
+import { Client } from '@modelcontextprotocol/client'
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
+
 import packageJson from '../package.json'
 import { buildPackage } from './build-package'
 import { readEnvFiles } from './env-files'
@@ -368,6 +371,81 @@ const checkSettingsFile = async (
   await checkAppAlone(prefix, env)
 }
 
+const withLimit = <T>(work: Promise<T>, what: string): Promise<T> =>
+  Promise.race([
+    work,
+    new Promise<never>((_, reject) =>
+      setTimeout(
+        () => reject(new Error(`${what} took over a minute`)),
+        LIMIT_MS.command,
+      ).unref(),
+    ),
+  ])
+
+type ToolText = { isError?: boolean; content: { text?: string }[] }
+
+// As an AI tool runs it: any stray line on stdout breaks the protocol
+const checkMcp = async (
+  command: string[],
+  options: { cwd: string; env: NodeJS.ProcessEnv },
+): Promise<void> => {
+  const [program, ...rest] = command
+  const transport = new StdioClientTransport({
+    command: program,
+    args: [...rest, 'mcp'],
+    cwd: options.cwd,
+    env: Object.fromEntries(
+      Object.entries(options.env).flatMap(([name, value]) =>
+        value === undefined ? [] : [[name, value]],
+      ),
+    ),
+    stderr: 'ignore',
+  })
+  const problems: string[] = []
+  transport.onerror = (error) => problems.push(String(error))
+  const client = new Client({ name: 'package-test', version: '1.0.0' })
+  const call = async (name: string, args: object): Promise<ToolText> => {
+    const result = (await client.callTool({
+      name,
+      arguments: { ...args },
+    })) as ToolText
+    if (result.isError) throw new Error(`${name}: ${result.content[0]?.text}`)
+    return result
+  }
+
+  try {
+    await withLimit(client.connect(transport), 'devvault mcp')
+    await withLimit(
+      call('create_item', {
+        type: 'note',
+        title: 'Saved by an AI tool',
+        content: 'Written through devvault mcp.',
+      }),
+      'create_item',
+    )
+    const found = await withLimit(
+      call('search_items', { query: 'written through' }),
+      'search_items',
+    )
+    if (!found.content[0]?.text?.includes('saved-by-an-ai-tool')) {
+      throw new Error(`search_items found:\n${found.content[0]?.text}`)
+    }
+    const read = await withLimit(
+      call('get_item', { id: 'saved-by-an-ai-tool' }),
+      'get_item',
+    )
+    if (!read.content[0]?.text?.includes('Written through devvault mcp.')) {
+      throw new Error(`get_item read:\n${read.content[0]?.text}`)
+    }
+  } finally {
+    await client.close()
+  }
+  if (problems.length > 0) {
+    throw new Error(`devvault mcp broke the protocol:\n${problems.join('\n')}`)
+  }
+  console.log('✓ mcp saved a note over stdio, then found and read it')
+}
+
 const checkCommands = async (base: string, prefix: string): Promise<void> => {
   const env = cleanEnv(base)
   const cwd = path.join(base, 'work')
@@ -405,6 +483,8 @@ const checkCommands = async (base: string, prefix: string): Promise<void> => {
   }
   git('--git-dir', path.join(base, 'remote.git'), 'log', '-1')
   console.log('✓ sync committed the note and pushed it')
+
+  await checkMcp([program, ...rest], { cwd, env })
 
   await checkSettingsFile([program, ...rest], { cwd, env }, prefix, vault)
 }
