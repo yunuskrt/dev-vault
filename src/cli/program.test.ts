@@ -170,6 +170,14 @@ describe('the program', () => {
     expect(await remembered()).toBeUndefined()
   })
 
+  it('lists mcp, which needs a way to serve', async () => {
+    expect((await run([])).text).toContain('mcp ')
+    expect(await run(['mcp'])).toMatchObject({
+      code: 1,
+      text: expect.stringMatching(/^✗ Something went wrong: .*serve/),
+    })
+  })
+
   it('asks nothing when an argument is given, also in a terminal', async () => {
     expect((await run(['init', '--clone', 'x'], [])).code).toBe(1)
     expect((await run(['init', at('vault')], [])).code).toBe(0)

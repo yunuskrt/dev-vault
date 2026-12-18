@@ -18,6 +18,20 @@ type PendingAutoCommit = {
 
 const pending = new Map<string, PendingAutoCommit>()
 
+// Logs a failure: the change stays on disk, for the next commit
+const commitBatch = (messages: readonly string[]): Promise<void> =>
+  commitAll(
+    // A burst has no single subject, so it gets the general message
+    messages.length === 1 ? messages[0] : undefined,
+  ).then(
+    () => undefined,
+    (error: unknown) => {
+      console.error(
+        `[devvault] autoCommit failed: ${error instanceof Error ? error.message : String(error)}`,
+      )
+    },
+  )
+
 // On the server, because a component would drop the timer on navigation
 const scheduleAutoCommit = (root: string, message: string): void => {
   const existing = pending.get(root)
@@ -27,15 +41,7 @@ const scheduleAutoCommit = (root: string, message: string): void => {
 
   const timer = setTimeout(() => {
     pending.delete(root)
-
-    void commitAll(
-      // A burst has no single subject, so it gets the general message
-      messages.length === 1 ? messages[0] : undefined,
-    ).catch((error: unknown) => {
-      console.error(
-        `[devvault] autoCommit failed: ${error instanceof Error ? error.message : String(error)}`,
-      )
-    })
+    void commitBatch(messages)
   }, AUTO_COMMIT_DEBOUNCE_MS)
 
   // Or the timer keeps the process alive and `next build` hangs
@@ -60,4 +66,11 @@ export const scheduleCommitFor = (
 export const cancelPendingAutoCommits = (): void => {
   for (const { timer } of pending.values()) clearTimeout(timer)
   pending.clear()
+}
+
+// For a process about to end, which would drop the timers
+export const flushPendingAutoCommits = async (): Promise<void> => {
+  const batches = [...pending.values()]
+  cancelPendingAutoCommits()
+  for (const { messages } of batches) await commitBatch(messages)
 }

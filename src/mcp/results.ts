@@ -11,6 +11,10 @@ type ToolError = CallToolResult & { isError: true }
 const STALE_REVISION =
   'This item changed since you read it. Call get_item again, check the change, and retry with the new revision.'
 
+// The app shows its setup screen here; an AI tool needs the command
+const NO_VAULT =
+  "DevVault doesn't know where the vault is yet. Ask the user to run `devvault init` in a terminal to create or connect one, then try again."
+
 const UNKNOWN_FAILURE =
   "Something went wrong in the vault. DevVault's log has the details."
 
@@ -39,6 +43,9 @@ export const errorResult = (message: string): ToolError => ({
 export const failureResult = (error: unknown, context: string): ToolError => {
   if (error instanceof VaultError && error.code === 'ITEM_CHANGED') {
     return errorResult(STALE_REVISION)
+  }
+  if (error instanceof VaultError && error.code === 'VAULT_PATH_UNSET') {
+    return errorResult(NO_VAULT)
   }
   if (error instanceof VaultError || error instanceof GitError) {
     return errorResult(error.message)

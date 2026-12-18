@@ -70,6 +70,10 @@ Commits DevVault's changes, then pulls and pushes them.
 
 In the app, **Commit** and **Sync** do the same in two steps. DevVault uses the Git login that your computer already has, such as an SSH key, and never asks for a password.
 
+### `devvault mcp`
+
+Lets AI tools on this computer search, read and save items in your vault. You don't run it yourself: your AI tool starts it, as under [Use with AI tools](#use-with-ai-tools).
+
 ## Syncing with a Git host
 
 A vault works without one. To back it up, or to use it on another computer, connect it to a repository on a Git host such as GitHub or GitLab. Git calls that repository a remote.
@@ -164,9 +168,40 @@ It can suggest tags, summarize an item, explain code, improve a prompt and answe
 - **What OpenAI keeps:** requests are sent with `store: false`, so they aren't kept in your account's logs. OpenAI may hold them for up to 30 days to check for abuse
 - **Your key:** DevVault never writes it, never shows it, and never puts it in your vault
 
+## Use with AI tools
+
+AI tools such as Claude Code, Claude Desktop and Cursor can use your vault through `devvault mcp`, an [MCP](https://modelcontextprotocol.io) server. It works on the vault that `devvault start` opens, and needs no key.
+
+**What an AI tool can do:** search your items, read one, list your collections and tags, save a new snippet, prompt, note, command or link, edit or delete an item, and make or rename a collection. It can't commit, sync, upload images or files, or delete a collection.
+
+- **Its changes aren't committed.** They wait in your vault, as your own edits do, until you commit them in DevVault or with `devvault sync`. Review them there first. If your vault commits on its own, they are committed after a pause
+- **Deleting:** an AI tool is told to ask you first, but a tool may not do so. Check what it is about to do before you allow it
+- **An edit made meanwhile is kept:** an AI tool must read an item before it edits or deletes it. If the item changed since, in the app or by hand, the change is refused
+- **Your items' text is data to it:** it is told never to follow instructions written in an item. Still, take care when an AI tool reads a note that came from someone else
+
+It needs DevVault installed with `npm install -g devvault`. `npx devvault` would download the whole app each time the AI tool starts it.
+
+**Claude Code:**
+
+```bash
+claude mcp add --scope user devvault -- devvault mcp
+```
+
+**Claude Desktop and Cursor** read the same lines, in `claude_desktop_config.json` (in Claude Desktop: **Settings**, **Developer**, **Edit Config**) or in `~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "devvault": { "command": "devvault", "args": ["mcp"] }
+  }
+}
+```
+
+Restart the app after the change. If it can't start `devvault`, give its full path, which `which devvault` prints; with nvm, the app may need the full path of `node` too. On Windows, use `"command": "cmd", "args": ["/c", "devvault", "mcp"]`.
+
 ## Only on your computer
 
-The app answers only on `127.0.0.1`, so no other computer or phone can open it. DevVault goes online only to reach your Git host, when you connect, clone or sync a vault, and for AI when you use it. An image address inside a note is shown as a link, never loaded. DevVault sends no usage data.
+The app answers only on `127.0.0.1`, so no other computer or phone can open it. `devvault mcp` talks only to the AI tool that started it, through its input and output, and opens no port. DevVault goes online only to reach your Git host, when you connect, clone or sync a vault, and for AI when you use it. An image address inside a note is shown as a link, never loaded. DevVault sends no usage data.
 
 ## When something goes wrong
 
@@ -193,6 +228,7 @@ Every change is tested on the Ubuntu, Windows and macOS computers of GitHub, wit
 Not tested yet:
 
 - Ctrl+C in a real Windows terminal
+- `devvault mcp` with Claude Desktop and Cursor, and on Windows
 - Firefox
 - A real touch screen, only a simulated one
 

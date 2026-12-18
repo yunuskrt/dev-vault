@@ -1,4 +1,5 @@
 import { createInterrupts } from '@/cli/interrupts'
+import { createMcpSystem } from '@/cli/mcp-system'
 import { createOutput, ignoreClosedPipe } from '@/cli/output'
 import { runCli } from '@/cli/program'
 import { createAsk } from '@/cli/questions'
@@ -34,6 +35,7 @@ const main = async (): Promise<void> => {
         : null,
     output,
     startSystem: createStartSystem(interrupts.setHandler),
+    mcpSystem: createMcpSystem(interrupts.setHandler),
   })
 }
 

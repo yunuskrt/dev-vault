@@ -2,6 +2,7 @@ import { Command, CommanderError, Option } from 'commander'
 
 import packageJson from '@/../package.json'
 import { init, UsageError, type InitOptions } from '@/cli/init'
+import { mcp, type McpSystem } from '@/cli/mcp'
 import type { Output } from '@/cli/output'
 import { CancelledError, type Ask } from '@/cli/questions'
 import { start, type StartOptions, type StartSystem } from '@/cli/start'
@@ -9,11 +10,12 @@ import { sync, type SyncOptions } from '@/cli/sync'
 import { VaultError } from '@/lib/errors'
 import { describeForLog, GitError, redactCredentials } from '@/lib/git/errors'
 
-// `startSystem` only for `start`, which fails without one
+// Each system only for its own command, which fails without one
 export type Tools = {
   ask: Ask | null
   output: Output
   startSystem?: StartSystem
+  mcpSystem?: McpSystem
 }
 
 const NO_GIT =
@@ -92,6 +94,16 @@ const createProgram = (tools: Tools, exitCode: ExitCode): Command => {
     .option('-m, --message <text>', 'the commit message')
     .action(async (options: SyncOptions) => {
       exitCode.value = await sync(options, { output })
+    })
+
+  program
+    .command('mcp')
+    .description(
+      'Let AI tools on this computer search, read and save vault items. An AI tool runs this; the README shows how to add it.',
+    )
+    .action(async () => {
+      if (!tools.mcpSystem) throw new Error('No way to serve AI tools.')
+      exitCode.value = await mcp({ output, system: tools.mcpSystem })
     })
 
   return program

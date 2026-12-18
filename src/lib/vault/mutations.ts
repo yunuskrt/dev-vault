@@ -6,7 +6,10 @@ export {
   createAssetItem,
   type NewAssetInput,
 } from '@/lib/vault/mutations/assets'
-export { cancelPendingAutoCommits } from '@/lib/vault/mutations/auto-commit'
+export {
+  cancelPendingAutoCommits,
+  flushPendingAutoCommits,
+} from '@/lib/vault/mutations/auto-commit'
 export {
   createCollection,
   deleteCollection,
