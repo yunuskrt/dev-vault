@@ -5,7 +5,7 @@ import { isWebUrl } from '@/lib/safe-url'
 
 // Shared by the Server Actions and the upload route, which both get input
 
-const ITEM_TYPES = [
+export const ITEM_TYPES = [
   'snippet',
   'prompt',
   'note',

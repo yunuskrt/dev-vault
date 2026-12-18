@@ -11,7 +11,7 @@ import {
   type NewItemInput,
 } from '@/lib/vault/mutations'
 
-// For the tests in this folder: a throwaway vault for each one
+// For vault tests: a throwaway vault for each one
 
 const temporaryDirs: string[] = []
 

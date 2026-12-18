@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { writeTextFile } from '@/lib/filesystem/read-write'
 import { serializeFrontmatter } from '@/lib/markdown/frontmatter'
-import { searchItems } from '@/lib/search'
+import { matchItems, searchItems } from '@/lib/search'
 import { MAX_RESULTS } from '@/lib/search/limits'
 import { itemFilePath } from '@/lib/vault/layout'
 import { itemBody, toItemFrontmatter } from '@/lib/vault/schema'
@@ -213,6 +213,22 @@ describe('searchItems — what a result holds', () => {
     }
 
     expect(await searchItems('zucchini')).toHaveLength(MAX_RESULTS)
+  })
+
+  it('filters by type before the cut, so a later match still shows', async () => {
+    for (let i = 0; i < MAX_RESULTS + 5; i++) {
+      await writeItem(note(`kale-${i}`, `Kale kale ${i}`, 'kale'))
+    }
+    await writeItem({
+      ...base,
+      id: 'kale-link',
+      title: 'Recipes',
+      type: 'url',
+      url: 'https://example.com/kale',
+    })
+
+    const links = await matchItems('kale', 'url')
+    expect(links.map(({ item }) => item.id)).toEqual(['kale-link'])
   })
 })
 
