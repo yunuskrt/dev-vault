@@ -2,7 +2,7 @@
 
 ## Status
 
-In Progress
+Completed
 
 ## Goals
 
@@ -56,3 +56,8 @@ Defaults stand unless changed at load:
   - Known limit, found at review: a save still running when the AI tool hangs up finishes, but its auto-commit starts after the flush and is dropped as the process exits. The file stays on disk, uncommitted. Rare, as the AI tool didn't wait for the answer; waiting for the save queue isn't worth the code
 - Tried by the user with Claude Code on 2026-12-18, on a throwaway vault and this branch's build: `/mcp` connected with 9 tools, a note was saved and found, and it showed in the app
 - Claude Desktop: skipped by the user on 2026-12-18; it stays under "Not tested yet" in the README, with Cursor and Windows
+- Released on 2026-12-18 as 0.3.0, from `7bb6974`:
+  - CI was green on Ubuntu, Windows and macOS for that commit (run 50306055856)
+  - Installed from npm in a temp folder: `--version`, `init --remote` and `sync` worked; `devvault mcp` listed 9 tools, saved a note and found it, with only the vault line on stderr; `start` showed the note
+  - The tag `v0.3.0` and the GitHub release are out
+  - Not tried: Claude Desktop, Cursor, and the npm package on Windows or Linux

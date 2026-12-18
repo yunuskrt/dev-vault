@@ -68,7 +68,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 ## Part 8 — After Release
 
-- [ ] 🟡 **Phase 40 — MCP Server**: AI tools on the same computer search, read and save vault items. — partially done: 40b, the `devvault mcp` command, README and release 0.3.0
+- [x] **Phase 40 — MCP Server**: AI tools on the same computer search, read and save vault items.
 - [ ] **Phase 36 — Multiple Vaults**: Add, switch and manage vault repositories.
 
 ---
@@ -79,8 +79,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 40 | Decide | Which actions AI tools get; may they delete, commit and sync |
-| 36 | Gap | Never tried by hand with a real finger, in Firefox, with Ctrl+C in a real Windows terminal, or with a Git login over SSH. Steps 3.4–3.6 and Part 4 of `context/docs/real-checks-manual-testing.md` cover touch |
+| 36 | Gap | Never tried by hand with a real finger, in Firefox, with Ctrl+C in a real Windows terminal, with a Git login over SSH, or `devvault mcp` with Claude Desktop, Cursor or on Windows. Steps 3.4–3.6 and Part 4 of `context/docs/real-checks-manual-testing.md` cover touch |
 
 ## Deferred
 
