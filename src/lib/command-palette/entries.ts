@@ -5,6 +5,7 @@ import type {
   GitPanelState,
   SidebarNav,
 } from '@/types/dashboard'
+import type { ShownVault } from '@/types/setup'
 import type { ItemTypeId } from '@/types/vault'
 
 // No vault imports: the palette in the browser uses this file
@@ -127,6 +128,44 @@ export const findEntries = (
         ('type' in page && foldForSearch(`${page.label}s`) === folded),
     ),
   }
+}
+
+export const ADD_VAULT_HREF = '/settings?vault=add#vaults'
+
+// `vault` is null for Add a vault
+export type PaletteVault = {
+  value: string
+  label: string
+  vault: ShownVault | null
+}
+
+const ADD_VAULT: PaletteVault = {
+  value: 'vault:add',
+  label: 'Add a vault',
+  vault: null,
+}
+
+// Only vaults that can be opened, so no row runs into a refusal
+export const findVaultEntries = (
+  query: string,
+  vaults: readonly ShownVault[],
+  canSwitch: boolean,
+): PaletteVault[] => {
+  if (!canSwitch) return []
+
+  const folded = foldForSearch(query)
+  const rows = [
+    ...vaults
+      .filter(({ isOpen, state }) => !isOpen && state === 'ready')
+      .map((vault) => ({
+        value: `vault:${encodeURIComponent(vault.path)}`,
+        label: `Open vault: ${vault.name}`,
+        vault,
+      })),
+    ADD_VAULT,
+  ]
+
+  return rows.filter(({ label }) => foldForSearch(label).includes(folded))
 }
 
 // What a row shows, after the state of the vault

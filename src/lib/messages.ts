@@ -14,3 +14,7 @@ export const SETTINGS_ENV_FILE = '~/.devvault/.env'
 
 // Shown by the server, and by the browser when it knows there's no key
 export const AI_NO_KEY_MESSAGE = `AI isn't set up. Add OPENAI_API_KEY to ${SETTINGS_ENV_FILE} and restart DevVault.`
+
+// The page showed a vault that isn't open any more, so nothing was changed
+export const VAULT_SWITCHED_MESSAGE =
+  'Another vault was opened meanwhile, so nothing was changed. Reload the page to see it.'

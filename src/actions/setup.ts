@@ -25,6 +25,7 @@ import {
   isFolderError,
   removeRemote,
 } from '@/lib/vault/setup'
+import { forgetVault, readOpenVault, switchVault } from '@/lib/vault/vault-list'
 import type { ActionErrorCode, ActionResult } from '@/types/actions'
 import type { FolderCheck } from '@/types/setup'
 
@@ -63,6 +64,15 @@ const cloneSchema = z.object({ address: addressSchema, folder: folderSchema })
 const remoteSchema = z.object({ folder: folderSchema, address: addressSchema })
 
 const vaultRemoteSchema = z.object({ address: addressSchema })
+
+// A folder from the list as Settings showed it, never a name
+const listedVaultSchema = z.object({
+  path: z
+    .string()
+    .trim()
+    .max(1_000)
+    .regex(/^~|[/\\]/, 'Choose a vault from the list.'),
+})
 
 const FIELD_CODES: Record<string, ActionErrorCode> = {
   folder: 'FOLDER_REFUSED',
@@ -215,3 +225,29 @@ export const removeVaultRemote = async (): Promise<ActionResult<null>> =>
     await removeRemote(await resolveVaultPath())
     return null
   })
+
+// Only a vault in the list: the service refuses any other folder
+export const switchToVault = async (
+  input: unknown,
+): Promise<ActionResult<{ name: string }>> =>
+  action('switchToVault', listedVaultSchema, input, async ({ path }) => {
+    const { name } = await switchVault(path)
+    return { name }
+  })
+
+export const forgetVaultFromList = async (
+  input: unknown,
+): Promise<ActionResult<null>> =>
+  action('forgetVaultFromList', listedVaultSchema, input, async ({ path }) => {
+    await forgetVault(path)
+    return null
+  })
+
+// Null when no vault opens. A page compares it before it changes anything
+export const readOpenVaultKey = async (): Promise<string | null> => {
+  try {
+    return (await readOpenVault()).key
+  } catch {
+    return null
+  }
+}

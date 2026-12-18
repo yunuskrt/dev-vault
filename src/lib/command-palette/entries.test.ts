@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import {
   findEntries,
+  findVaultEntries,
   itemValue,
   toActionRow,
   type PaletteActionId,
 } from '@/lib/command-palette/entries'
 import { ITEM_TYPE_IDS, ITEM_TYPE_META } from '@/lib/item-types'
 import type { GitPanelState } from '@/types/dashboard'
+import type { ShownVault } from '@/types/setup'
 
 const types = ITEM_TYPE_IDS.map((id) => ({
   id,
@@ -223,5 +225,44 @@ describe('toActionRow', () => {
       isDisabled: true,
       isBusy: true,
     })
+  })
+})
+
+describe('findVaultEntries', () => {
+  const vault = (name: string, more: Partial<ShownVault> = {}): ShownVault => ({
+    path: `~/${name}`,
+    name,
+    isOpen: false,
+    state: 'ready',
+    ...more,
+  })
+  const vaults = [
+    vault('work', { isOpen: true }),
+    vault('play'),
+    vault('gone', { state: 'missing' }),
+    vault('old', { state: 'not-a-vault' }),
+  ]
+  const labels = (query: string, canSwitch = true) =>
+    findVaultEntries(query, vaults, canSwitch).map(({ label }) => label)
+
+  it('offers the other vaults that open, and Add a vault', () => {
+    expect(labels('')).toEqual(['Open vault: play', 'Add a vault'])
+  })
+
+  it('finds a vault by its name or by the words of a row', () => {
+    expect(labels('PLAY')).toEqual(['Open vault: play'])
+    expect(labels('vault')).toEqual(['Open vault: play', 'Add a vault'])
+    expect(labels('add')).toEqual(['Add a vault'])
+  })
+
+  it('offers nothing while DEVVAULT_PATH chooses the vault', () => {
+    expect(labels('', false)).toEqual([])
+  })
+
+  it('keeps two vaults of one name apart by their folders', () => {
+    const twins = [vault('a', { path: '~/x/a' }), vault('a', { path: '~/y/a' })]
+    const values = findVaultEntries('', twins, true).map(({ value }) => value)
+
+    expect(new Set(values).size).toBe(3)
   })
 })

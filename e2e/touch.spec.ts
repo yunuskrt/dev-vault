@@ -8,6 +8,7 @@ import {
   openNewItem,
   visit,
 } from './support/pages'
+import { runDevvault } from './support/cli'
 import { controlsOf, sidewaysScrollers } from './support/touch'
 
 const SNIPPET = 'useDebounce hook'
@@ -109,6 +110,39 @@ for (const { name, atLeast, open } of PLACES) {
     })
   }
 }
+
+aiTest.describe('with two vaults', () => {
+  // Empty, not left out: .env.local would then name the real vault
+  aiTest.use({
+    appEnv: async ({ vault }, provide) =>
+      provide({ ...vault.env, DEVVAULT_PATH: '' }),
+  })
+
+  for (const width of WIDTHS) {
+    aiTest(
+      `the list of vaults fits a finger at ${width}px`,
+      async ({ page, vault, appEnv }) => {
+        runDevvault(appEnv, 'init', vault.root)
+        runDevvault(appEnv, 'init', `${vault.root}-with-a-long-folder-name`)
+        await page.setViewportSize({ width, height: 667 })
+        await visit(page, '/settings')
+        const controls = await controlsOf(
+          page.getByRole('region', { name: 'Vaults' }),
+        )
+
+        // Add a vault, then Open and Forget
+        expect(controls.map(({ name }) => name)).toEqual([
+          'Add a vault',
+          'Open vault',
+          'Forget vault',
+        ])
+        expect(controls.filter(({ height }) => height < 44)).toEqual([])
+        expect(controls.filter(({ outside }) => outside > 0)).toEqual([])
+        expect(await sidewaysScrollers(page)).toEqual([])
+      },
+    )
+  }
+})
 
 aiTest('the button in a toast fits a finger', async ({ page }) => {
   await visit(page, '/items/note')

@@ -1,8 +1,10 @@
 import React from 'react'
 import { FolderGit2 } from 'lucide-react'
 import RetryButton from '@/components/dashboard/RetryButton'
+import OtherVaults from '@/components/vault/vault-setup/OtherVaults'
 import SetupChoices from '@/components/vault/vault-setup/SetupChoices'
 import { SETTINGS_ENV_FILE } from '@/lib/messages'
+import type { ShownVault } from '@/types/setup'
 
 type Props = {
   // Written for users, without paths or stack traces
@@ -11,12 +13,14 @@ type Props = {
   isPathSet: boolean
   // `DEVVAULT_PATH` wins, so a vault set up here would be ignored
   isPathSetByHand: boolean
+  // The other vaults of this computer that can be opened
+  vaults: ShownVault[]
 }
 
 const CODE = 'rounded bg-muted px-1 py-0.5 font-mono text-xs'
 
 // Replaces the whole app: an empty sidebar looks like an empty vault
-const VaultSetup = ({ message, isPathSet, isPathSetByHand }: Props) => {
+const VaultSetup = ({ message, isPathSet, isPathSetByHand, vaults }: Props) => {
   return (
     <main
       tabIndex={-1}
@@ -51,7 +55,12 @@ const VaultSetup = ({ message, isPathSet, isPathSetByHand }: Props) => {
           </p>
         ) : (
           <>
-            <SetupChoices isAnother={isPathSet} />
+            {vaults.length > 0 && <OtherVaults vaults={vaults} />}
+            <SetupChoices
+              heading={
+                isPathSet ? 'Or set up another vault' : 'Set up your vault'
+              }
+            />
             <p className="text-sm text-muted-foreground">
               Or in a terminal: <code className={CODE}>devvault init</code>
             </p>

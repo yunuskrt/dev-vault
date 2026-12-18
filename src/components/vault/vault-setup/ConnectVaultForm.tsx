@@ -11,9 +11,10 @@ import StartGitSwitch from '@/components/vault/vault-setup/StartGitSwitch'
 type Props = {
   idPrefix: string
   onWorkingChange: (isWorking: boolean) => void
+  onSetUp?: () => void
 }
 
-const ConnectVaultForm = ({ idPrefix, onWorkingChange }: Props) => {
+const ConnectVaultForm = ({ idPrefix, onWorkingChange, onSetUp }: Props) => {
   const form = useSetupForm('connect', idPrefix, onWorkingChange)
   const [startGit, setStartGit] = useState(true)
   const needsGit = form.check?.isRepository === false
@@ -25,11 +26,14 @@ const ConnectVaultForm = ({ idPrefix, onWorkingChange }: Props) => {
     // The switch shows now, so the choice is seen before it is used
     if (!check.isRepository && !wasChecked) return
 
-    await form.run('Opening the vault…', () =>
-      connectVaultFromSetup({
-        folder: form.folder,
-        startGit: !check.isRepository && startGit,
-      }),
+    await form.run(
+      'Opening the vault…',
+      () =>
+        connectVaultFromSetup({
+          folder: form.folder,
+          startGit: !check.isRepository && startGit,
+        }),
+      onSetUp,
     )
   }
 

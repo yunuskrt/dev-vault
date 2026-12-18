@@ -85,7 +85,9 @@ test('adds a remote from Settings, after one that has commits', async ({
 
   await expect(dialog(page)).toBeHidden()
   await expect(page.getByRole('main')).toContainText(empty)
-  await expect(page.getByRole('heading', { name: 'Vault' })).toBeFocused()
+  await expect(
+    page.getByRole('heading', { name: 'Vault', exact: true }),
+  ).toBeFocused()
   expect(vault.git('remote', 'get-url', 'origin')).toBe(empty)
 })
 
@@ -163,7 +165,9 @@ test('names the other remote that Sync uses after Remove', async ({
 
   await expect(page.getByText('Sync now uses your other remote')).toBeVisible()
   await expect(page.getByRole('main')).toContainText(other)
-  await expect(page.getByRole('heading', { name: 'Vault' })).toBeFocused()
+  await expect(
+    page.getByRole('heading', { name: 'Vault', exact: true }),
+  ).toBeFocused()
 
   // The same dialog again: this one is the last
   await button.click()
@@ -193,7 +197,9 @@ test('removes the remote, then adds the same one again', async ({
 
   await expect(confirm).toBeHidden()
   await expect(sidebar(page)).toContainText('Local only')
-  await expect(page.getByRole('heading', { name: 'Vault' })).toBeFocused()
+  await expect(
+    page.getByRole('heading', { name: 'Vault', exact: true }),
+  ).toBeFocused()
   expect(vault.git('remote')).toBe('')
 
   await page.getByRole('button', { name: 'Add a remote' }).click()

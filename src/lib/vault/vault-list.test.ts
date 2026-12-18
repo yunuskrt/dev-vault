@@ -9,7 +9,13 @@ import { toShownPath } from '@/lib/filesystem/paths'
 import { resetGitCaches } from '@/lib/git/simple-git-service'
 import { listedPaths, readSettings } from '@/lib/vault/settings'
 import { createVault } from '@/lib/vault/setup'
-import { forgetVault, listVaults, switchVault } from '@/lib/vault/vault-list'
+import {
+  forgetVault,
+  listShownVaults,
+  listVaults,
+  readOpenVault,
+  switchVault,
+} from '@/lib/vault/vault-list'
 
 const IDENTITY = '[user]\n  name = Vault Tester\n  email = t@example.com\n'
 
@@ -85,6 +91,54 @@ describe('listVaults', () => {
       ['emptied', 'not-a-vault'],
       ['open', 'ready'],
     ])
+  })
+})
+
+describe('listShownVaults and readOpenVault', () => {
+  it('shows folders as the browser may see them', async () => {
+    await createVault(at('work'))
+
+    expect(await listShownVaults()).toEqual([
+      {
+        path: toShownPath(at('work')),
+        name: 'work',
+        isOpen: true,
+        state: 'ready',
+      },
+    ])
+  })
+
+  it('gives the open vault a key that changes with it, not its path', async () => {
+    await createVault(at('work'))
+    const work = await readOpenVault()
+    await createVault(at('play'))
+    const play = await readOpenVault()
+
+    expect(work.name).toBe('work')
+    expect(play.name).toBe('play')
+    expect(play.key).not.toBe(work.key)
+    expect(work.key).toMatch(/^[0-9a-f]{16}$/)
+
+    await switchVault('work')
+    expect(await readOpenVault()).toEqual(work)
+  })
+
+  it('marks the vault DEVVAULT_PATH names as open, not the saved one', async () => {
+    await createVault(at('work'))
+    await createVault(at('play'))
+    vi.stubEnv('DEVVAULT_PATH', at('work'))
+
+    const open = (await listShownVaults()).filter(({ isOpen }) => isOpen)
+    expect(open.map(({ name }) => name)).toEqual(['work'])
+    expect((await listVaults()).find(({ isOpen }) => isOpen)?.name).toBe('play')
+  })
+
+  it('names a vault from DEVVAULT_PATH, which is not in the list', async () => {
+    await createVault(at('listed'))
+    await createVault(at('by-hand'))
+    vi.stubEnv('DEVVAULT_PATH', at('by-hand'))
+
+    expect((await readOpenVault()).name).toBe('by-hand')
   })
 })
 

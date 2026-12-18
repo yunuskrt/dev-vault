@@ -24,3 +24,14 @@ export type VaultInfo = {
     // Such as Git missing: the rest of Settings still shows
     | { kind: 'unreadable'; message: string }
 }
+
+// A vault of this computer's list. The folder starts with `~` at home
+export type ShownVault = {
+  path: string
+  name: string
+  isOpen: boolean
+  state: 'ready' | 'missing' | 'not-a-vault'
+}
+
+// Which vault a page shows: the key changes when another one opens
+export type OpenVaultInfo = { name: string; key: string }

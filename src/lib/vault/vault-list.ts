@@ -1,11 +1,18 @@
 import 'server-only'
 
+import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { VaultError } from '@/lib/errors'
 import { isSamePath, toAbsolutePath, toShownPath } from '@/lib/filesystem/paths'
-import { assertNotSetByHand, readVaultConfig } from '@/lib/vault/config'
+import {
+  assertNotSetByHand,
+  isVaultPathSetByHand,
+  readVaultConfig,
+  resolveVaultPath,
+} from '@/lib/vault/config'
+import { CONFIG_PATH } from '@/lib/vault/layout'
 import {
   forgetVaultPath,
   listedPaths,
@@ -13,8 +20,10 @@ import {
   saveVaultPath,
 } from '@/lib/vault/settings'
 import { checkFolder, inspectFolder } from '@/lib/vault/setup'
+import { vaultFileExists } from '@/lib/vault/writer'
+import type { OpenVaultInfo, ShownVault } from '@/types/setup'
 
-export type VaultState = 'ready' | 'missing' | 'not-a-vault'
+export type VaultState = ShownVault['state']
 
 export type ListedVault = {
   path: string
@@ -29,6 +38,10 @@ const MISSING =
 
 const stateOf = async (root: string): Promise<VaultState> => {
   if (!(await fs.stat(root).catch(() => null))) return 'missing'
+  // The quick answer for nearly every vault: the layout lists them often
+  if (await vaultFileExists(root, CONFIG_PATH).catch(() => false)) {
+    return 'ready'
+  }
 
   try {
     return (await inspectFolder(root)).kind === 'vault'
@@ -66,6 +79,31 @@ export const listVaults = async (): Promise<ListedVault[]> => {
       }
     }),
   )
+}
+
+// For the browser: folders start with `~` at home
+export const listShownVaults = async (): Promise<ShownVault[]> => {
+  const vaults = await listVaults()
+  // The app shows the vault `DEVVAULT_PATH` names, not the saved one
+  const shown = isVaultPathSetByHand()
+    ? await resolveVaultPath().catch(() => null)
+    : null
+
+  return vaults.map((vault) => ({
+    ...vault,
+    isOpen: shown === null ? vault.isOpen : isSamePath(vault.path, shown),
+    path: toShownPath(vault.path),
+  }))
+}
+
+// Not the path: a page only compares it with the one it was drawn for
+const vaultKeyOf = (root: string): string =>
+  createHash('sha256').update(root).digest('hex').slice(0, 16)
+
+// Also a vault from `DEVVAULT_PATH`, which may not be in the list
+export const readOpenVault = async (): Promise<OpenVaultInfo> => {
+  const root = await resolveVaultPath()
+  return { name: await nameOf(root, 'ready'), key: vaultKeyOf(root) }
 }
 
 const isPath = (target: string): boolean =>

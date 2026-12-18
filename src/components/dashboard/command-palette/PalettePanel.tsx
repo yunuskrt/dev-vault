@@ -5,6 +5,7 @@ import ActionGroup from '@/components/dashboard/command-palette/ActionGroup'
 import CollectionGroup from '@/components/dashboard/command-palette/CollectionGroup'
 import ItemGroup from '@/components/dashboard/command-palette/ItemGroup'
 import PageGroup from '@/components/dashboard/command-palette/PageGroup'
+import VaultGroup from '@/components/dashboard/command-palette/VaultGroup'
 import { Command, CommandInput, CommandList } from '@/components/ui/command'
 import { useCollectionOptions } from '@/hooks/useCollectionOptions'
 import { useGitPanel } from '@/hooks/useGitPanel'
@@ -12,8 +13,12 @@ import { goToItem } from '@/hooks/useItemParam'
 import { useItemSearch } from '@/hooks/useItemSearch'
 import { useNavigate } from '@/hooks/useNavigate'
 import { usePaletteMark } from '@/hooks/usePaletteMark'
+import { useSwitchVault } from '@/hooks/useSwitchVault'
+import { useVaults } from '@/hooks/useVaults'
 import {
+  ADD_VAULT_HREF,
   findEntries,
+  findVaultEntries,
   itemValue,
   toActionRow,
   type PaletteActionId,
@@ -41,9 +46,16 @@ const PalettePanel = ({ types, onAction, onRun }: Props) => {
   const { collections, pages } = entries
   const actions = entries.actions.map((row) => toActionRow(row, gitPanel))
   const items = state.status === 'done' ? state.results : []
+  const { vaults: listed, canSwitch } = useVaults()
+  const switchVault = useSwitchVault()
+  const vaults = findVaultEntries(query, listed, canSwitch)
 
   const rowCount =
-    actions.length + collections.length + pages.length + items.length
+    actions.length +
+    collections.length +
+    pages.length +
+    vaults.length +
+    items.length
   const messages = paletteMessages(state, query, rowCount > 0)
   const { marked, isFirst, setChosen, inputRef, listRef } = usePaletteMark({
     query,
@@ -51,6 +63,7 @@ const PalettePanel = ({ types, onAction, onRun }: Props) => {
       ...actions.filter((row) => !row.isDisabled).map((row) => row.value),
       ...collections.map((row) => row.value),
       ...pages.map((row) => row.value),
+      ...vaults.map((row) => row.value),
       ...items.map((item) => itemValue(item.id)),
     ],
   })
@@ -116,6 +129,11 @@ const PalettePanel = ({ types, onAction, onRun }: Props) => {
         />
         <CollectionGroup collections={collections} onOpen={openPage} />
         <PageGroup pages={pages} onOpen={openPage} />
+        <VaultGroup
+          vaults={vaults}
+          onOpen={(vault) => onRun(() => void switchVault.open(vault))}
+          onAdd={() => openPage(ADD_VAULT_HREF)}
+        />
         <ItemGroup results={items} message={messages.items} onOpen={openItem} />
         {messages.empty && (
           <p className="px-4 py-6 text-center text-sm wrap-anywhere text-muted-foreground">

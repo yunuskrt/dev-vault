@@ -25,9 +25,11 @@ export type SetupForm = {
   showError: (field: SetupField, message: string) => void
   // Quiet on leaving the field, or Tab would be pulled back to it
   checkFolder: (options?: { isQuiet?: boolean }) => Promise<FolderCheck | null>
+  // `onDone` only on success: some actions answer null either way
   run: <T>(
     label: string,
     call: () => Promise<ActionResult<T>>,
+    onDone?: (data: T) => void,
   ) => Promise<T | null>
 }
 
@@ -105,6 +107,7 @@ export const useSetupForm = (
   const run = async <T>(
     label: string,
     call: () => Promise<ActionResult<T>>,
+    onDone?: (data: T) => void,
   ): Promise<T | null> => {
     setWorking(label)
     onWorkingChange(true)
@@ -113,7 +116,10 @@ export const useSetupForm = (
     setWorking(null)
     onWorkingChange(false)
 
-    if (result.success) return result.data
+    if (result.success) {
+      onDone?.(result.data)
+      return result.data
+    }
     fail(result)
     return null
   }
