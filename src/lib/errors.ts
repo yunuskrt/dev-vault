@@ -26,6 +26,10 @@ export type VaultErrorCode =
   // A save here would silently replace the other computer's version
   | 'PATH_CONFLICTED'
   | 'OPEN_FAILED'
+  // No vault in this computer's list has that name or folder
+  | 'VAULT_NOT_LISTED'
+  // Forgetting the open vault would leave the app with none
+  | 'VAULT_OPEN'
 
 // `devvault start` knows it too, to keep Next's log of it out of view
 export const VAULT_PATH_UNSET_MESSAGE =

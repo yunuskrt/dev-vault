@@ -6,8 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { VaultError } from '@/lib/errors'
 import {
+  keepFirstVault,
   newVaultConfig,
   readVaultConfig,
+  releaseKeptVault,
   resolveEnvVaultPath,
   resolveVaultPath,
 } from '@/lib/vault/config'
@@ -151,6 +153,40 @@ describe('the remembered vault', () => {
       await saveVaultPath(second)
       await expect(resolveVaultPath()).resolves.toBe(second)
     })
+  })
+
+  it('stays the first one found when kept, as `devvault mcp` asks', async () => {
+    const [first, second] = [await makeDir(), await makeDir()]
+    await remember(first)
+    keepFirstVault()
+
+    try {
+      await withEnv(undefined, async () => {
+        await expect(resolveVaultPath()).resolves.toBe(first)
+        await saveVaultPath(second)
+        await expect(resolveVaultPath()).resolves.toBe(first)
+      })
+    } finally {
+      releaseKeptVault()
+    }
+  })
+
+  it('is kept only once one is found, so setting one up later works', async () => {
+    vi.stubEnv('DEVVAULT_HOME', await makeDir())
+    const [first, second] = [await makeDir(), await makeDir()]
+    keepFirstVault()
+
+    try {
+      await withEnv(undefined, async () => {
+        await expect(resolveVaultPath()).rejects.toThrow(VaultError)
+        await saveVaultPath(first)
+        await expect(resolveVaultPath()).resolves.toBe(first)
+        await saveVaultPath(second)
+        await expect(resolveVaultPath()).resolves.toBe(first)
+      })
+    } finally {
+      releaseKeptVault()
+    }
   })
 
   it('says where to correct it when its folder is gone', async () => {

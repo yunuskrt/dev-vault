@@ -9,8 +9,11 @@ import { vaultFileExists } from '@/lib/vault/writer'
 // Only DevVault's paths: the repository may hold the user's other files
 export const commitAll = async (
   message?: string,
+  // For a commit that waited: another vault may be open by now
+  root?: string,
 ): Promise<{ hash: string; files: number }> => {
-  const { root, git } = await openVault()
+  const vault = await openVault(root)
+  const { git } = vault
 
   if (!git) {
     throw new GitError(
@@ -45,7 +48,7 @@ export const commitAll = async (
   const toStage: string[] = []
 
   for (const path of paths) {
-    if (alreadyStaged.has(path) && !(await vaultFileExists(root, path)))
+    if (alreadyStaged.has(path) && !(await vaultFileExists(vault.root, path)))
       continue
     toStage.push(path)
   }

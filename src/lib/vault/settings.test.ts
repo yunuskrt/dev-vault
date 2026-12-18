@@ -5,7 +5,12 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { VaultError } from '@/lib/errors'
-import { readSettings, saveVaultPath } from '@/lib/vault/settings'
+import {
+  forgetVaultPath,
+  listedPaths,
+  readSettings,
+  saveVaultPath,
+} from '@/lib/vault/settings'
 
 let base: string
 let home: string
@@ -52,7 +57,7 @@ describe('readSettings', () => {
 
   it('says what is wrong with a relative path', async () => {
     await write('{"vaultPath": "vault"}')
-    await expect(readSettings()).rejects.toThrow(/`vaultPath` as a full path/)
+    await expect(readSettings()).rejects.toThrow(/full paths in `vaultPath`/)
   })
 
   it('understands `~`, as the user may correct the file by hand', async () => {
@@ -75,7 +80,10 @@ describe('saveVaultPath', () => {
   it('makes the folder and can be read back', async () => {
     await saveVaultPath('/some/vault')
 
-    await expect(readSettings()).resolves.toEqual({ vaultPath: '/some/vault' })
+    await expect(readSettings()).resolves.toEqual({
+      vaultPath: '/some/vault',
+      vaults: [{ path: '/some/vault' }],
+    })
   })
 
   it('keeps the keys it does not know', async () => {
@@ -85,6 +93,7 @@ describe('saveVaultPath', () => {
     await expect(readSettings()).resolves.toEqual({
       theme: 'dark',
       vaultPath: '/new',
+      vaults: [{ path: '/old' }, { path: '/new' }],
     })
   })
 
@@ -109,7 +118,7 @@ describe('saveVaultPath', () => {
     expect(rename).toHaveBeenCalledTimes(2)
     rename.mockRestore()
 
-    await expect(readSettings()).resolves.toEqual({ vaultPath: '/new' })
+    await expect(readSettings()).resolves.toMatchObject({ vaultPath: '/new' })
   })
 
   it('keeps the old file when the new one can not be put in place', async () => {
@@ -121,5 +130,86 @@ describe('saveVaultPath', () => {
 
     await expect(readSettings()).resolves.toEqual({ vaultPath: '/old' })
     expect(await fs.readdir(home)).toEqual(['settings.json'])
+  })
+})
+
+describe('the list of vaults', () => {
+  const listed = async (): Promise<string[]> =>
+    listedPaths(await readSettings())
+
+  it('reads a file of 0.3.0, with only the open vault, as a list of one', async () => {
+    await write('{"vaultPath": "/old"}')
+    expect(await listed()).toEqual(['/old'])
+  })
+
+  it('is empty before the first setup', async () => {
+    expect(await listed()).toEqual([])
+  })
+
+  it('keeps the vault that was open, and lists each vault once', async () => {
+    await saveVaultPath('/first')
+    await saveVaultPath('/second')
+    await saveVaultPath('/first')
+
+    expect(await listed()).toEqual(['/first', '/second'])
+    expect((await readSettings()).vaultPath).toBe('/first')
+  })
+
+  it('lists a folder once on Windows, whatever its letter case', async () => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')
+    Object.defineProperty(process, 'platform', { value: 'win32' })
+
+    try {
+      await saveVaultPath('/Users/Me/Vault')
+      await saveVaultPath('/users/me/vault')
+      expect(await listed()).toEqual(['/Users/Me/Vault'])
+      expect((await readSettings()).vaults).toEqual([
+        { path: '/Users/Me/Vault' },
+      ])
+    } finally {
+      if (platform) Object.defineProperty(process, 'platform', platform)
+    }
+  })
+
+  it('still holds the open vault for a DevVault that reads only that', async () => {
+    await saveVaultPath('/first')
+    await saveVaultPath('/second')
+
+    const raw = JSON.parse(await fs.readFile(file, 'utf8')) as {
+      vaultPath: string
+    }
+    expect(raw.vaultPath).toBe('/second')
+  })
+
+  it('lists the open vault even when a hand-edited list leaves it out', async () => {
+    await write('{"vaultPath": "/open", "vaults": [{"path": "/other"}]}')
+    expect(await listed()).toEqual(['/other', '/open'])
+  })
+
+  it('keeps the keys a newer DevVault gave an entry', async () => {
+    await write(
+      '{"vaultPath": "/a", "vaults": [{"path": "/a", "pinned": true}]}',
+    )
+    await saveVaultPath('/b')
+
+    expect((await readSettings()).vaults).toEqual([
+      { path: '/a', pinned: true },
+      { path: '/b' },
+    ])
+  })
+
+  it('refuses an entry without a full path', async () => {
+    await write('{"vaults": [{"path": "vault"}]}')
+    expect(await codeOf(readSettings)).toBe('SETTINGS_INVALID')
+  })
+
+  it('forgets one vault and keeps the others and the open one', async () => {
+    await saveVaultPath('/first')
+    await saveVaultPath('/second')
+    await saveVaultPath('/third')
+    await forgetVaultPath('/first')
+
+    expect(await listed()).toEqual(['/second', '/third'])
+    expect((await readSettings()).vaultPath).toBe('/third')
   })
 })

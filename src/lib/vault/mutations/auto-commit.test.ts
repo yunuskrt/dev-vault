@@ -77,6 +77,21 @@ describe('autoCommit', () => {
     ])
   }, 20_000)
 
+  it('commits in the vault it waited in, after another is opened', async () => {
+    const first = await makeVault()
+    await enableAutoCommit(first)
+    await createItem(note('Written in the first'))
+
+    const second = await makeVault()
+    await flushPendingAutoCommits()
+
+    expect(subjects(first)).toEqual([
+      'Add note: Written in the first',
+      'Enable autoCommit',
+    ])
+    expect(subjects(second)).toEqual([])
+  })
+
   it('commits what waits at once when flushed, and only once', async () => {
     const root = await makeVault()
     await flushPendingAutoCommits()

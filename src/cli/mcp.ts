@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import type { Output } from '@/cli/output'
 import { vaultLine } from '@/cli/vault-line'
 import { VaultError } from '@/lib/errors'
-import { resolveVaultPath } from '@/lib/vault/config'
+import { keepFirstVault, resolveVaultPath } from '@/lib/vault/config'
 import { flushPendingAutoCommits } from '@/lib/vault/mutations'
 import { createMcpServer } from '@/mcp/server'
 
@@ -39,6 +39,8 @@ const describeVault = async ({ output, system }: McpTools): Promise<void> => {
 }
 
 export const mcp = async (tools: McpTools): Promise<number> => {
+  // Until the AI tool starts it again, also when the app opens another
+  keepFirstVault()
   await describeVault(tools)
   if (tools.system.isTerminal) tools.system.log(TERMINAL_NOTE)
 

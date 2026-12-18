@@ -54,8 +54,24 @@ export const resolveEnvVaultPath = async (): Promise<string> => {
   })
 }
 
+// Setup and switching save a path that `DEVVAULT_PATH` would hide
+export const assertNotSetByHand = (): void => {
+  if (isVaultPathSetByHand()) {
+    throw new VaultError(
+      'VAULT_PATH_SET_BY_HAND',
+      `\`DEVVAULT_PATH\` is set, so DevVault keeps opening that folder. Remove it from \`${SETTINGS_ENV_FILE}\` or the terminal and restart DevVault to set up or switch vaults here.`,
+    )
+  }
+}
+
+const SAVED_FOLDER = {
+  file: 'The path of your vault is a file, not a directory. Choose it again on the setup screen, or with `devvault init`.',
+  missing:
+    "Your vault's directory does not exist. If it is on another disk, connect it. If you moved it, choose it again on the setup screen, or with `devvault init`.",
+}
+
 // Never falls back to the app's own folder, or items would land in it
-export const resolveVaultPath = async (): Promise<string> => {
+const resolveOpenVaultPath = async (): Promise<string> => {
   if (isVaultPathSetByHand()) return resolveEnvVaultPath()
 
   const { vaultPath: remembered } = await readSettings()
@@ -63,11 +79,27 @@ export const resolveVaultPath = async (): Promise<string> => {
     throw new VaultError('VAULT_PATH_UNSET', VAULT_PATH_UNSET_MESSAGE)
   }
 
-  return existingFolder(remembered, {
-    file: 'The path of your vault is a file, not a directory. Choose it again on the setup screen, or with `devvault init`.',
-    missing:
-      "Your vault's directory does not exist. If it is on another disk, connect it. If you moved it, choose it again on the setup screen, or with `devvault init`.",
-  })
+  return existingFolder(remembered, SAVED_FOLDER)
+}
+
+let kept: { root: string | null } | null = null
+
+// For `devvault mcp`: a switch later must not move an AI tool's writes
+export const keepFirstVault = (): void => {
+  kept ??= { root: null }
+}
+
+// For tests
+export const releaseKeptVault = (): void => {
+  kept = null
+}
+
+export const resolveVaultPath = async (): Promise<string> => {
+  if (kept?.root) return existingFolder(kept.root, SAVED_FOLDER)
+
+  const root = await resolveOpenVaultPath()
+  if (kept) kept.root = root
+  return root
 }
 
 const defaults = (root: string): VaultConfig => ({

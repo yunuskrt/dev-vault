@@ -540,7 +540,7 @@ describe('init with questions', () => {
   it('asks before it changes to another vault', async () => {
     await saveVaultPath('/the/old/vault')
     const question =
-      '? DevVault uses the vault in /the/old/vault now. Change to this one? [y/N]: '
+      '? DevVault has the vault in /the/old/vault open. Open this one instead? /the/old/vault stays in your list. [y/N]: '
 
     const no = await run(['init'], ['1', at('vault'), ''])
     expect(no.code).toBe(0)
@@ -552,7 +552,7 @@ describe('init with questions', () => {
     expect(await remembered()).toBe(at('vault'))
 
     const same = await run(['init'], ['2', at('vault')])
-    expect(same.text).not.toContain('Change to this one')
+    expect(same.text).not.toContain('Open this one instead')
   })
 
   it('stops at the folder when Git has no name and email', async () => {

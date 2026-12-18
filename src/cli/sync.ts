@@ -51,11 +51,13 @@ const report = (outcome: SyncOutcome, output: Output): number => {
 
 // As the Commit button commits; nothing to commit is fine
 const commitChanges = async (
+  root: string,
   message: string | undefined,
   output: Output,
 ): Promise<void> => {
   try {
-    const { files } = await commitAll(message)
+    // The vault named above, even if another is opened meanwhile
+    const { files } = await commitAll(message, root)
     output.success(`Committed ${pluralize(files, 'file')}.`)
   } catch (error) {
     if (error instanceof GitError && error.code === 'NOTHING_TO_COMMIT') return
@@ -99,6 +101,6 @@ export const sync = async (
     )
   }
 
-  await commitChanges(options.message, output)
+  await commitChanges(root, options.message, output)
   return report(await createGitService(root).sync(), output)
 }

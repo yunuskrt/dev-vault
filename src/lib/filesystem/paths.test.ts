@@ -5,10 +5,12 @@ import { describe, expect, it } from 'vitest'
 
 import { VaultError } from '@/lib/errors'
 import {
+  isSamePath,
   resolveInVault,
   toAbsolutePath,
   toShownPath,
   toVaultRelative,
+  uniquePaths,
 } from '@/lib/filesystem/paths'
 
 const ROOT = path.resolve('/tmp/devvault-test-root')
@@ -86,5 +88,28 @@ describe('toVaultRelative', () => {
     expect(toVaultRelative(ROOT, path.join(ROOT, 'notes', 'a.md'))).toBe(
       'notes/a.md',
     )
+  })
+})
+
+describe('isSamePath', () => {
+  it('ignores letter case on Windows, where folders do too', () => {
+    expect(
+      isSamePath('C:\\Users\\Me\\vault', 'c:\\users\\me\\vault', 'win32'),
+    ).toBe(true)
+    expect(isSamePath('C:\\one', 'C:\\two', 'win32')).toBe(false)
+  })
+
+  it('keeps letter case elsewhere', () => {
+    expect(isSamePath('/home/me/Vault', '/home/me/vault', 'linux')).toBe(false)
+    expect(isSamePath('/home/me/vault', '/home/me/vault', 'darwin')).toBe(true)
+  })
+})
+
+describe('uniquePaths', () => {
+  it('keeps the first spelling of each folder, in order', () => {
+    const paths = ['C:\\B', 'C:\\a', 'c:\\b', 'C:\\A']
+    expect(uniquePaths(paths, 'win32')).toEqual(['C:\\B', 'C:\\a'])
+    expect(uniquePaths(paths, 'linux')).toEqual(paths)
+    expect(uniquePaths(['/a', '/a'], 'linux')).toEqual(['/a'])
   })
 })

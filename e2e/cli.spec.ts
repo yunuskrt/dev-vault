@@ -64,6 +64,41 @@ test('sets up a vault, which the app then opens', async ({
   )
 })
 
+test('devvault use opens another vault, which a running app shows', async ({
+  page,
+  vault,
+  appEnv,
+}) => {
+  const devvault = (...args: string[]): string =>
+    execFileSync(
+      process.execPath,
+      [
+        '--import',
+        'tsx',
+        '--conditions=react-server',
+        'src/cli/index.ts',
+        ...args,
+      ],
+      { cwd: PROJECT_ROOT, env: appEnv, encoding: 'utf8' },
+    )
+  const second = path.join(path.dirname(vault.root), 'second')
+
+  devvault('init', vault.root)
+  devvault('init', second)
+  expect(devvault('vaults')).toContain(`* second`)
+
+  await visit(page, '/items/note')
+  await expect(cardLink(page, 'Docker networking notes')).toHaveCount(0)
+
+  expect(devvault('use', vault.root)).toContain('✓ Opened vault:')
+  await page.reload()
+  await expect(cardLink(page, 'Docker networking notes')).toBeVisible()
+
+  devvault('use', 'second')
+  await page.reload()
+  await expect(cardLink(page, 'Docker networking notes')).toHaveCount(0)
+})
+
 const START_LIMIT_MS = 30_000
 
 // Free now; nothing else on this computer is likely to take it meanwhile

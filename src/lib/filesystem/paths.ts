@@ -20,6 +20,26 @@ export const toShownPath = (absolute: string): string => {
     : absolute
 }
 
+// Windows ignores letter case, so `C:\A` and `c:\a` are one folder
+export const isSamePath = (
+  one: string,
+  other: string,
+  platform: NodeJS.Platform = process.platform,
+): boolean =>
+  platform === 'win32'
+    ? one.toLowerCase() === other.toLowerCase()
+    : one === other
+
+// The first spelling of each folder, in order
+export const uniquePaths = (
+  paths: readonly string[],
+  platform: NodeJS.Platform = process.platform,
+): string[] =>
+  paths.filter(
+    (one, index) =>
+      paths.findIndex((other) => isSamePath(one, other, platform)) === index,
+  )
+
 // Security: every vault path goes through here, or `../` could leave it
 export const resolveInVault = (root: string, relative: string): string => {
   const absoluteRoot = path.resolve(root)
