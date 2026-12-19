@@ -446,6 +446,26 @@ const checkMcp = async (
   console.log('✓ mcp saved a note over stdio, then found and read it')
 }
 
+// By names only: Windows shows a temp folder under home as `~\…`
+const checkVaults = (
+  devvault: (...args: string[]) => string,
+  base: string,
+): void => {
+  const openName = (): string | undefined =>
+    devvault('vaults').match(/^\* (\S+)/m)?.[1]
+
+  devvault('init', path.join(base, 'second'))
+  const listed = devvault('vaults')
+  if (openName() !== 'second' || !/^ {2}vault /m.test(listed)) {
+    throw new Error(`vaults printed:\n${listed}`)
+  }
+  for (const name of ['vault', 'second', 'vault']) {
+    devvault('use', name)
+    if (openName() !== name) throw new Error(`use ${name} left another open`)
+  }
+  console.log('✓ vaults listed two vaults, and use switched and back')
+}
+
 const checkCommands = async (base: string, prefix: string): Promise<void> => {
   const env = cleanEnv(base)
   const cwd = path.join(base, 'work')
@@ -485,6 +505,7 @@ const checkCommands = async (base: string, prefix: string): Promise<void> => {
   console.log('✓ sync committed the note and pushed it')
 
   await checkMcp([program, ...rest], { cwd, env })
+  checkVaults(devvault, base)
 
   await checkSettingsFile([program, ...rest], { cwd, env }, prefix, vault)
 }

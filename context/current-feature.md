@@ -113,3 +113,4 @@ Not Started
 - 40b devvault mcp: AI tools use the vault; released as 0.3.0.
 - 36a Vault List and CLI: a list of vaults; vaults, use, forget commands.
 - 36b Vault Switching in the App: open, add, forget vaults in Settings.
+- 36c Docs and Release: README, changelog for 0.4.0; publish waits.

@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -28,4 +28,10 @@ The README and the docs describe several vaults, and 0.4.0 goes out on npm.
 - Constraints:
   - Nothing is published, tagged or pushed without the user's word. `npm publish` and the GitHub release are the user's steps
   - The install from npm runs in a temp folder with `DEVVAULT_HOME` set there and `DEVVAULT_PATH` empty
+- Deviations recorded during implementation:
+  - The README also gets a row for "That vault's folder is missing" under When something goes wrong, and the settings row names the list of vaults
+  - "Not tested yet" also names a Git login over SSH, from Phase 36's gaps, and several vaults in Safari, as they came after the Safari check
+  - The package test checks `use` by the names `devvault vaults` prints, as Windows shows a temp folder under home with `~`
+  - The 36b touch test of the vault list waits for the code editor in Settings: its stand-in scrolls sideways until then, which failed 1 run in 12
+  - The release of 0.4.0 waits, decided on 2026-12-19 after the review: the user commits, merges and pushes 36c, then checks the app by hand and makes a website for it before the publish. The version is 0.4.0 and the changelog says `Unreleased`; the publish, the install from npm, the tag and the GitHub release (Parts 5 to 7) are still to do
 - Verification: `npm run verify`, `npm run test:package`, green CI on three systems, and the install from npm: two vaults, `use`, and the app showing the open one on port 3100
