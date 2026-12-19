@@ -126,6 +126,8 @@ aiTest.describe('with two vaults', () => {
         runDevvault(appEnv, 'init', `${vault.root}-with-a-long-folder-name`)
         await page.setViewportSize({ width, height: 667 })
         await visit(page, '/settings')
+        // Its stand-in scrolls sideways, as code may, until the editor loads
+        await page.locator('.cm-editor').waitFor()
         const controls = await controlsOf(
           page.getByRole('region', { name: 'Vaults' }),
         )

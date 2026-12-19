@@ -4,6 +4,18 @@ What changed in each version of DevVault, for the people who use it.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0, the format of the vault may still change. If it does, it is said here.
 
+## [0.4.0] - Unreleased
+
+### Added
+
+- **Several vaults on one computer,** such as one for work and one for yourself. `devvault vaults` lists them, `devvault use` opens another and `devvault forget` takes one off the list, keeping its files. In the app, **Settings** lists them with **Open**, **Forget** and **Add a vault**, the command palette opens another one, and the sidebar shows which one is open. See "Several vaults" in the README
+- **The setup screen offers your other vaults** when the open one's folder is missing, such as on a disk that isn't connected
+
+### Changed
+
+- **`devvault init` keeps the vault that was open in your list** when it opens another one. Without a folder, it asks first
+- **`devvault mcp` keeps the vault it started with,** until the AI tool starts it again, so it never writes into a vault you opened later
+
 ## [0.3.0] - 2026-12-18
 
 ### Added
@@ -77,6 +89,7 @@ The first release.
 - **AI, if you want it:** with your own OpenAI key, suggest tags, summarize, explain code, improve a prompt, or ask about an item. Everything else works without a key
 - **Editor settings:** font size, tab size, line wrapping and six themes
 
+[0.4.0]: https://github.com/yunuskrt/dev-vault/releases/tag/v0.4.0
 [0.3.0]: https://github.com/yunuskrt/dev-vault/releases/tag/v0.3.0
 [0.2.0]: https://github.com/yunuskrt/dev-vault/releases/tag/v0.2.0
 [0.1.1]: https://github.com/yunuskrt/dev-vault/releases/tag/v0.1.1

@@ -49,7 +49,7 @@ devvault init ~/devvault --clone <address>    # get your vault on another comput
 
 - It never deletes or overwrites a file, and it refuses a folder that holds something else, such as a code project
 - For `--remote`, first make an **empty** repository on your Git host. Make it private if your vault is. A repository that already holds this vault works too
-- Run it again to change to another vault
+- Run it again to add another vault, which then opens. Without a folder, it asks first. The vault that was open stays in your list, as under [Several vaults](#several-vaults)
 
 ### `devvault start`
 
@@ -69,6 +69,18 @@ Commits DevVault's changes, then pulls and pushes them.
 | `-m, --message <text>` | Your own commit message |
 
 In the app, **Commit** and **Sync** do the same in two steps. DevVault uses the Git login that your computer already has, such as an SSH key, and never asks for a password.
+
+### `devvault vaults`
+
+Lists the vaults on this computer. `*` marks the open one, and a vault whose folder is gone says so.
+
+### `devvault use <vault>`
+
+Opens another vault from the list, by its name or its folder: `devvault use work` or `devvault use ~/work-vault`. A running DevVault shows it from its next page.
+
+### `devvault forget <vault>`
+
+Takes a vault off the list. Its folder, its items and their history stay where they are, and `devvault init <folder>` adds it and opens it again. It refuses the open vault: open another one first.
 
 ### `devvault mcp`
 
@@ -132,11 +144,24 @@ lsof -iTCP -sTCP:LISTEN -n -P
 - **Keys that you add by hand** stay when DevVault saves the item
 - **A vault is not encrypted.** Don't keep passwords or tokens in it
 
+## Several vaults
+
+You can keep more than one vault, such as one for work and one for yourself. DevVault keeps a list of them on this computer and opens one at a time.
+
+- **Add one:** run `devvault init` again, or use **Add a vault** in the app's **Settings**, which has the same three choices: create, use a folder, or clone. The new vault opens, and the others stay in the list
+- **Switch:** run `devvault use <vault>`, press **Open** next to it in **Settings**, or search for "Open vault" with Ctrl+K (⌘K on a Mac). The sidebar shows the name of the open vault
+- **Forget one:** `devvault forget <vault>`, or **Forget** in **Settings**. Only the list changes: the folder and its files stay
+- **Changes stay in their vault.** What you haven't committed waits there until you open it again. A page left open from before a switch in the terminal reloads before it saves anything
+- **A vault whose folder is gone,** such as on a disk that isn't connected, says so in the list. Connect the disk to open it again, or forget it
+- **`DEVVAULT_PATH`,** when set, always opens its vault. The list still shows in **Settings**, but switching waits until you remove it
+
+Each computer has its own list. To use a vault on another computer, clone it there with `devvault init ~/devvault --clone <address>`.
+
 ## Settings
 
 | Where | What it holds |
 | --- | --- |
-| `~/.devvault/settings.json` | The path of your vault. `devvault init` and the app write it |
+| `~/.devvault/settings.json` | Your list of vaults, and which one is open. `devvault init`, `use`, `forget` and the app write it |
 | `~/.devvault/.env` | Optional, and yours to write: `OPENAI_API_KEY` and `DEVVAULT_PATH` |
 | `.devvault/config.json` in the vault | Set `"autoCommit": true` there to commit by itself, 5 seconds after your last change. It is off at first, and never pushes |
 
@@ -171,6 +196,8 @@ It can suggest tags, summarize an item, explain code, improve a prompt and answe
 ## Use with AI tools
 
 AI tools such as Claude Code, Claude Desktop and Cursor can use your vault through `devvault mcp`, an [MCP](https://modelcontextprotocol.io) server. It works on the vault that `devvault start` opens, and needs no key.
+
+It keeps the vault that was open when it started, so an AI tool never writes into a vault you opened later. After you switch vaults, restart the AI tool, or its DevVault server, to use the other one.
 
 **What an AI tool can do:** search your items, read one, list your collections and tags, save a new snippet, prompt, note, command or link, edit or delete an item, and make or rename a collection. It can't commit, sync, upload images or files, or delete a collection.
 
@@ -216,6 +243,7 @@ The app answers only on `127.0.0.1`, so no other computer or phone can open it. 
 | `Could not reach the remote` | Check your connection. If the repository was deleted, renamed or moved, see [Syncing with a Git host](#syncing-with-a-git-host) |
 | `Could not authenticate with the remote` | Run `git ls-remote <address>` to see what Git says, and repair that login first |
 | `Sync stopped: 1 file changed on both sides` | Open DevVault and choose the version to keep for each file, then sync again |
+| `That vault's folder is missing` | Connect the disk it is on, or take it off the list with `devvault forget` |
 | `DEVVAULT_PATH is set, and it wins` | Remove it from `~/.devvault/.env` or your shell to use the saved vault |
 | `AI isn't set up` | Add your key, as under [AI](#ai), and restart DevVault |
 
@@ -229,7 +257,9 @@ Not tested yet:
 
 - Ctrl+C in a real Windows terminal
 - `devvault mcp` with Claude Desktop and Cursor, and on Windows
+- A Git login over SSH
 - Firefox
+- [Several vaults](#several-vaults) in Safari, which came after the check there
 - A real touch screen, only a simulated one
 
 ## More

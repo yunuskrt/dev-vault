@@ -92,6 +92,7 @@ Search operates on the local Git repository.
 - Export through the Git repository itself
 - Dark mode (default)
 - CLI tool for setup and application management
+- Several vaults on one computer: add, switch and forget them in the CLI and the app
 
 ### F) AI Superpowers
 
@@ -255,6 +256,8 @@ DevVault runs on the user's own machine, next to their vault and their Git crede
 - `devvault init` creates or connects a vault
 - `devvault start` runs the app against it
 - `devvault sync` commits, pulls and pushes
+- `devvault vaults`, `use` and `forget` list the vaults of this computer, switch to another and take one off the list
+- `devvault mcp` lets AI tools on the same computer use the open vault
 
 There is no hosted version, so there are no accounts and no paid tier. AI features use the user's own OpenAI key and are optional: everything else works without one.
 

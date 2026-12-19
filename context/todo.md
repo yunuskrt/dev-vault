@@ -69,7 +69,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 ## Part 8 — After Release
 
 - [x] **Phase 40 — MCP Server**: AI tools on the same computer search, read and save vault items.
-- [ ] **Phase 36 — Multiple Vaults**: Add, switch and manage vault repositories.
+- [x] **Phase 36 — Multiple Vaults**: Add, switch and manage vault repositories.
 
 ---
 
@@ -79,7 +79,6 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 | Phase | Kind | What |
 | --- | --- | --- |
-| 36 | Gap | Never tried by hand with a real finger, in Firefox, with Ctrl+C in a real Windows terminal, with a Git login over SSH, or `devvault mcp` with Claude Desktop, Cursor or on Windows. Steps 3.4–3.6 and Part 4 of `context/docs/real-checks-manual-testing.md` cover touch |
 
 ## Deferred
 
@@ -90,3 +89,5 @@ Not phases yet. Promoted into a part above only when scoped.
 - File watcher that refreshes an idle page
 - Custom item types
 - HTTP API and a remote CLI
+- Release 0.4.0 (several vaults): the publish, the install from npm, the tag and the GitHub release, after the user's manual check and the website. Version and changelog are ready (`context/features/phase-36c-docs-and-release.md`)
+- Hand checks never done: a real finger, Firefox, Ctrl+C in a real Windows terminal, a Git login over SSH, and `devvault mcp` with Claude Desktop, Cursor or on Windows. Steps 3.4–3.6 and Part 4 of `context/docs/real-checks-manual-testing.md` cover touch

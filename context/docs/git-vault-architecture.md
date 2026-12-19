@@ -941,7 +941,14 @@ changes** footer already has an action to call.
 2. **Vault location.** Answered in phase 31: the user chooses the folder, and
    its path is saved in `~/.devvault/settings.json` on that computer.
    `DEVVAULT_PATH` wins over it. The vault's own `.devvault/config.json` is
-   another file, shared between computers. Several vaults are phase 36.
+   another file, shared between computers. Several vaults, phase 36: the
+   same file lists every vault of that computer under `vaults`, and
+   `vaultPath` names the open one. `devvault init` and **Add a vault** add
+   to the list, `devvault use` and **Open** switch, and `devvault forget`
+   only takes a vault off the list. A switch never moves files: changes
+   stay uncommitted in their vault, and a waiting auto-commit still
+   commits there. `devvault mcp` keeps the vault it started with, and a
+   page drawn for the vault open before a switch reloads before it saves.
 3. **Item `id`: slug or ULID.** §3.2 recommends slug for readable filenames;
    ULID is safer against collisions. Affects every stored file.
 4. **Are nested folders under a type user-facing?** The design permits them; the
