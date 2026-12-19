@@ -71,6 +71,15 @@ This file is for developer-side use and is edited only through `/todo` or on req
 - [x] **Phase 40 — MCP Server**: AI tools on the same computer search, read and save vault items.
 - [x] **Phase 36 — Multiple Vaults**: Add, switch and manage vault repositories.
 
+## Part 9 — Website
+
+Read `context/website-overview.md` before specing these phases.
+
+- [ ] **Phase 42 — Site Foundation**: `site/` on Next.js static export, the app's look, layout, Pages workflow.
+- [ ] **Phase 43 — Landing Page**: AI, Git and shell commands first, then the other features, with screenshots.
+- [ ] **Phase 44 — Docs**: A short guide, one page per topic, every command in a copiable block.
+- [ ] **Phase 45 — Launch**: Links and metadata, then release 0.4.0 and the site go live together.
+
 ---
 
 ## Known gaps and decisions
@@ -89,5 +98,4 @@ Not phases yet. Promoted into a part above only when scoped.
 - File watcher that refreshes an idle page
 - Custom item types
 - HTTP API and a remote CLI
-- Release 0.4.0 (several vaults): the publish, the install from npm, the tag and the GitHub release, after the user's manual check and the website. Version and changelog are ready (`context/features/phase-36c-docs-and-release.md`)
 - Hand checks never done: a real finger, Firefox, Ctrl+C in a real Windows terminal, a Git login over SSH, and `devvault mcp` with Claude Desktop, Cursor or on Windows. Steps 3.4–3.6 and Part 4 of `context/docs/real-checks-manual-testing.md` cover touch

@@ -11,6 +11,7 @@ Loaded on startup:
 
 Read on demand:
 
+- `website-overview.md` - The promotion website in `site/`: purpose, pages, design, deploy. Read for Part 9
 - `todo.md` - Ordered build phases, known gaps and open decisions. Used with `/todo`
 - `features/` - One spec per feature, or several for a big phase. New ones are named `phase-<NN><letter>-<title>.md`; older names are kept
 - `fixes/` - Specs for bug fixes and corrections outside the phases, same shape as `features/`
