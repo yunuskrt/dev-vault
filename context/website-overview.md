@@ -95,7 +95,14 @@ The site looks like the app. Take the values from the app's files, not from memo
 - **Feel:** minimal and developer-like, as the app is (Notion, Linear, Raycast)
 - **Every page** works at 375px with touch, at 1280px, and with the keyboard only; text keeps 4.5:1 contrast
 
-Screenshots come from the app running on a seeded throwaway vault, never the user's own vault. `Screenshot` can show one part of a shot, such as the item drawer or a dialog, so its text reads at about the app's size. `npm run site:screenshots` at the root takes them: `playwright.shots.config.ts` runs `site-shots/landing.shots.ts` on the e2e fixtures, at 1280×800 and twice the pixels, and writes `site/src/assets/screenshots/`. The three AI shots use real OpenAI answers and run only with `OPENAI_API_KEY` set in the shell.
+Screenshots come from the app running on a seeded throwaway vault, never the user's own vault. `Screenshot` can show one part of a shot, such as the item drawer or a dialog, so its text reads at about the app's size. `npm run site:screenshots` at the root takes them: `playwright.shots.config.ts` runs `site-shots/landing.shots.ts` on the e2e fixtures, at 1280×800 and twice the pixels, and writes `site/src/assets/screenshots/`. The three AI shots use real OpenAI answers and run only with `OPENAI_API_KEY` set in the shell. The same script takes `opengraph-image.png`, the dashboard at 1200×630, which a shared link shows.
+
+## Metadata
+
+- Every page has its own title and description, and the same for a shared link: Open Graph and a large X card, with the dashboard image. `site/src/lib/metadata.ts` builds them
+- `site/src/app/sitemap.ts` lists the home page, `/docs/` and every topic, with full addresses
+- No `robots.txt`: crawlers read it only at the domain's root, which a project's Pages site doesn't serve
+- Findings: `context/docs/code-notes.md` § The website's metadata
 
 ## Structure
 
@@ -106,10 +113,10 @@ site/
 ├── eslint.config.mjs   the app's rules, with its comment rule from ../eslint-rules
 ├── scripts/preview.ts  serves out/ under /dev-vault/, as GitHub Pages does
 └── src/
-    ├── app/            the landing page, /docs, not-found, icon.svg
-    ├── assets/         screenshots/, imported, so next/image adds the base path
+    ├── app/            the landing page, /docs, not-found, icon.svg, sitemap.ts
+    ├── assets/         screenshots/, imported, so next/image adds the base path; the shared image among them
     ├── components/     code/ (CopyButton, CodeBlock), showcase/ (Section, Terminal, Screenshot, PointList), landing/ (one file per section), docs/ (sidebar, Topics menu, previous and next, Prose, MDX parts, the item types' table, the issue button), layout/, icons/, ui/ copied from the app
-    ├── lib/            fonts, links, cn, the item types' icons and colours, the docs topics
+    ├── lib/            fonts, links and the site's address, cn, the item types' icons and colours, the docs topics, the pages' metadata
     ├── types/          shared types; images.d.ts, so image imports type-check before a build
     ├── content/docs/   one MDX file per topic; src/lib/docs.ts lists them in order
     └── mdx-components.tsx  fences become a CodeBlock, links get the base path

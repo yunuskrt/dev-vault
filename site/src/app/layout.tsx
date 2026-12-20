@@ -7,19 +7,28 @@ import SiteFooter from '@/components/layout/SiteFooter'
 import SiteHeader from '@/components/layout/SiteHeader'
 import SkipLink from '@/components/layout/SkipLink'
 import { HTML_CLASS } from '@/lib/fonts'
+import { SITE_ORIGIN } from '@/lib/links'
+import { SITE_NAME, sharedMetadata } from '@/lib/metadata'
 
 type Props = {
   children: React.ReactNode
 }
 
+const HOME_TITLE = 'DevVault: your developer knowledge, versioned'
+
+// The npm package's description: package.json at the root
+const DESCRIPTION =
+  'Your developer knowledge in a Git repository of your own: snippets, prompts, notes, commands, links, files and images.'
+
 export const metadata: Metadata = {
+  // Not the base path: Next.js adds it to images, so it would show twice
+  metadataBase: new URL(SITE_ORIGIN),
   title: {
-    default: 'DevVault: your developer knowledge, versioned',
-    template: '%s · DevVault',
+    default: HOME_TITLE,
+    template: `%s · ${SITE_NAME}`,
   },
-  // The npm package's description: package.json at the root
-  description:
-    'Your developer knowledge in a Git repository of your own: snippets, prompts, notes, commands, links, files and images.',
+  description: DESCRIPTION,
+  ...sharedMetadata({ title: HOME_TITLE, description: DESCRIPTION, path: '/' }),
 }
 
 const RootLayout = ({ children }: Props) => {

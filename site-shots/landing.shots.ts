@@ -25,6 +25,7 @@ type Shot =
   | 'git-conflict'
   | 'palette'
   | 'vaults'
+  | 'opengraph-image'
 
 type Shots = {
   // Kept in memory, and written only once the shot has passed
@@ -86,6 +87,19 @@ test('dashboard', async ({ page, shoot }) => {
     page.getByRole('heading', { name: 'Dashboard', level: 1 }),
   ).toBeVisible()
   await shoot('dashboard')
+})
+
+test.describe('shared image', () => {
+  // The size that Open Graph and X show, at one pixel to a point
+  test.use({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })
+
+  test('dashboard', async ({ page, shoot }) => {
+    await visit(page, '/')
+    await expect(
+      page.getByRole('heading', { name: 'Dashboard', level: 1 }),
+    ).toBeVisible()
+    await shoot('opengraph-image')
+  })
 })
 
 aiShot.describe('AI', () => {

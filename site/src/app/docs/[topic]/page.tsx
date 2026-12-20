@@ -5,7 +5,8 @@ import type { MDXContent } from 'mdx/types'
 
 import PrevNext from '@/components/docs/PrevNext'
 import Prose from '@/components/docs/Prose'
-import { DOCS_TOPICS, findTopic } from '@/lib/docs'
+import { DOCS_TOPICS, findTopic, topicHref } from '@/lib/docs'
+import { pageMetadata } from '@/lib/metadata'
 
 type Props = {
   params: Promise<{ topic: string }>
@@ -20,7 +21,12 @@ export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const topic = findTopic((await params).topic)
-  return { title: topic?.title, description: topic?.description }
+  if (!topic) return {}
+  return pageMetadata({
+    title: topic.title,
+    description: topic.description,
+    path: topicHref(topic.slug),
+  })
 }
 
 const TopicPage = async ({ params }: Props) => {

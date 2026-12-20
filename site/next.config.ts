@@ -1,10 +1,11 @@
 import createMDX from '@next/mdx'
 import type { NextConfig } from 'next'
 
+import { BASE_PATH } from './src/lib/links'
+
 const nextConfig: NextConfig = {
   output: 'export',
-  // GitHub Pages serves the site at yunuskrt.github.io/dev-vault/
-  basePath: '/dev-vault',
+  basePath: BASE_PATH,
   // So each page is a folder with index.html, which any static host serves
   trailingSlash: true,
   images: { unoptimized: true },

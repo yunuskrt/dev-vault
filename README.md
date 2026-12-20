@@ -93,7 +93,7 @@ A vault works without one. To back it up, or to use it on another computer, conn
 **Add one**
 
 1. On your Git host, make an **empty** repository, with no README, license or `.gitignore`. Make it private if your vault is
-2. Copy its address, such as `git@github.com:you/devvault.git`
+2. Copy its address, such as `https://github.com/you/devvault.git`
 3. In DevVault, choose **Add remote** at the bottom of the sidebar, or **Add a remote** in **Settings**, and paste the address
 4. Choose **Sync**
 
