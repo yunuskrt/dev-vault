@@ -5,7 +5,7 @@ import type { TerminalStep } from '@/types/terminal'
 
 type Props = {
   title: string
-  steps: TerminalStep[]
+  steps: readonly TerminalStep[]
 }
 
 const Terminal = ({ title, steps }: Props) => {
@@ -19,11 +19,11 @@ const Terminal = ({ title, steps }: Props) => {
         </span>
         <span className="font-mono text-xs text-muted-foreground">{title}</span>
       </figcaption>
-      <ol className="flex flex-col gap-4 overflow-x-auto p-4 font-mono text-sm">
+      <ol className="flex flex-col gap-4 p-4 font-mono text-sm">
         {steps.map(({ command, output }, index) => (
           <li key={index} className="flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <code className="whitespace-pre">
+            <div className="flex items-start justify-between gap-2">
+              <code className="min-w-0 pt-1 break-words whitespace-pre-wrap">
                 <span
                   aria-hidden="true"
                   className="text-primary-text select-none"
@@ -35,7 +35,7 @@ const Terminal = ({ title, steps }: Props) => {
               <CopyButton text={command} label={`Copy ${command}`} />
             </div>
             {output && (
-              <pre className="whitespace-pre text-muted-foreground">
+              <pre className="break-words whitespace-pre-wrap text-muted-foreground">
                 {output}
               </pre>
             )}

@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -51,3 +51,12 @@ Defaults stand unless changed at load:
   - Each screenshot loads under `/dev-vault/`, has alt text, and only the hero is not lazy
   - Every command on the page matches the README and runs as written
   - `npm run verify` passes, the app and the website
+
+- Deviations recorded during implementation:
+  - Claude Desktop and Cursor take a few lines of JSON, shown in the docs, and are said not to be tested yet: the README lists them as untested
+  - Terminal output is from a real run on a throwaway vault, with the home folder as `~`, port 3000 and `<address>` in place of the run's port and local remote
+  - `Screenshot` gained `crop`, five fixed regions of the 1280×800 shot, so the drawers, the conflict dialog, the palette and the vaults list read at about the app's size
+  - Header links use `SectionLink` and the page `HashFocus` (client): Next's `Link` scrolls to a section but leaves the focus on the link
+  - `Terminal` wraps long commands and output instead of scrolling, so its copy buttons stay in view at 375px
+  - No inline docs link in the AI section: it was 31×18 at 375px; **Docs** stays in the header
+  - `GitHubIcon` moved to `components/icons/`, as the hero and Get started use it too

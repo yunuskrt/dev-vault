@@ -17,7 +17,10 @@ const CodeBlock = ({ code, language, isShell = false }: Props) => {
         <span className="font-mono text-xs text-muted-foreground">
           {language ?? (isShell ? 'bash' : '')}
         </span>
-        <CopyButton text={code} label="Copy code" />
+        <CopyButton
+          text={code}
+          label={isShell ? `Copy ${code}` : `Copy ${language ?? 'code'}`}
+        />
       </div>
       <pre className="overflow-x-auto px-4 py-3 font-mono text-sm leading-relaxed">
         <code>
