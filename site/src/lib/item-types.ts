@@ -9,8 +9,11 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+export type ItemTypeLabel =
+  'Snippet' | 'Prompt' | 'Note' | 'Command' | 'File' | 'Image' | 'URL'
+
 export type ItemType = {
-  label: string
+  label: ItemTypeLabel
   icon: LucideIcon
   color: string
 }

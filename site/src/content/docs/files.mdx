@@ -1,0 +1,53 @@
+## Add an image or a file
+
+1. Choose **New Item**.
+2. Choose **Image** or **File** as its **Type**. Or choose **Image** or **File** in the sidebar, then **New Image** or **New File**.
+3. Drop the file on the form, or choose **Choose file**.
+4. Change the **Title** if you like. It comes from the file's name.
+5. Choose **Save**. A bar shows how far the upload is.
+
+A file can be up to 25MB. Over 5MB, the form tells you that it stays in the Git history for good, even after you delete it.
+
+An image is a PNG, JPEG, GIF, WebP, AVIF, SVG or ICO file. For any other file, choose the type **File**.
+
+## Import many files at once
+
+1. Choose **New Item**, then **Import files**.
+2. Drop up to 50 files, or choose **Choose files**.
+3. Check the list. Each file has a **Title** and a **Type**, and code has a **Language**. Change any of them, or remove a file from the list.
+4. Choose the import button, such as **Import 3 files**.
+
+Dropping more than one file on the **New Item** form opens this list too.
+
+DevVault guesses each file's type:
+
+| File               | Becomes                                             |
+| ------------------ | --------------------------------------------------- |
+| Markdown or `.txt` | A note, titled by its first heading, or by its name |
+| Code               | A snippet, with its language                        |
+| An image           | An image                                            |
+| Anything else      | A file                                              |
+
+A note or a snippet holds the file's text. The file itself isn't kept.
+
+Folders can't be imported.
+
+## See and download
+
+- Choose **Image** in the sidebar. The grid view shows your images as a gallery.
+- Choose **File** in the sidebar. The list view shows each file with its size.
+- Open an image to see it in the drawer.
+- Open a text file, such as `.json` or `.csv`, to read it in the drawer. Other files have no preview.
+- Choose **Download** in the drawer to get the file back.
+
+## Where they are in your vault
+
+Each image is in `images/`, and each file in `files/`. Next to it is a Markdown file with the same name and `.md` at the end, which holds its title, tags and the rest:
+
+```text
+images/
+├── docker-diagram.png
+└── docker-diagram.png.md
+```
+
+DevVault writes the name in small letters, with `-` between words. When a name is taken, it adds a number: `docker-diagram-2.png`.

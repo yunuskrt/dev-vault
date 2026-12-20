@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -39,3 +39,6 @@ Defaults stand unless changed at load:
   - The app on a throwaway vault: `DEVVAULT_PATH=<temp>/vault npm run seed`, then `next start -p 3100`, to check each step as written; Git steps with a local bare repository as the remote
   - The preview at `http://127.0.0.1:3201/dev-vault/docs/`: each new page, the sidebar order, previous and next; 1280px, 375px with touch, keyboard only, console clean
   - `npm run verify` passes
+- Deviations recorded during implementation:
+  - Remotes uses an `https://` example and drops "such as an SSH key": SSH login is on the README's "Not tested yet" list
+  - The Items page shows the types in a new `ItemTypeTable` (icon, what each holds, folder), not the landing page's chip list

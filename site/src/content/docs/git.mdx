@@ -1,0 +1,84 @@
+import gitChanges from '@/assets/screenshots/git-changes.png'
+import gitConflict from '@/assets/screenshots/git-conflict.png'
+import Screenshot from '@/components/showcase/Screenshot'
+
+Your vault is a Git repository. Saving an item changes its file, and a commit keeps that change in the vault's history.
+
+## The state of your vault
+
+The foot of the sidebar shows the branch, and what Git has to do:
+
+| It says         | What it means                                          |
+| --------------- | ------------------------------------------------------ |
+| `2 uncommitted` | Two files changed and aren't committed yet             |
+| `1 to push`     | A commit is here, and not on the remote yet            |
+| `1 to pull`     | A commit is on the remote, and not here yet            |
+| `Not pushed`    | The vault has a remote, and was never pushed to it     |
+| `Synced`        | This vault and the remote are the same                 |
+| `Local only`    | The vault has no remote. Commits stay on this computer |
+
+<div className="max-w-64">
+  <Screenshot
+    image={gitChanges}
+    alt="The foot of the sidebar: the main branch, with 2 uncommitted changes"
+    crop="sidebar-foot"
+  />
+</div>
+
+## Commit
+
+Choose one of these:
+
+- The changes at the foot of the sidebar, such as **2 uncommitted**
+- **Commit changes** at the foot of an item's drawer
+- **Commit** in the palette
+
+A commit holds every change in your vault, not only one item. Its message says how many files it holds, such as `Update vault: 2 files`.
+
+## Sync
+
+Once your vault has a remote, **Sync** is at the foot of the sidebar. It pulls the commits from the remote, then pushes yours. It sends only what is committed, so commit first. **Sync** is in the palette too.
+
+To commit, pull and push with one command:
+
+```bash
+devvault sync
+```
+
+Give the commit your own message with `-m`:
+
+```bash
+devvault sync -m "Notes from the train"
+```
+
+## When a file changed on both sides
+
+If the same file changed here and on the remote, Sync stops. The foot of the sidebar shows what stopped, such as **1 conflict** or **Rebase paused**. `devvault sync` stops too, and tells you to open DevVault.
+
+<Screenshot
+  image={gitConflict}
+  alt="The Resolve conflicts dialog: one note changed on both sides, with Keep mine and Keep theirs"
+  crop="dialog"
+/>
+
+1. Choose what the foot of the sidebar shows. **Resolve conflicts** opens.
+2. For each file, choose **Keep mine** for this computer's version, or **Keep theirs** for the version from the remote.
+3. Choose **Complete merge**.
+4. If the sidebar shows uncommitted changes, commit them.
+5. Choose **Sync** again.
+
+Nothing is saved to your vault until you choose. If the dialog shows **Abort**, it undoes the whole sync and puts your vault back where it started.
+
+## Commit by itself
+
+DevVault can commit for you. In your vault, open `.devvault/config.json` and set `autoCommit` to `true`:
+
+```json
+{
+  "autoCommit": true
+}
+```
+
+Keep the other keys in that file as they are.
+
+DevVault then commits 5 seconds after your last change, with a message such as `Update note: Docker networking`. It never pushes: choose **Sync** for that.

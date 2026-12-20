@@ -1,0 +1,36 @@
+A vault works without a remote. To back it up, or to use it on another computer, connect it to a repository on a Git host such as GitHub or GitLab. Git calls that repository a remote.
+
+DevVault uses the Git login that your computer already has. It never asks for a password.
+
+## Add a remote
+
+1. On your Git host, make an **empty** repository, with no README, license or `.gitignore`. Make it private if your vault is.
+2. Copy its address, such as `https://github.com/you/devvault.git`.
+3. In DevVault, choose **Add remote** at the foot of the sidebar, or **Add a remote** in **Settings**.
+4. Paste the address under **Git address**, and choose **Add the remote**.
+5. Choose **Sync**.
+
+DevVault accepts an empty repository, or one that already holds this vault. So it never mixes your notes with another project.
+
+## Change or remove it
+
+Both are in **Settings**, next to the remote's address.
+
+- **Change** takes a new address. Then choose **Sync**. The old repository isn't deleted, but it no longer gets your changes.
+- **Remove** deletes nothing. Your items and their history stay on your computer, and the repository stays on your Git host.
+
+| What happened to the repository | What to do                                                                              |
+| ------------------------------- | --------------------------------------------------------------------------------------- |
+| It was renamed or moved         | **Change** to its new address, then **Sync**                                            |
+| It was deleted                  | Make an empty one. With the same address, only **Sync**. With another, **Change** first |
+| You don't want to sync any more | **Remove**                                                                              |
+
+## Use the vault on another computer
+
+Install DevVault there, then clone the vault from its remote:
+
+```bash
+devvault init ~/devvault --clone <address>
+```
+
+Then start DevVault. Choose **Sync** on each computer to bring the other's changes.
