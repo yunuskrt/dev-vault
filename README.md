@@ -4,6 +4,8 @@ One searchable place for your snippets, prompts, notes, commands, links, files a
 
 DevVault runs on your own computer. There is no account, no hosted service and no database.
 
+Website: [yunuskrt.github.io/dev-vault](https://yunuskrt.github.io/dev-vault/), with a [short guide](https://yunuskrt.github.io/dev-vault/docs/) to every part of DevVault.
+
 ![The DevVault dashboard, with collections and pinned items](https://raw.githubusercontent.com/yunuskrt/dev-vault/main/.github/assets/dashboard.png)
 
 ## What you need
@@ -264,6 +266,7 @@ Not tested yet:
 
 ## More
 
+- [The website and its guide](https://yunuskrt.github.io/dev-vault/)
 - [What changed in each version](https://github.com/yunuskrt/dev-vault/blob/main/CHANGELOG.md)
 - [Work on DevVault itself](https://github.com/yunuskrt/dev-vault/blob/main/CONTRIBUTING.md)
 - [MIT license](https://github.com/yunuskrt/dev-vault/blob/main/LICENSE)

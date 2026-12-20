@@ -131,8 +131,8 @@ The app's `coding-standards.md` applies inside `site/`: the component template, 
 - The root tools skip `site/`: root `tsconfig.json`, ESLint, Prettier and the app's fingerprint exclude it
 - `npm run verify` at the root checks the app, then runs `npm run check` in `site/`, each with its own fingerprint; the site's also covers `eslint-rules/` (`context/docs/code-notes.md` § Skipping the checks). It needs `npm ci` in `site/` first
 - The site never imports from the app's `src/`. What it shares, it copies
-- `.github/workflows/site.yml` checks `site/` on a pull request or a push that changes it, or `eslint-rules/`. It deploys `site/out` with GitHub's Pages actions only when run by hand (`workflow_dispatch`); Phase 45 decides whether a push to `main` deploys after launch
-- The user's own steps: turn on Pages in the repository settings (Source: GitHub Actions), run the workflow, publish 0.4.0
+- `.github/workflows/site.yml` checks `site/` on a pull request or a push that changes it, or `eslint-rules/`. It deploys `site/out` with GitHub's Pages actions on a push to `main` that changes them, or when run by hand (`workflow_dispatch`); a pull request only checks
+- Live since release 0.4.0, at `https://yunuskrt.github.io/dev-vault/`. Pages is on in the repository settings (Source: GitHub Actions); `package.json`'s `homepage` and the README link to the site
 
 ## Out of scope
 

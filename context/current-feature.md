@@ -121,3 +121,4 @@ Not Started
 - 44b Docs Using the App: items, files, collections, search, Git, remotes.
 - 44c Docs AI and Reference: AI, MCP, vaults, files, settings, help page.
 - 45a Site Metadata: shared-link tags and image, sitemap, HTTPS example.
+- 45b Launch: site live on GitHub Pages, deploys on push; README links it.
