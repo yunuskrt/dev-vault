@@ -1,0 +1,65 @@
+Every command shows its options with `--help`:
+
+```bash
+devvault init --help
+```
+
+## `devvault init [folder]`
+
+Creates a vault, uses one that you have, or clones one, and opens it. Without a folder, it asks what it needs.
+
+| Option               | What it does                           |
+| -------------------- | -------------------------------------- |
+| `--remote <address>` | An empty Git repository to sync with   |
+| `--clone <address>`  | Clones the vault from this Git address |
+
+## `devvault start`
+
+Runs DevVault and opens it in your browser. Ctrl+C stops it.
+
+| Option              | What it does                                |
+| ------------------- | ------------------------------------------- |
+| `-p, --port <port>` | Runs on another port. The usual one is 3000 |
+| `--no-open`         | Doesn't open a browser                      |
+
+## `devvault sync`
+
+Commits DevVault's changes, then pulls and pushes them, as **Sync** in the app does. It uses the Git login that your computer already has, and never asks for a password.
+
+| Option                 | What it does            |
+| ---------------------- | ----------------------- |
+| `-m, --message <text>` | Your own commit message |
+
+```bash
+devvault sync -m "Add Docker notes"
+```
+
+## `devvault vaults`
+
+Lists the vaults on this computer. `*` marks the open one, and a vault whose folder is gone says so.
+
+## `devvault use <vault>`
+
+Opens another vault from the list, by its name or its folder. A running DevVault shows it from its next page.
+
+```bash
+devvault use work
+```
+
+## `devvault forget <vault>`
+
+Takes a vault off the list, by its name or its folder. Its folder, its items and their history stay where they are. It refuses the open vault: open another one first.
+
+```bash
+devvault forget work
+```
+
+## `devvault mcp`
+
+Lets AI tools on this computer search, read and save items in your vault. You don't run it yourself: your AI tool starts it.
+
+## The version
+
+```bash
+devvault --version
+```

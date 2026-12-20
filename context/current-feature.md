@@ -117,3 +117,4 @@ Not Started
 - 42 Site Foundation: site/ static export, the app's look, Pages workflow.
 - 43a Screenshots and Parts: eight app shots by script, copy, terminal.
 - 43b Landing Sections: AI, Git, commands, features, privacy, start.
+- 44a Docs Layout and Start: MDX, sidebar, Topics menu, first 4 topics.

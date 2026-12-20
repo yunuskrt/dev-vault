@@ -1,0 +1,65 @@
+A vault is a folder of Markdown files, kept in Git. DevVault opens one vault at a time.
+
+## In the terminal
+
+```bash
+devvault init
+```
+
+It asks where your vault is:
+
+```text
+Where is your vault?
+  1  Create a new one
+  2  Use a folder on this computer
+  3  Clone it from a Git address
+Choose 1, 2 or 3 [1]:
+```
+
+- **1** creates a vault in a new or empty folder.
+- **2** uses a vault that is on this computer already.
+- **3** clones your vault from a Git address, for example on a second computer.
+
+Then it asks for the folder. Press Enter to take `~/devvault`.
+
+## With a folder
+
+Name the folder, and it asks nothing. This creates a vault there, or uses the one that is there:
+
+```bash
+devvault init ~/devvault
+```
+
+To sync the vault with a Git host, first make an **empty** repository there. Make it private if your vault is. Then add its address:
+
+```bash
+devvault init ~/devvault --remote <address>
+```
+
+To get your vault on another computer, clone it:
+
+```bash
+devvault init ~/devvault --clone <address>
+```
+
+`<address>` is the repository's Git address, such as `git@github.com:you/devvault.git`.
+
+## What it refuses
+
+- It never deletes or overwrites a file.
+- It refuses a folder that holds something else, such as a code project.
+- With `--remote`, it takes an empty repository, or one that already holds this vault.
+
+## Another vault
+
+Run `devvault init` again to add another vault. The new one opens, and the vault that was open stays in your list.
+
+## In the app
+
+You can skip `devvault init`. Without a vault, the app shows **No vault configured**, with the same three choices:
+
+1. Choose **Create**, **Use a folder** or **Clone**.
+2. Name the folder. For **Clone**, name the Git address too.
+3. Press **Create the vault**, **Use this vault** or **Clone the vault**.
+
+**Create** also takes a Git address to sync with. You can leave it empty and add one later.

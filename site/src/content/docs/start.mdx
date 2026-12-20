@@ -1,0 +1,28 @@
+## Start
+
+```bash
+devvault start
+```
+
+DevVault opens in your browser, at `http://127.0.0.1:3000`. It answers only on `127.0.0.1`, so no other computer or phone can open it.
+
+## Stop
+
+Press Ctrl+C in the terminal where DevVault runs.
+
+## Options
+
+| Option              | What it does                                |
+| ------------------- | ------------------------------------------- |
+| `-p, --port <port>` | Runs on another port. The usual one is 3000 |
+| `--no-open`         | Doesn't open a browser                      |
+
+For example, to run on port 3001:
+
+```bash
+devvault start --port 3001
+```
+
+## Port 3000 is in use
+
+DevVault may be running already. Or start it on another port, as above.
