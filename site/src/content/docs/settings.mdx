@@ -1,0 +1,38 @@
+## The settings files
+
+| Where                                | What it holds                                                                                                              |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `~/.devvault/settings.json`          | Your list of vaults, and which one is open. `devvault init`, `use`, `forget` and the app write it                          |
+| `~/.devvault/.env`                   | Optional, and yours to write: `OPENAI_API_KEY` and `DEVVAULT_PATH`                                                         |
+| `.devvault/config.json` in the vault | Set `"autoCommit": true` there to commit by itself, 5 seconds after your last change. It is off at first, and never pushes |
+
+## `DEVVAULT_PATH`
+
+`DEVVAULT_PATH` opens another vault than the saved one. It is a full path, or one that starts with `~/`:
+
+```text
+DEVVAULT_PATH=~/work-vault
+```
+
+## When a value is set twice
+
+When a value is set in more than one place, this is the order:
+
+1. Your terminal, for example in your shell profile
+2. `~/.devvault/.env`
+3. `~/.devvault/settings.json`, for the vault only
+
+Restart DevVault after a change in `.env`.
+
+## The code editor
+
+The look of the code editor is under **Settings** in the app, in **Code editor**. It is used for code that you edit and code that you read.
+
+| Setting             | What it changes                         |
+| ------------------- | --------------------------------------- |
+| **Theme**           | The colours, from six themes            |
+| **Font size**       | The size of the code                    |
+| **Tab size**        | How wide a tab is: 2, 4 or 8 spaces     |
+| **Wrap long lines** | Breaks a long line instead of scrolling |
+
+These settings are kept in this browser, so your vault doesn't change. **Reset to defaults** puts them back.

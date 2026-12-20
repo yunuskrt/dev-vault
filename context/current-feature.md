@@ -119,3 +119,4 @@ Not Started
 - 43b Landing Sections: AI, Git, commands, features, privacy, start.
 - 44a Docs Layout and Start: MDX, sidebar, Topics menu, first 4 topics.
 - 44b Docs Using the App: items, files, collections, search, Git, remotes.
+- 44c Docs AI and Reference: AI, MCP, vaults, files, settings, help page.

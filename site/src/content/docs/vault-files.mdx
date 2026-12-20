@@ -1,0 +1,40 @@
+A vault is a normal Git repository. You can read it on your Git host, edit it with any editor, and keep it without DevVault.
+
+## The folders
+
+```text
+~/devvault/
+├── .devvault/config.json
+├── .gitignore
+├── collections/             one file for each collection
+├── snippets/  prompts/  notes/  commands/  links/
+├── files/                   each file, and <filename>.md about it
+└── images/                  each image, and <filename>.md about it
+```
+
+## An item's file
+
+Each item is a Markdown file. What DevVault knows about it is at the top, and the content is below:
+
+```markdown
+---
+id: list-open-ports
+title: List open ports
+type: command
+collections: [devops-commands]
+tags: [network, macos]
+language: bash
+favorite: true
+createdAt: 2026-08-01T12:00:00Z
+updatedAt: 2026-08-01T12:00:00Z
+---
+
+lsof -iTCP -sTCP:LISTEN -n -P
+```
+
+## Good to know
+
+- **Collections** are in the item itself, under `collections`, so an item can be in several. Each one has a file in `collections/`.
+- **Folders** inside a type folder, such as `snippets/react/`, are yours to use as you like. They are not collections.
+- **Keys that you add by hand** stay when DevVault saves the item.
+- **A vault is not encrypted.** Don't keep passwords or tokens in it.

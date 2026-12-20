@@ -45,12 +45,12 @@ Made on 2026-12-19:
 ### Landing page, in order
 
 1. **Hero:** one line on what DevVault is, the install command with a copy button, links to the docs and GitHub, a screenshot of the dashboard
-2. **AI:** the biggest section. MCP first: an AI tool searching and saving items, with the one-line setup. Then the in-app features: suggest tags, summary, explain code, optimize a prompt, ask about an item. Then the trust points: your own key, sent only when you click, nothing saved until you accept, MCP changes wait for your commit
+2. **AI:** the biggest section. MCP first: an AI tool searching and saving items, with the one-line setup and a link to the docs for the other AI tools. Then the in-app features: suggest tags, summary, explain code, optimize a prompt, ask about an item. Then the trust points: your own key, sent only when you click, nothing saved until you accept, MCP changes wait for your commit
 3. **Git:** your vault is a plain Git repository of Markdown; commit and sync in the app, keep mine or theirs on a conflict, add or change a remote, clone on another computer, optional auto-commit
 4. **Shell commands:** a terminal with real output, and every command with a line on what it does
 5. **Everything else:** a grid of the other features, with the seven item types in their colours
 6. **Local and private:** runs on `127.0.0.1`, no account, no database, no usage data
-7. **Get started:** the install steps again and a link to the docs
+7. **Get started:** the install steps again and a link to the docs' Install topic
 
 ### Docs topics
 
@@ -108,7 +108,7 @@ site/
 └── src/
     ├── app/            the landing page, /docs, not-found, icon.svg
     ├── assets/         screenshots/, imported, so next/image adds the base path
-    ├── components/     code/ (CopyButton, CodeBlock), showcase/ (Section, Terminal, Screenshot, PointList), landing/ (one file per section), docs/ (sidebar, Topics menu, previous and next, Prose, MDX parts), layout/, icons/, ui/ copied from the app
+    ├── components/     code/ (CopyButton, CodeBlock), showcase/ (Section, Terminal, Screenshot, PointList), landing/ (one file per section), docs/ (sidebar, Topics menu, previous and next, Prose, MDX parts, the item types' table, the issue button), layout/, icons/, ui/ copied from the app
     ├── lib/            fonts, links, cn, the item types' icons and colours, the docs topics
     ├── types/          shared types; images.d.ts, so image imports type-check before a build
     ├── content/docs/   one MDX file per topic; src/lib/docs.ts lists them in order

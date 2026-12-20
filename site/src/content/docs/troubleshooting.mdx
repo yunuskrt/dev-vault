@@ -1,0 +1,24 @@
+import IssueButton from '@/components/docs/IssueButton'
+
+## Messages and what to do
+
+| Message                                                                | What to do                                                                               |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `DevVault needs Node.js 22.12 or newer`                                | Install a newer Node.js, then run the command again                                      |
+| `Git is not installed`                                                 | Install Git. On a Mac, run `xcode-select --install`                                      |
+| `Git needs your name and email`                                        | Run the two commands under **Install**                                                   |
+| `Port 3000 is in use`                                                  | DevVault may be running already. Or use another port: `devvault start --port 3001`       |
+| `That folder holds other files`                                        | Choose an empty folder or a new one for the vault                                        |
+| `That repository already has commits, and they aren't from this vault` | Use an empty repository. If another vault of yours is in it, use `devvault init --clone` |
+| `Could not reach the remote`                                           | Check your connection. If the repository was deleted, renamed or moved, see **Remotes**  |
+| `Could not authenticate with the remote`                               | Run `git ls-remote <address>` to see what Git says, and repair that login first          |
+| `Sync stopped: 1 file changed on both sides`                           | Open DevVault and choose the version to keep for each file, then sync again              |
+| `That vault's folder is missing`                                       | Connect the disk it is on, or take it off the list with `devvault forget`                |
+| `DEVVAULT_PATH is set, and it wins`                                    | Remove it from `~/.devvault/.env` or your shell to use the saved vault                   |
+| `AI isn't set up`                                                      | Add your key, as under **AI features**, and restart DevVault                             |
+
+## Something else?
+
+Open an issue on GitHub. Please leave out keys, and addresses that hold a password.
+
+<IssueButton />

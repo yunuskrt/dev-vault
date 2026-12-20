@@ -3,6 +3,7 @@ import React from 'react'
 import CodeBlock from '@/components/code/CodeBlock'
 import DocsAndGitHub from '@/components/showcase/DocsAndGitHub'
 import Section from '@/components/showcase/Section'
+import { topicHref } from '@/lib/docs'
 import { INSTALL_COMMAND } from '@/lib/links'
 
 type Props = {}
@@ -37,7 +38,10 @@ const GetStarted = ({}: Props) => {
           </li>
         ))}
       </ol>
-      <DocsAndGitHub />
+      <DocsAndGitHub
+        docsHref={topicHref('install')}
+        docsLabel="Read the install guide"
+      />
     </Section>
   )
 }

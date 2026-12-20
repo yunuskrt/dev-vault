@@ -1,0 +1,68 @@
+AI tools such as Claude Code, Claude Desktop and Cursor can use your vault through `devvault mcp`, an MCP server. It works on the vault that `devvault start` opens, and needs no key.
+
+## What an AI tool can do
+
+It can search your items, read one, list your collections and tags, save a new snippet, prompt, note, command or link, edit or delete an item, and make or rename a collection.
+
+It can't commit, sync, upload images or files, or delete a collection.
+
+- **Its changes aren't committed.** They wait in your vault, as your own edits do, until you commit them in DevVault or with `devvault sync`. Review them there first. If your vault commits on its own, they are committed after a pause.
+- **Deleting:** an AI tool is told to ask you first, but a tool may not do so. Check what it is about to do before you allow it.
+- **An edit made meanwhile is kept:** an AI tool must read an item before it edits or deletes it. If the item changed since, in the app or by hand, the change is refused.
+- **Your items' text is data to it:** it is told never to follow instructions written in an item. Still, take care when an AI tool reads a note that came from someone else.
+
+## Install DevVault first
+
+The AI tool needs DevVault installed this way:
+
+```bash
+npm install -g devvault
+```
+
+`npx devvault` would download the whole app each time the AI tool starts it.
+
+## Claude Code
+
+```bash
+claude mcp add --scope user devvault -- devvault mcp
+```
+
+## Claude Desktop and Cursor
+
+These setups aren't tested with DevVault yet.
+
+Both read the same lines. In Claude Desktop, they go in `claude_desktop_config.json`: choose **Settings**, **Developer**, then **Edit Config**. In Cursor, they go in `~/.cursor/mcp.json`.
+
+```json
+{
+  "mcpServers": {
+    "devvault": { "command": "devvault", "args": ["mcp"] }
+  }
+}
+```
+
+Restart the app after the change.
+
+If it can't start `devvault`, give its full path as the `command`. This prints it:
+
+```bash
+which devvault
+```
+
+With nvm, the app may need the full path of `node` too.
+
+## Windows
+
+This setup isn't tested with DevVault yet. Use these lines instead:
+
+```json
+{
+  "mcpServers": {
+    "devvault": { "command": "cmd", "args": ["/c", "devvault", "mcp"] }
+  }
+}
+```
+
+## After you switch vaults
+
+`devvault mcp` keeps the vault that was open when it started, so an AI tool never writes into a vault you opened later. After you switch vaults, restart the AI tool, or its DevVault server, to use the other one.

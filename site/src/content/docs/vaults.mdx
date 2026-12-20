@@ -1,0 +1,64 @@
+import vaults from '@/assets/screenshots/vaults.png'
+import Screenshot from '@/components/showcase/Screenshot'
+
+You can keep more than one vault, such as one for work and one for yourself. DevVault keeps a list of them on this computer and opens one at a time. The sidebar shows the name of the open vault.
+
+<Screenshot
+  image={vaults}
+  alt="The list of vaults in Settings: work, with Open and Forget, and vault, which is open"
+  crop="vaults"
+/>
+
+## Add a vault
+
+Run `devvault init` again:
+
+```bash
+devvault init ~/work-vault
+```
+
+Or choose **Add a vault** in the app's **Settings**. It has the same three choices: create, use a folder, or clone.
+
+The new vault opens, and the others stay in the list.
+
+## See your vaults
+
+```bash
+devvault vaults
+```
+
+`*` marks the open one:
+
+```text
+* devvault    ~/devvault
+  work-vault  ~/work-vault
+```
+
+## Switch to another vault
+
+Open it by its name or its folder:
+
+```bash
+devvault use work-vault
+```
+
+A running DevVault shows it from its next page.
+
+In the app, choose **Open** next to the vault in **Settings**. Or press Ctrl+K (⌘K on a Mac), and search for "Open vault".
+
+## Forget a vault
+
+```bash
+devvault forget work-vault
+```
+
+Or choose **Forget** next to it in **Settings**.
+
+Only the list changes. The folder, its items and their history stay where they are, and `devvault init <folder>` adds it again. DevVault refuses to forget the open vault: open another one first.
+
+## Good to know
+
+- **Changes stay in their vault.** What you haven't committed waits there until you open it again. A page left open from before a switch in the terminal reloads before it saves anything.
+- **A vault whose folder is gone,** such as on a disk that isn't connected, says so in the list. Connect the disk to open it again, or forget it.
+- **`DEVVAULT_PATH`,** when set, always opens its vault. The list still shows in **Settings**, but switching waits until you remove it.
+- **Each computer has its own list.** To use a vault on another computer, clone it there with `devvault init ~/devvault --clone <address>`.
