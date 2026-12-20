@@ -20,6 +20,39 @@ export const DOCS_TOPICS: readonly DocsTopic[] = [
     description: 'Run DevVault in your browser, and stop it.',
   },
   {
+    slug: 'items',
+    title: 'Items',
+    description:
+      'The seven types of item, and how to make, edit and delete one.',
+  },
+  {
+    slug: 'files',
+    title: 'Files and images',
+    description:
+      'Add images and files, import many at once, and download them.',
+  },
+  {
+    slug: 'collections',
+    title: 'Collections',
+    description: 'Group items of any type, and put one item in several groups.',
+  },
+  {
+    slug: 'search',
+    title: 'Search and the palette',
+    description: 'Find any item from the search box, or press Ctrl+K.',
+  },
+  {
+    slug: 'git',
+    title: 'Git and sync',
+    description: 'Commit your changes, sync them, and settle a conflict.',
+  },
+  {
+    slug: 'remotes',
+    title: 'Remotes',
+    description:
+      'Connect your vault to GitHub or GitLab, and use it elsewhere.',
+  },
+  {
     slug: 'commands',
     title: 'Commands',
     description: 'Every command and option, with what it does.',

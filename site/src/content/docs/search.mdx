@@ -1,0 +1,38 @@
+import palette from '@/assets/screenshots/palette.png'
+import Screenshot from '@/components/showcase/Screenshot'
+
+## The search box
+
+The search box is at the top of every page. It looks through your items' titles, content, tags, types, descriptions, addresses and file names.
+
+1. Type two letters or more.
+2. The list shows the items that match, with the words found.
+3. Choose one to open it in the drawer.
+
+Every word must match. A word matches the start of a longer one, so `dock` finds `docker`. A small typo in a long word still matches.
+
+| Key     | What it does                                     |
+| ------- | ------------------------------------------------ |
+| ↓ and ↑ | Move through the list                            |
+| Enter   | Opens the marked item                            |
+| Esc     | Closes the list. Press it again to clear the box |
+
+## The command palette
+
+Press Ctrl+K, or ⌘K on a Mac. You can also choose the shortcut button at the right of the empty search box.
+
+<Screenshot
+  image={palette}
+  alt="The command palette, with two items found for docker"
+  crop="palette"
+/>
+
+Type to find:
+
+- **Items**, which open in the drawer
+- **Collections**, which open their page
+- **Go to**: the dashboard, favorites, every type's page, all collections and **Settings**
+- **Actions**: **New Item**, **New Collection**, **Commit** and **Sync**
+- **Vaults**: open another vault, or add one
+
+Choose a row with the arrow keys and Enter, or click it. Esc closes the palette.

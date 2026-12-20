@@ -1,0 +1,34 @@
+A collection groups items, such as all your Docker commands and notes. One collection can hold items of every type.
+
+## Make a collection
+
+1. Choose **New Collection** at the top of the sidebar. Or choose **New collection** on the page that **View all collections** opens, or **New Collection** in the palette.
+2. Give it a **Name**, and a **Description** if you like.
+3. Choose **Create**, or press Ctrl+Enter (⌘Enter on a Mac).
+
+The new collection is in the sidebar, under **Collections**.
+
+## Put items in collections
+
+1. Open the item, and choose **Edit**. Or make a new one with **New Item**.
+2. Under **Collections**, choose **Choose**, then search and tick the ones you want.
+3. Choose **Save**.
+
+An item can be in several collections, or in none. To take it out of one, remove that collection from the item's **Collections** field.
+
+## Edit or delete a collection
+
+1. Open the menu on the collection's card, or on its page.
+2. Choose **Edit** to change its name or description. Choose **Delete** to delete it.
+
+Deleting a collection keeps its items in your vault. Only the collection is deleted.
+
+## In your vault
+
+Each collection is one Markdown file in `collections/`. An item lists its collections in its own file, under `collections`:
+
+```text
+collections: [devops-commands, docker]
+```
+
+A folder inside a type's folder, such as `snippets/react/`, is not a collection. Those folders are yours to use as you like.

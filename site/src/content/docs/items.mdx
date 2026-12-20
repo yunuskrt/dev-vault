@@ -1,0 +1,78 @@
+import ItemTypeTable from '@/components/docs/ItemTypeTable'
+
+Everything in your vault is an item. Each item has one of seven types.
+
+<ItemTypeTable />
+
+## Make an item
+
+1. Choose **New Item** at the top of the sidebar.
+2. Choose its **Type**. A new item starts as a snippet.
+3. Give it a **Title**. Every other field may stay empty.
+4. Choose **Save**, or press Ctrl+Enter (⌘Enter on a Mac).
+
+On a type's page, such as **Snippet** in the sidebar, the button **New Snippet** starts with that type. On a collection's page, a new item is in that collection already.
+
+The form shows the fields of the type that you chose:
+
+| Type             | Fields                                         |
+| ---------------- | ---------------------------------------------- |
+| Snippet, Command | Title, Description, Language, Content and Tags |
+| Prompt, Note     | Title, Description, Content and Tags           |
+| URL              | Title, Description, Address and Tags           |
+| Image, File      | File, Title, Description and Tags              |
+
+Every type also has **Collections**. An address starts with `http://` or `https://`.
+
+## Open an item
+
+Choose an item's card. The item opens in a drawer at the side, with its content, tags and details.
+
+- Code is shown in colour, in its language.
+- A note or a prompt is shown as Markdown.
+- An image address inside a note is shown as a link, and never loaded.
+
+## Edit an item
+
+1. Open the item, and choose **Edit**.
+2. Change what you need.
+3. Choose **Save**, or press Ctrl+Enter (⌘Enter on a Mac).
+
+An item's type can't change after it is made.
+
+Keys that you added to the item's file by hand stay when DevVault saves it.
+
+If the file changed somewhere else while you edited, DevVault says so. Choose **Save anyway** to replace those changes, or **Keep editing**.
+
+## Delete an item
+
+1. Open the item, and choose **Delete**.
+2. Read what Git keeps of it. An item that was never committed can't come back.
+3. Choose **Delete**.
+
+## Copy, favorite and pin
+
+| Button       | What it does                                                                 |
+| ------------ | ---------------------------------------------------------------------------- |
+| **Copy**     | Copies the content. For a URL, the address. For an image or a file, its name |
+| **Favorite** | Adds the item to **Favorites** in the sidebar                                |
+| **Pin**      | Shows the item under **Pinned Items** on the dashboard                       |
+
+Copy, Favorite and Pin are in the drawer. Item cards have a copy button too, except in the image gallery and the file list.
+
+## Tags
+
+Write tags in one field, separated with commas:
+
+```text
+react, hooks
+```
+
+`React` and `react` are the same tag. The one that you typed first stays.
+
+## The editors
+
+- **Snippets and commands** get a code editor, in colour. Tab indents. To move on to the next field, press Esc, then Tab.
+- **Notes and prompts** get **Write** and **Preview** tabs. **Preview** shows the Markdown as it will look.
+
+The code editor's theme, font size, tab size and line wrapping are under **Settings**.
