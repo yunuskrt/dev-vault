@@ -265,7 +265,7 @@ There is no hosted version, so there are no accounts and no paid tier. AI featur
 
 ## 🌐 Website
 
-A static site in `site/` promotes DevVault and holds a short guide, with the app's look. It is front-end only and runs no app feature. It goes live on GitHub Pages with release 0.4.0. Full plan: `context/website-overview.md`.
+A static site in `site/` promotes DevVault and holds a short guide, with the app's look. It is front-end only and runs no app feature. It is live on GitHub Pages since release 0.4.0, at `https://yunuskrt.github.io/dev-vault/`, and deploys on each push to `main` that changes it. Full plan: `context/website-overview.md`.
 
 ---
 

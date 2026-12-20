@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -36,8 +36,10 @@ Defaults stand unless changed at load:
 ## Notes
 
 - Depends on: 45a
+- Answers at load: deploy on every push to `main` that changes `site/`, as recommended; the README link is a plain line (default)
 - Order matters: the README and `homepage` links point at the site, so they reach `main` only in the same session as the first deploy; the deploy-on-push change lands after Pages is on, or its first push fails
 - The 0.4.0 commands (`vaults`, `use`, `forget`) are on the site, so publish soon after the site goes live
+- The changelog date is 2026-12-21, the day of the first deploy; `/feature complete` moves it to the publish day if that is later
 - Constraints:
   - Never publish, tag, make a release, change repository settings or ask for an npm password, 2FA code or token: the user does these
   - No key or real vault path in any command or log shared
@@ -45,3 +47,5 @@ Defaults stand unless changed at load:
   - Items 4 and 6 above, reported with what was seen; `curl` for status codes and headers, Playwright on the live site for the console at 1280px and 375px with touch
   - `npm run verify` passes before each commit
   - After launch, `/todo done` removes Phase 45's rows from Known gaps
+- Deviations recorded during implementation:
+  - The npm steps come after `/feature complete`: 0.4.0 must be published from `main` with the README link and `homepage` merged, so `npm view` and the README on npm are checked then, not before the commit

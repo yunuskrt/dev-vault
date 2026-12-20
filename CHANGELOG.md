@@ -4,10 +4,11 @@ What changed in each version of DevVault, for the people who use it.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0, the format of the vault may still change. If it does, it is said here.
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-21
 
 ### Added
 
+- **A website with a short guide** to every part of DevVault, at https://yunuskrt.github.io/dev-vault/
 - **Several vaults on one computer,** such as one for work and one for yourself. `devvault vaults` lists them, `devvault use` opens another and `devvault forget` takes one off the list, keeping its files. In the app, **Settings** lists them with **Open**, **Forget** and **Add a vault**, the command palette opens another one, and the sidebar shows which one is open. See "Several vaults" in the README
 - **The setup screen offers your other vaults** when the open one's folder is missing, such as on a disk that isn't connected
 

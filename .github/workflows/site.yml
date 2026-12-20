@@ -6,7 +6,7 @@ on:
     paths: ['site/**', 'eslint-rules/**', '.github/workflows/site.yml']
   pull_request:
     paths: ['site/**', 'eslint-rules/**', '.github/workflows/site.yml']
-  # Deploys only by hand until launch: context/website-overview.md
+  # Deploys a push to main, or a run by hand
   workflow_dispatch:
 
 permissions:
@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   # One deploy at a time, and a newer push replaces a pull request's run
-  group: site-${{ github.event_name == 'pull_request' && github.ref || github.event_name }}
+  group: site-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -43,14 +43,14 @@ jobs:
         run: npm run check
 
       - name: Keep the build for the deploy
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
           path: site/out
 
   deploy:
     name: Deploy to GitHub Pages
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 10
