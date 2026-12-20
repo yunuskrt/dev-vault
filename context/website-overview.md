@@ -103,10 +103,13 @@ Screenshots come from the app running on a seeded throwaway vault, never the use
 site/
 ├── package.json        own dependencies and scripts
 ├── next.config.ts      output: 'export', basePath, unoptimized images
-├── public/             screenshots and the favicon
+├── eslint.config.mjs   the app's rules, with its comment rule from ../eslint-rules
+├── scripts/preview.ts  serves out/ under /dev-vault/, as GitHub Pages does
+├── public/             screenshots
 └── src/
-    ├── app/            the landing page, /docs, not-found
-    ├── components/     the same conventions as the app
+    ├── app/            the landing page, /docs, not-found, icon.svg
+    ├── components/     the same conventions as the app; ui/ copied from it
+    ├── lib/            fonts, links, cn
     └── content/        docs text, if the spec chooses Markdown or MDX
 ```
 
@@ -115,9 +118,11 @@ The app's `coding-standards.md` applies inside `site/`: the component template, 
 ## Build, checks and deploy
 
 - `site/` builds on its own: `npm run check` there runs typecheck, lint, format check and the build
-- The root tools skip `site/`: root `tsconfig.json`, ESLint and Prettier must exclude it, so `npm run verify` stays as it is
+- Ports: `npm run dev` on 3200, `npm run preview` on 3201, both under `/dev-vault/`
+- The root tools skip `site/`: root `tsconfig.json`, ESLint, Prettier and the app's fingerprint exclude it
+- `npm run verify` at the root checks the app, then runs `npm run check` in `site/`, each with its own fingerprint; the site's also covers `eslint-rules/` (`context/docs/code-notes.md` § Skipping the checks). It needs `npm ci` in `site/` first
 - The site never imports from the app's `src/`. What it shares, it copies
-- `.github/workflows/site.yml` builds `site/` and deploys `site/out` with GitHub's Pages actions. Until launch it runs only by hand (`workflow_dispatch`); after launch, on a push to `main` that changes `site/`
+- `.github/workflows/site.yml` checks `site/` on a pull request or a push that changes it, or `eslint-rules/`. It deploys `site/out` with GitHub's Pages actions only when run by hand (`workflow_dispatch`); Phase 45 decides whether a push to `main` deploys after launch
 - The user's own steps: turn on Pages in the repository settings (Source: GitHub Actions), run the workflow, publish 0.4.0
 
 ## Out of scope

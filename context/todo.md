@@ -75,7 +75,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 
 Read `context/website-overview.md` before specing these phases.
 
-- [ ] **Phase 42 — Site Foundation**: `site/` on Next.js static export, the app's look, layout, Pages workflow.
+- [x] **Phase 42 — Site Foundation**: `site/` on Next.js static export, the app's look, layout, Pages workflow.
 - [ ] **Phase 43 — Landing Page**: AI, Git and shell commands first, then the other features, with screenshots.
 - [ ] **Phase 44 — Docs**: A short guide, one page per topic, every command in a copiable block.
 - [ ] **Phase 45 — Launch**: Links and metadata, then release 0.4.0 and the site go live together.
@@ -88,6 +88,8 @@ Read `context/website-overview.md` before specing these phases.
 
 | Phase | Kind | What |
 | --- | --- | --- |
+| 45 | Gap | The Website workflow has never run on GitHub: check its first `check` run, then the first deploy |
+| 45 | Gap | The 404 page logs two font-preload warnings that Next.js adds; home and docs are clean |
 
 ## Deferred
 

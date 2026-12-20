@@ -78,6 +78,7 @@ describe('fingerprint', () => {
     const before = fingerprint(root)
     write('context/notes.md', 'A note')
     write('.claude/settings.json', '{}')
+    write('site/src/app/page.tsx', 'The website')
     expect(fingerprint(root)).toBe(before)
   })
 })
