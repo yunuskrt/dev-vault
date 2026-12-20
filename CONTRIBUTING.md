@@ -82,6 +82,15 @@ npm run check         # typecheck, lint, format check and build
 
 GitHub checks it for each pull request that changes it. It is deployed to GitHub Pages only by hand, from the Website workflow.
 
+Its screenshots are of the real app. To take them again, from the project folder:
+
+```bash
+npm run site:screenshots                            # builds the app, then five screenshots
+OPENAI_API_KEY=<your key> npm run site:screenshots  # all eight, with the AI ones
+```
+
+Each screenshot has a throwaway vault of its own, and an old image is replaced only when its new one succeeds. The AI screenshots send four small requests to OpenAI, billed to your key. Without a key, they are skipped and their images stay.
+
 ## Where things are
 
 | Folder | What it holds |
