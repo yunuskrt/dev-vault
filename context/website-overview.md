@@ -95,7 +95,7 @@ The site looks like the app. Take the values from the app's files, not from memo
 - **Feel:** minimal and developer-like, as the app is (Notion, Linear, Raycast)
 - **Every page** works at 375px with touch, at 1280px, and with the keyboard only; text keeps 4.5:1 contrast
 
-Screenshots come from the app running on a seeded throwaway vault, never the user's own vault.
+Screenshots come from the app running on a seeded throwaway vault, never the user's own vault. `npm run site:screenshots` at the root takes them: `playwright.shots.config.ts` runs `site-shots/landing.shots.ts` on the e2e fixtures, at 1280×800 and twice the pixels, and writes `site/src/assets/screenshots/`. The three AI shots use real OpenAI answers and run only with `OPENAI_API_KEY` set in the shell.
 
 ## Structure
 
@@ -105,11 +105,12 @@ site/
 ├── next.config.ts      output: 'export', basePath, unoptimized images
 ├── eslint.config.mjs   the app's rules, with its comment rule from ../eslint-rules
 ├── scripts/preview.ts  serves out/ under /dev-vault/, as GitHub Pages does
-├── public/             screenshots
 └── src/
     ├── app/            the landing page, /docs, not-found, icon.svg
-    ├── components/     the same conventions as the app; ui/ copied from it
+    ├── assets/         screenshots/, imported, so next/image adds the base path
+    ├── components/     code/ (CopyButton, CodeBlock), showcase/ (Terminal, Screenshot), layout/, ui/ copied from the app
     ├── lib/            fonts, links, cn
+    ├── types/          shared types; images.d.ts, so image imports type-check before a build
     └── content/        docs text, if the spec chooses Markdown or MDX
 ```
 

@@ -56,6 +56,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "npm run build && playwright test",
+    "site:screenshots": "npm run build && playwright test --config playwright.shots.config.ts",
     "test:e2e:slow": "npm run build && playwright test --config playwright.slow.config.ts --project chromium",
     "verify": "node --import tsx scripts/verify.ts",
     "break": "node --import tsx scripts/break-code.ts",

@@ -1,7 +1,9 @@
 import React from 'react'
 import Link from 'next/link'
 
-import CodeLine from '@/components/code/CodeLine'
+import dashboard from '@/assets/screenshots/dashboard.png'
+import CodeBlock from '@/components/code/CodeBlock'
+import Screenshot from '@/components/showcase/Screenshot'
 import { Button } from '@/components/ui/button'
 import { INSTALL_COMMAND } from '@/lib/links'
 
@@ -19,11 +21,16 @@ const HomePage = ({}: Props) => {
         own.
       </p>
       <div className="w-full max-w-md">
-        <CodeLine code={INSTALL_COMMAND} />
+        <CodeBlock code={INSTALL_COMMAND} isShell />
       </div>
       <Button asChild size="lg">
         <Link href="/docs/">Read the docs</Link>
       </Button>
+      <Screenshot
+        image={dashboard}
+        alt="The DevVault dashboard: item counts, recent collections and pinned items"
+        isHero
+      />
     </div>
   )
 }
