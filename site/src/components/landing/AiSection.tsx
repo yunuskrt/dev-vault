@@ -1,4 +1,5 @@
 import React from 'react'
+import Link from 'next/link'
 import {
   CircleCheck,
   GitCommitHorizontal,
@@ -14,6 +15,8 @@ import AiFeature from '@/components/landing/ai-section/AiFeature'
 import McpPanel from '@/components/landing/ai-section/McpPanel'
 import PointList from '@/components/showcase/PointList'
 import Section from '@/components/showcase/Section'
+import { Button } from '@/components/ui/button'
+import { topicHref } from '@/lib/docs'
 import type { Point } from '@/types/point'
 
 type Props = {}
@@ -69,6 +72,11 @@ const AiSection = ({}: Props) => {
             Claude Desktop and Cursor take a few lines of JSON instead, which
             the docs show. They aren&apos;t tested with DevVault yet.
           </p>
+          <div>
+            <Button asChild variant="outline" size="lg">
+              <Link href={topicHref('mcp')}>Set up other AI tools</Link>
+            </Button>
+          </div>
         </div>
         <McpPanel />
       </div>

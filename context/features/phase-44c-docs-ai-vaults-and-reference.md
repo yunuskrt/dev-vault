@@ -2,7 +2,7 @@
 
 ## Status
 
-Not Started
+Completed
 
 ## Goals
 
@@ -31,6 +31,7 @@ Defaults stand unless changed at load:
 ## Notes
 
 - Depends on: 44b
+- Answer at load: README tables word for word; a cell that links in the README names the docs topic in bold instead, as the docs avoid inline links
 - Constraints:
   - Facts from `README.md` § AI, § Use with AI tools, § Several vaults, § Your vault, § Settings and § When something goes wrong, checked against the code
   - Nothing from README's "Not tested yet" is claimed to work: Claude Desktop, Cursor and Windows are shown as untested setups
@@ -40,3 +41,6 @@ Defaults stand unless changed at load:
   - Each command and JSON block copied and checked against the README; `devvault vaults`, `use` and `forget` run on a throwaway home with `DEVVAULT_HOME` and `DEVVAULT_PATH=` set to a temp folder
   - The preview: all 16 topics in order, previous and next from the first to the last, the landing page links; 1280px, 375px with touch, keyboard only, console clean
   - `npm run verify` passes
+- Deviations recorded during implementation:
+  - The issue link on Troubleshooting is a 44px button (`IssueButton`), as the docs avoid inline links
+  - The Windows setup is a full JSON block, built from the README's one-line form, so it can be copied whole

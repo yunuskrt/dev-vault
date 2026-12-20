@@ -1,0 +1,75 @@
+import aiExplain from '@/assets/screenshots/ai-explain.png'
+import aiOptimize from '@/assets/screenshots/ai-optimize.png'
+import aiSuggestions from '@/assets/screenshots/ai-suggestions.png'
+import Screenshot from '@/components/showcase/Screenshot'
+
+AI is optional. Everything else in DevVault works without it. It needs your own OpenAI key, which OpenAI bills you for.
+
+## Add your key
+
+1. Put your key in `~/.devvault/.env`:
+
+   ```text
+   OPENAI_API_KEY=your-key
+   ```
+
+2. Restart DevVault.
+3. Open **Settings**. Under **AI**, the key shows as **Key set**.
+4. Choose **Test connection** to check it. It sends one tiny request, without any item.
+
+Without a key, an AI button tells you that AI isn't set up.
+
+## The AI buttons
+
+Open a snippet, prompt, note or command. The drawer shows these buttons under **AI**:
+
+| Button           | What it does                                    | For                   |
+| ---------------- | ----------------------------------------------- | --------------------- |
+| **Suggest tags** | Suggests tags, and uses your vault's tags again | Every type above      |
+| **Summarize**    | Writes a short description                      | Every type above      |
+| **Explain**      | Explains the code, step by step                 | Snippets and commands |
+| **Optimize**     | Writes a clearer version of the prompt          | Prompts               |
+| **Ask AI**       | Answers one question about the item             | Every type above      |
+
+**Suggest tags** and **Summarize** are in the **New Item** and **Edit** forms too, next to **Tags** and **Description**. There, what you accept fills the field, and **Save** keeps it.
+
+## Nothing is saved until you accept
+
+- **Tags:** accept or reject each one, then choose **Save tags**.
+- **A summary:** choose **Use suggested** or **Keep current**. For an item without a description: **Use as description** or **Dismiss**.
+- **An optimized prompt:** compare it with the original, then choose **Use this** or **Keep original**.
+- **An explanation or an answer** is only there to read and copy.
+
+<div className="max-w-sm">
+  <Screenshot
+    image={aiSuggestions}
+    alt="Suggested tags and a suggested summary for the useDebounce hook snippet, each to accept or not"
+    crop="drawer"
+    caption="Suggest tags and Summarize"
+  />
+</div>
+
+<div className="max-w-sm">
+  <Screenshot
+    image={aiExplain}
+    alt="A step-by-step explanation of the useDebounce hook snippet"
+    crop="drawer"
+    caption="Explain"
+  />
+</div>
+
+<div className="max-w-sm">
+  <Screenshot
+    image={aiOptimize}
+    alt="An optimized version of the Code review assistant prompt, beside a tab with the original"
+    crop="drawer"
+    caption="Optimize"
+  />
+</div>
+
+## What is sent
+
+- **When:** only when you click an AI button, and then only that item.
+- **Your tags:** **Suggest tags** also sends the names of up to 200 tags of your vault, so it can use them again.
+- **What OpenAI keeps:** requests are sent with `store: false`, so they aren't kept in your account's logs. OpenAI may hold them for up to 30 days to check for abuse.
+- **Your key:** DevVault never writes it, never shows it, and never puts it in your vault.

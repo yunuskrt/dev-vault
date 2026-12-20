@@ -53,9 +53,40 @@ export const DOCS_TOPICS: readonly DocsTopic[] = [
       'Connect your vault to GitHub or GitLab, and use it elsewhere.',
   },
   {
+    slug: 'ai',
+    title: 'AI features',
+    description:
+      'Add your OpenAI key, and what each AI button sends and saves.',
+  },
+  {
+    slug: 'mcp',
+    title: 'AI tools (MCP)',
+    description: 'Let Claude Code and other AI tools search and save items.',
+  },
+  {
+    slug: 'vaults',
+    title: 'Several vaults',
+    description: 'Add, switch and forget vaults, in the terminal or the app.',
+  },
+  {
+    slug: 'vault-files',
+    title: "Your vault's files",
+    description: 'The folders of a vault, and what is in an item file.',
+  },
+  {
+    slug: 'settings',
+    title: 'Settings',
+    description: 'The settings files, DEVVAULT_PATH and the code editor.',
+  },
+  {
     slug: 'commands',
     title: 'Commands',
     description: 'Every command and option, with what it does.',
+  },
+  {
+    slug: 'troubleshooting',
+    title: 'Troubleshooting',
+    description: 'What a message means, and what to do about it.',
   },
 ]
 
