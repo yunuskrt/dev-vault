@@ -70,6 +70,8 @@ const eslintConfig = defineConfig([
     'test-results/**',
     'next-env.d.ts',
     'dist/**',
+    // The website, which has a config of its own
+    'site/**',
   ]),
 ])
 

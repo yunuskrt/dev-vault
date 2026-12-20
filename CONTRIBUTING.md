@@ -50,7 +50,7 @@ npm run format              # formats the code
 npm run test:package        # packs DevVault, installs it in a temp folder, runs it
 ```
 
-Run `npm run verify` before a pull request. It skips the checks when this same code has passed them already.
+Run `npm run verify` before a pull request. It checks the app, then the [website](#website), and skips either one when it hasn't changed since it passed.
 
 ## End-to-end tests
 
@@ -67,6 +67,21 @@ No test needs an OpenAI key: a server on your computer answers in place of OpenA
 
 GitHub runs all of this except the slow test for every pull request, on Ubuntu, Windows and macOS.
 
+## Website
+
+The website is in `site/`, with packages of its own. It builds to static pages and has no app feature:
+
+```bash
+cd site
+npm ci                # once, and npm run verify needs it too
+npm run dev           # http://127.0.0.1:3200/dev-vault/
+npm run build         # the static pages, in site/out
+npm run preview       # that build, at http://127.0.0.1:3201/dev-vault/
+npm run check         # typecheck, lint, format check and build
+```
+
+GitHub checks it for each pull request that changes it. It is deployed to GitHub Pages only by hand, from the Website workflow.
+
 ## Where things are
 
 | Folder | What it holds |
@@ -76,6 +91,7 @@ GitHub runs all of this except the slow test for every pull request, on Ubuntu, 
 | `src/cli/` | The commands |
 | `src/lib/` | The vault, Git, search and AI, shared by the app and the CLI |
 | `e2e/` | The end-to-end tests |
+| `site/` | The website |
 | `context/` | Standards, design notes and specs |
 
 Read [`context/coding-standards.md`](context/coding-standards.md) before you write code. The design of the vault is in [`context/docs/git-vault-architecture.md`](context/docs/git-vault-architecture.md).

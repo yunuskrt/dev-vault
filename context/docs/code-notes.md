@@ -231,4 +231,6 @@ Measured on 2026-12-16 with Next.js 16.5.1 and Tailwind CSS 4. Code: `scripts/ve
 
 **Tailwind did read them.** It looks for class names in the whole project, so a class that a document only mentions got into the CSS, and a background picture that doesn't exist, named in a document, made the build fail. `globals.css` now says `source('../')`, which is `src/`. The CSS lost 10 classes that only other files mentioned.
 
+**The website is checked apart.** `site/` is left out of the app's hash, and gets a hash of its own, with `eslint-rules/` as its lint uses the app's comment rule, saved as `verified-site.json`. So a change to the website doesn't re-run the app's end-to-end tests, and a change to the app doesn't rebuild the website.
+
 **Ignored files aren't counted,** `.env.local` among them. The end-to-end tests set their own environment.

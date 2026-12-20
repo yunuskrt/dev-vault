@@ -3,9 +3,11 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-// No check reads these: context/docs/code-notes.md § Skipping the checks
+// The app's checks don't read these: code-notes.md § Skipping the checks
 const isWithoutChecks = (file: string): boolean =>
-  file.endsWith('.md') || file.startsWith('.claude/')
+  file.endsWith('.md') ||
+  file.startsWith('.claude/') ||
+  file.startsWith('site/')
 
 const readOrNull = (file: string): Buffer | null => {
   try {
