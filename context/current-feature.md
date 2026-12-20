@@ -116,3 +116,4 @@ Not Started
 - 36c Docs and Release: README, changelog for 0.4.0; publish waits.
 - 42 Site Foundation: site/ static export, the app's look, Pages workflow.
 - 43a Screenshots and Parts: eight app shots by script, copy, terminal.
+- 43b Landing Sections: AI, Git, commands, features, privacy, start.

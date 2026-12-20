@@ -47,7 +47,7 @@ Made on 2026-12-19:
 1. **Hero:** one line on what DevVault is, the install command with a copy button, links to the docs and GitHub, a screenshot of the dashboard
 2. **AI:** the biggest section. MCP first: an AI tool searching and saving items, with the one-line setup. Then the in-app features: suggest tags, summary, explain code, optimize a prompt, ask about an item. Then the trust points: your own key, sent only when you click, nothing saved until you accept, MCP changes wait for your commit
 3. **Git:** your vault is a plain Git repository of Markdown; commit and sync in the app, keep mine or theirs on a conflict, add or change a remote, clone on another computer, optional auto-commit
-4. **Shell commands:** each command with a line on what it does, in terminal blocks
+4. **Shell commands:** a terminal with real output, and every command with a line on what it does
 5. **Everything else:** a grid of the other features, with the seven item types in their colours
 6. **Local and private:** runs on `127.0.0.1`, no account, no database, no usage data
 7. **Get started:** the install steps again and a link to the docs
@@ -95,7 +95,7 @@ The site looks like the app. Take the values from the app's files, not from memo
 - **Feel:** minimal and developer-like, as the app is (Notion, Linear, Raycast)
 - **Every page** works at 375px with touch, at 1280px, and with the keyboard only; text keeps 4.5:1 contrast
 
-Screenshots come from the app running on a seeded throwaway vault, never the user's own vault. `npm run site:screenshots` at the root takes them: `playwright.shots.config.ts` runs `site-shots/landing.shots.ts` on the e2e fixtures, at 1280×800 and twice the pixels, and writes `site/src/assets/screenshots/`. The three AI shots use real OpenAI answers and run only with `OPENAI_API_KEY` set in the shell.
+Screenshots come from the app running on a seeded throwaway vault, never the user's own vault. `Screenshot` can show one part of a shot, such as the item drawer or a dialog, so its text reads at about the app's size. `npm run site:screenshots` at the root takes them: `playwright.shots.config.ts` runs `site-shots/landing.shots.ts` on the e2e fixtures, at 1280×800 and twice the pixels, and writes `site/src/assets/screenshots/`. The three AI shots use real OpenAI answers and run only with `OPENAI_API_KEY` set in the shell.
 
 ## Structure
 
@@ -108,8 +108,8 @@ site/
 └── src/
     ├── app/            the landing page, /docs, not-found, icon.svg
     ├── assets/         screenshots/, imported, so next/image adds the base path
-    ├── components/     code/ (CopyButton, CodeBlock), showcase/ (Terminal, Screenshot), layout/, ui/ copied from the app
-    ├── lib/            fonts, links, cn
+    ├── components/     code/ (CopyButton, CodeBlock), showcase/ (Section, Terminal, Screenshot, PointList), landing/ (one file per section), layout/, icons/, ui/ copied from the app
+    ├── lib/            fonts, links, cn, the item types' icons and colours
     ├── types/          shared types; images.d.ts, so image imports type-check before a build
     └── content/        docs text, if the spec chooses Markdown or MDX
 ```

@@ -76,7 +76,7 @@ This file is for developer-side use and is edited only through `/todo` or on req
 Read `context/website-overview.md` before specing these phases.
 
 - [x] **Phase 42 — Site Foundation**: `site/` on Next.js static export, the app's look, layout, Pages workflow.
-- [ ] **Phase 43 — Landing Page**: AI, Git and shell commands first, then the other features, with screenshots.
+- [x] **Phase 43 — Landing Page**: AI, Git and shell commands first, then the other features, with screenshots.
 - [ ] **Phase 44 — Docs**: A short guide, one page per topic, every command in a copiable block.
 - [ ] **Phase 45 — Launch**: Links and metadata, then release 0.4.0 and the site go live together.
 
