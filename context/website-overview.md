@@ -108,10 +108,11 @@ site/
 └── src/
     ├── app/            the landing page, /docs, not-found, icon.svg
     ├── assets/         screenshots/, imported, so next/image adds the base path
-    ├── components/     code/ (CopyButton, CodeBlock), showcase/ (Section, Terminal, Screenshot, PointList), landing/ (one file per section), layout/, icons/, ui/ copied from the app
-    ├── lib/            fonts, links, cn, the item types' icons and colours
+    ├── components/     code/ (CopyButton, CodeBlock), showcase/ (Section, Terminal, Screenshot, PointList), landing/ (one file per section), docs/ (sidebar, Topics menu, previous and next, Prose, MDX parts), layout/, icons/, ui/ copied from the app
+    ├── lib/            fonts, links, cn, the item types' icons and colours, the docs topics
     ├── types/          shared types; images.d.ts, so image imports type-check before a build
-    └── content/        docs text, if the spec chooses Markdown or MDX
+    ├── content/docs/   one MDX file per topic; src/lib/docs.ts lists them in order
+    └── mdx-components.tsx  fences become a CodeBlock, links get the base path
 ```
 
 The app's `coding-standards.md` applies inside `site/`: the component template, one component per file, `@/` imports (pointing at `site/src/`), one-line comments, no inline styles.

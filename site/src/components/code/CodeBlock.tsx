@@ -10,6 +10,7 @@ type Props = {
 
 const CodeBlock = ({ code, language, isShell = false }: Props) => {
   const lines = code.split('\n')
+  const shellLabel = lines.length === 1 ? `Copy ${code}` : 'Copy commands'
 
   return (
     <div className="overflow-hidden rounded-lg border bg-card">
@@ -19,7 +20,7 @@ const CodeBlock = ({ code, language, isShell = false }: Props) => {
         </span>
         <CopyButton
           text={code}
-          label={isShell ? `Copy ${code}` : `Copy ${language ?? 'code'}`}
+          label={isShell ? shellLabel : `Copy ${language ?? 'code'}`}
         />
       </div>
       <pre className="overflow-x-auto px-4 py-3 font-mono text-sm leading-relaxed">
