@@ -2,13 +2,16 @@ import React from 'react'
 import type { Metadata } from 'next'
 
 import TopicCard from '@/components/docs/TopicCard'
-import { DOCS_TOPICS } from '@/lib/docs'
+import { DOCS_HOME, DOCS_TOPICS } from '@/lib/docs'
+import { pageMetadata } from '@/lib/metadata'
 
 type Props = {}
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Docs',
-}
+  description: 'How to install DevVault, set up a vault and use it.',
+  path: DOCS_HOME,
+})
 
 const DocsPage = ({}: Props) => {
   return (

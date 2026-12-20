@@ -120,3 +120,4 @@ Not Started
 - 44a Docs Layout and Start: MDX, sidebar, Topics menu, first 4 topics.
 - 44b Docs Using the App: items, files, collections, search, Git, remotes.
 - 44c Docs AI and Reference: AI, MCP, vaults, files, settings, help page.
+- 45a Site Metadata: shared-link tags and image, sitemap, HTTPS example.

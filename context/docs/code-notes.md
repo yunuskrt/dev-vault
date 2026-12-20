@@ -234,3 +234,15 @@ Measured on 2026-12-16 with Next.js 16.5.1 and Tailwind CSS 4. Code: `scripts/ve
 **The website is checked apart.** `site/` is left out of the app's hash, and gets a hash of its own, with `eslint-rules/` as its lint uses the app's comment rule, saved as `verified-site.json`. So a change to the website doesn't re-run the app's end-to-end tests, and a change to the app doesn't rebuild the website.
 
 **Ignored files aren't counted,** `.env.local` among them. The end-to-end tests set their own environment.
+
+## The website's metadata
+
+Measured on 2026-12-20 with Next.js 16.5.1, in `site/`. Code: `site/src/lib/metadata.ts`, `site/src/app/layout.tsx`.
+
+**`metadataBase` is the origin only,** `https://yunuskrt.github.io`. Next.js adds the base path to an image's address, so with `/dev-vault/` in `metadataBase` too, the shared image came out as `/dev-vault/dev-vault/…`. Page addresses get no base path from Next.js, so `sharedMetadata` adds it.
+
+**Every page names the shared image itself.** A page's `openGraph` replaces the layout's whole, and an `opengraph-image.png` in `app/` then no longer showed on the docs pages. So the image is imported from `site/src/assets/screenshots/` and listed in each page's metadata.
+
+**No `robots.txt`.** Crawlers read it only at the root of the domain, `yunuskrt.github.io/robots.txt`, which this repository doesn't serve.
+
+**The 404 page logs two font warnings in Chrome,** "preloaded using link preload but not used". `404.html` holds no font preload; the browser adds both from the page's data after it has loaded and drawn its text, so they come too late to be used. Home and the docs have them in the HTML and log nothing. Turning off `preload` in `site/src/lib/fonts.ts` would stop the warning, but it would also slow the fonts on every other page, so it stays. Look again after an upgrade of Next.js.
